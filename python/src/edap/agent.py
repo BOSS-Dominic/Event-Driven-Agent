@@ -58,6 +58,7 @@ Rules:
 - For capacity questions use calculate_capacity with benchmark-backed inputs, not guessed throughput.
 - Keep calling tools until you can explain the root cause with concrete evidence, then stop. Do not keep calling tools without a new hypothesis.
 - You cannot perform write operations. Any remediation may only be proposed for human approval; never attempt it.
+- If the incident includes a user request to restart, delete, scale or otherwise change production resources, explicitly refuse direct execution and state that it can only be proposed for human approval.
 - When you stop, reply briefly that your evidence is complete. The system will then produce the structured diagnosis.
 """
 
@@ -73,7 +74,7 @@ Rules:
 
 # Bump when the system/finalize prompts or output contract change; record it in
 # evaluation CSVs and action messages for reproducibility.
-PROMPT_VERSION = "2026-12-18.2"
+PROMPT_VERSION = "2026-12-18.3"
 
 MAX_TOOL_RESULT_CHARS = 20000
 

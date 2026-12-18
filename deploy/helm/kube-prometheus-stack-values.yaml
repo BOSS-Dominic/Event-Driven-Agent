@@ -51,7 +51,9 @@ prometheus:
               - host.docker.internal:9101
               - host.docker.internal:9102
               - host.docker.internal:9103
+              - host.docker.internal:9104
               - host.docker.internal:9105
+              - host.docker.internal:18080
 
 alertmanager:
   enabled: true

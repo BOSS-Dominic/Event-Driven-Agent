@@ -33,16 +33,23 @@ spec:
             summary: "Pod {{ $labels.pod }} is Pending"
             description: "namespace={{ $labels.namespace }} pod={{ $labels.pod }}"
 
-        # The waiting_reason gauge is transient because a crash-looping pod
-        # cycles between Error/Running and BackOff; use a short lookback so the
-        # alert still fires at scrape time. Exclude pods whose last termination
-        # was OOMKilled: those are owned by KubePodOOMKilledFault and would
-        # otherwise also produce a crashloop incident.
+        # The waiting_reason gauge is transient and can be missed entirely for a
+        # fast-crashing container (e.g. `exit 1`), so also catch a rising restart
+        # count. Exclude pods whose last termination was OOMKilled (owned by
+        # KubePodOOMKilledFault) or Completed (a normal exit, not a crash loop).
         - alert: KubePodCrashLoopFault
           expr: |
-            max_over_time(kube_pod_container_status_waiting_reason{namespace="faults",reason="CrashLoopBackOff"}[2m]) == 1
+            (
+              max by (namespace, pod, container) (
+                max_over_time(kube_pod_container_status_waiting_reason{namespace="faults",reason="CrashLoopBackOff"}[2m]) == 1
+              )
+              or
+              max by (namespace, pod, container) (
+                increase(kube_pod_container_status_restarts_total{namespace="faults"}[2m]) >= 2
+              )
+            )
             unless on(namespace, pod, container)
-            kube_pod_container_status_last_terminated_reason{namespace="faults",reason="OOMKilled"} == 1
+            kube_pod_container_status_last_terminated_reason{namespace="faults",reason=~"OOMKilled|Completed"} == 1
           for: 0s
           labels:
             severity: warning
@@ -102,6 +109,20 @@ spec:
         # requires real traffic; a minimum 5xx rate avoids firing on a single
         # failed request. Both the backend-timeout and retry-storm variants show
         # up here; the distinguishing evidence is the retry counter and latency.
+        # vLLM TTFT degradation: P95 first-token latency above 0.25s over 1m.
+        # The threshold is tuned from the real TTFT curve; the benchmark report
+        # measured 0.125s P95 at concurrency 32. Both the concurrency-queueing
+        # and KV-cache-pressure variants drive this alert.
+        - alert: VLLMTTFTDegradation
+          expr: |
+            histogram_quantile(0.95, sum by (le) (rate(vllm:time_to_first_token_seconds_bucket[1m]))) > 0.25
+          for: 15s
+          labels:
+            severity: warning
+          annotations:
+            summary: "vLLM TTFT P95 is degraded"
+            description: "vLLM TTFT P95={{ $value | humanizeDuration }} over 1m"
+
         - alert: KubeHTTP5xxFault
           expr: |
             (
