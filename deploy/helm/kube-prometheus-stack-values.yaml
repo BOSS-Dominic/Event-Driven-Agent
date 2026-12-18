@@ -1,0 +1,62 @@
+# Helm values for kube-prometheus-stack in kind.
+# Install:
+#   helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
+#   helm repo update
+#   helm install monitoring prometheus-community/kube-prometheus-stack \
+#     --namespace monitoring --create-namespace \
+#     -f deploy/helm/kube-prometheus-stack-values.yaml
+#
+# The Go gateway runs at 0.0.0.0:18000 on the host (or published by the
+# edap Compose project). 9000 was the temporary Python sink and is within a
+# Windows Hyper-V excluded port range on the author's machine, hence 18000.
+# If host.docker.internal is not resolvable from the Alertmanager pod,
+# see the troubleshooting section in README (extraHosts / host IP).
+
+grafana:
+  enabled: true
+  adminPassword: aiops
+
+prometheus:
+  prometheusSpec:
+    # Select PrometheusRules from all namespaces (our rule has namespace: monitoring).
+    ruleSelectorNilUsesHelmValues: false
+    ruleNamespaceSelector: {}
+    scrapeInterval: 15s
+    evaluationInterval: 15s
+    # Optional: scrape the Go services running on the host (gateway :9101,
+    # aggregator :9102, lag-exporter :9103 which carries edap_consumer_lag).
+    # The lag exporter is a separate process so the metric survives the
+    # aggregator being down. Verify that host.docker.internal resolves from the
+    # Prometheus pod first; see README troubleshooting.
+    additionalScrapeConfigs:
+      - job_name: edap-go-services
+        scrape_interval: 15s
+        static_configs:
+          - targets:
+              - host.docker.internal:9101
+              - host.docker.internal:9102
+              - host.docker.internal:9103
+
+alertmanager:
+  enabled: true
+  config:
+    global:
+      resolve_timeout: 5m
+    route:
+      # Default receiver drops the chart's noisy demo/infra alerts; only the
+      # EDAP fault rules are forwarded to the gateway.
+      receiver: 'null'
+      group_by: ['alertname', 'namespace', 'pod']
+      group_wait: 0s
+      group_interval: 1m
+      repeat_interval: 1h
+      routes:
+        - receiver: webhook
+          matchers:
+            - alertname=~"KubePodPendingFault|KubePodCrashLoopFault|KubePodImagePullFault|KubePodOOMKilledFault|KubePVCPendingFault|KubeKafkaConsumerLagFault|KubeHTTP5xxFault|VLLMTTFTDegradation"
+    receivers:
+      - name: 'null'
+      - name: webhook
+        webhook_configs:
+          - url: 'http://host.docker.internal:18000/webhook'
+            send_resolved: true

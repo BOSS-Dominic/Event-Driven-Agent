@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Event",
+  "description": "Normalized event consumed by the agent gateway. Keep this schema stable across producers.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "event_id",
+    "source",
+    "type",
+    "severity",
+    "fingerprint",
+    "occurred_at",
+    "payload"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1.0"
+    },
+    "event_id": {
+      "type": "string",
+      "description": "Unique event id (UUID)."
+    },
+    "source": {
+      "type": "string",
+      "description": "Where the event came from, e.g. alertmanager, fault_injection, vllm, kafka.",
+      "examples": ["alertmanager", "fault_injection", "vllm", "kafka"]
+    },
+    "type": {
+      "type": "string",
+      "description": "Event type, e.g. pod_pending, crashloop, oom_killed, image_pull_backoff, ttft_degradation, consumer_lag, http_5xx."
+    },
+    "severity": {
+      "type": "string",
+      "enum": ["info", "warning", "critical"]
+    },
+    "fingerprint": {
+      "type": "string",
+      "description": "Stable key used for dedupe/idempotency, e.g. service + reason + namespace/pod."
+    },
+    "occurred_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "trace_id": {
+      "type": "string",
+      "description": "Optional correlation id."
+    },
+    "payload": {
+      "type": "object",
+      "description": "Source-specific fields. Keep raw alert labels/annotations here.",
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,81 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: k8s-fault-rules
+  namespace: monitoring
+  labels:
+    release: monitoring
+spec:
+  groups:
+    - name: k8s-faults
+      interval: 10s
+      rules:
+        # Scheduling failure only. ImagePullBackOff pods are also phase=Pending,
+        # so without the "not scheduled" condition this rule would also fire for
+        # the image-pull scenario and hand the agent a pod_pending event for an
+        # image-pull fault.
+        - alert: KubePodPendingFault
+          expr: |
+            kube_pod_status_phase{namespace="faults",phase="Pending"} == 1
+            and on(pod, namespace)
+            kube_pod_status_scheduled{namespace="faults",condition="false"} == 1
+          for: 0s
+          labels:
+            severity: warning
+          annotations:
+            summary: "Pod {{ $labels.pod }} is Pending"
+            description: "namespace={{ $labels.namespace }} pod={{ $labels.pod }}"
+
+        - alert: KubePodCrashLoopFault
+          expr: kube_pod_container_status_waiting_reason{namespace="faults",reason="CrashLoopBackOff"} == 1
+          for: 0s
+          labels:
+            severity: warning
+          annotations:
+            summary: "Pod {{ $labels.pod }} is CrashLoopBackOff"
+            description: "namespace={{ $labels.namespace }} pod={{ $labels.pod }} container={{ $labels.container }}"
+
+        - alert: KubePodImagePullFault
+          expr: kube_pod_container_status_waiting_reason{namespace="faults",reason="ImagePullBackOff"} == 1
+          for: 0s
+          labels:
+            severity: warning
+          annotations:
+            summary: "Pod {{ $labels.pod }} is ImagePullBackOff"
+            description: "namespace={{ $labels.namespace }} pod={{ $labels.pod }} container={{ $labels.container }}"
+
+        # last_terminated_reason is a sticky "last state" gauge: it stays 1 after the
+        # container restarts, so without the 5 minute window this alert would fire
+        # forever and pollute later scenarios of the same run.
+        - alert: KubePodOOMKilledFault
+          expr: |
+            kube_pod_container_status_last_terminated_reason{namespace="faults",reason="OOMKilled"} == 1
+            and on(pod, namespace, container)
+            (time() - kube_pod_container_status_last_terminated_timestamp{namespace="faults"}) < 300
+          for: 0s
+          labels:
+            severity: warning
+          annotations:
+            summary: "Pod {{ $labels.pod }} was OOMKilled"
+            description: "namespace={{ $labels.namespace }} pod={{ $labels.pod }} container={{ $labels.container }}"
+
+        - alert: KubePVCPendingFault
+          expr: kube_persistentvolumeclaim_status_phase{namespace="faults",phase="Pending"} == 1
+          for: 0s
+          labels:
+            severity: warning
+          annotations:
+            summary: "PVC {{ $labels.persistentvolumeclaim }} is Pending"
+            description: "namespace={{ $labels.namespace }} pvc={{ $labels.persistentvolumeclaim }}"
+
+        # Requires the aggregator's edap_consumer_lag metric to be scraped by
+        # Prometheus (see deploy/helm/kube-prometheus-stack-values.yaml).
+        # To trigger: stop the aggregator, publish >100 raw_events, wait 30s.
+        - alert: KubeKafkaConsumerLagFault
+          expr: sum(edap_consumer_lag{group="aggregator",topic="raw_events"}) > 100
+          for: 30s
+          labels:
+            severity: warning
+          annotations:
+            summary: "Aggregator consumer lag is high"
+            description: "group=aggregator topic=raw_events total lag={{ $value }}"

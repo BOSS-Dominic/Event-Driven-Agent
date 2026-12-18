@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Incident",
+  "description": "Deduplicated unit handed to the agent. With aggregation enabled the incident_id is deterministic on (fingerprint, window_start), so downstream consumers can upsert instead of acting twice.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "incident_id",
+    "type",
+    "severity",
+    "fingerprint",
+    "source",
+    "window_start",
+    "window_end",
+    "window_seconds",
+    "event_count",
+    "first_seen",
+    "last_seen",
+    "created_at",
+    "event"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1.0"
+    },
+    "incident_id": {
+      "type": "string",
+      "description": "UUID; deterministic on (fingerprint, window_start) for windowed incidents, or on event_id when aggregation is disabled."
+    },
+    "type": {
+      "type": "string"
+    },
+    "severity": {
+      "type": "string",
+      "enum": ["info", "warning", "critical"]
+    },
+    "fingerprint": {
+      "type": "string"
+    },
+    "source": {
+      "type": "string"
+    },
+    "window_start": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "window_end": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "window_seconds": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "0 when aggregation is disabled."
+    },
+    "event_count": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Always 1 today: the incident is emitted for the first event of the window and later events are suppressed."
+    },
+    "first_seen": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "last_seen": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "trace_id": {
+      "type": "string"
+    },
+    "event": {
+      "$ref": "event.json"
+    }
+  },
+  "additionalProperties": false
+}

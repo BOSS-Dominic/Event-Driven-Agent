@@ -1,0 +1,42 @@
+{
+  "version": "4",
+  "groupKey": "{}:{alertname=\"KubePodPendingFault\"}",
+  "truncatedAlerts": 0,
+  "status": "firing",
+  "receiver": "webhook",
+  "groupLabels": {
+    "alertname": "KubePodPendingFault"
+  },
+  "commonLabels": {
+    "alertname": "KubePodPendingFault",
+    "namespace": "faults",
+    "pod": "pending-cpu-abc",
+    "container": "app",
+    "severity": "warning"
+  },
+  "commonAnnotations": {
+    "summary": "Pod pending-cpu-abc is Pending",
+    "description": "namespace=faults pod=pending-cpu-abc"
+  },
+  "externalURL": "http://monitoring-kube-prometheus-alertmanager:9093",
+  "alerts": [
+    {
+      "status": "firing",
+      "labels": {
+        "alertname": "KubePodPendingFault",
+        "namespace": "faults",
+        "pod": "pending-cpu-abc",
+        "container": "app",
+        "severity": "warning"
+      },
+      "annotations": {
+        "summary": "Pod pending-cpu-abc is Pending",
+        "description": "namespace=faults pod=pending-cpu-abc"
+      },
+      "startsAt": "2026-12-19T10:02:00Z",
+      "endsAt": "0001-01-01T00:00:00Z",
+      "generatorURL": "http://monitoring-kube-prometheus-prometheus:9090/graph",
+      "fingerprint": "a1b2c3d4e5f60718"
+    }
+  ]
+}

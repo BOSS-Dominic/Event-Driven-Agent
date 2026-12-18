@@ -1,0 +1,26 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: crashloop-bad-command
+  namespace: faults
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: crashloop-bad-command
+  template:
+    metadata:
+      labels:
+        app: crashloop-bad-command
+    spec:
+      containers:
+        - name: app
+          image: busybox:1.36
+          command: ["sh", "-c", "echo boom; exit 1"]
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "16Mi"
+            limits:
+              cpu: "100m"
+              memory: "32Mi"

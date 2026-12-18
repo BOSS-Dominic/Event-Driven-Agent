@@ -1,0 +1,25 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: imagepull-bad-tag
+  namespace: faults
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: imagepull-bad-tag
+  template:
+    metadata:
+      labels:
+        app: imagepull-bad-tag
+    spec:
+      containers:
+        - name: app
+          image: nginx:this-tag-does-not-exist-20261218
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "32Mi"
+            limits:
+              cpu: "50m"
+              memory: "32Mi"

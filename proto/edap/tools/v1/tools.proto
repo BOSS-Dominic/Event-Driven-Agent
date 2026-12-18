@@ -1,0 +1,108 @@
+syntax = "proto3";
+
+package edap.tools.v1;
+
+option go_package = "github.com/BOSS-Dominic/Event-Driven-Agent/gen/go/edap/tools/v1;toolsv1";
+
+import "google/protobuf/timestamp.proto";
+
+// ToolService is the Go-side, read-only data plane used by the Python MCP
+// server. It deliberately has no mutating Kubernetes RPCs. The Python agent
+// speaks MCP to its FastMCP server; that server calls this gRPC service for
+// Prometheus, Kubernetes and capacity calculations.
+service ToolService {
+  // QueryPrometheus runs an instant PromQL query at an optional timestamp.
+  rpc QueryPrometheus(QueryPrometheusRequest) returns (QueryPrometheusResponse);
+  // DescribeKubernetes returns a normalized, read-only view of one object plus its
+  // recent events. Only pod, node, pvc, deployment and service are accepted.
+  rpc DescribeKubernetes(DescribeKubernetesRequest) returns (DescribeKubernetesResponse);
+  // GetPodLogs returns the tail of one container's logs.
+  rpc GetPodLogs(GetPodLogsRequest) returns (GetPodLogsResponse);
+  // ListKubernetesEvents returns recent events for one namespaced object.
+  rpc ListKubernetesEvents(ListKubernetesEventsRequest) returns (ListKubernetesEventsResponse);
+  // CalculateCapacity turns QPS/token/GPU assumptions into a replica
+  // recommendation. It is deterministic and does not call an LLM.
+  rpc CalculateCapacity(CalculateCapacityRequest) returns (CalculateCapacityResponse);
+}
+
+message QueryPrometheusRequest {
+  string query = 1;
+  // Optional RFC 3339 instant; empty means "now".
+  google.protobuf.Timestamp time = 2;
+}
+
+message MetricSample {
+  map<string, string> labels = 1;
+  double value = 2;
+  int64 timestamp_ms = 3;
+}
+
+message QueryPrometheusResponse {
+  repeated MetricSample samples = 1;
+  string result_type = 2;
+  // Raw Prometheus data section for debugging / evidence retention.
+  string raw_json = 3;
+}
+
+message DescribeKubernetesRequest {
+  // pod | node | pvc | deployment | service
+  string kind = 1;
+  string namespace = 2;
+  string name = 3;
+}
+
+message KubernetesEvent {
+  string type = 1;
+  string reason = 2;
+  string message = 3;
+  int32 count = 4;
+  string last_timestamp = 5;
+  string involved_object = 6;
+}
+
+message DescribeKubernetesResponse {
+  string summary = 1;
+  string details_json = 2;
+  repeated KubernetesEvent events = 3;
+}
+
+message GetPodLogsRequest {
+  string namespace = 1;
+  string pod = 2;
+  string container = 3;
+  int32 tail_lines = 4;
+}
+
+message GetPodLogsResponse {
+  string logs = 1;
+}
+
+message ListKubernetesEventsRequest {
+  string namespace = 1;
+  string kind = 2;
+  string name = 3;
+  int32 limit = 4;
+}
+
+message ListKubernetesEventsResponse {
+  repeated KubernetesEvent events = 1;
+}
+
+message CalculateCapacityRequest {
+  double target_qps = 1;
+  double tokens_per_request = 2;
+  // Measured ttft/tokens-per-second capacity of one replica, normally taken
+  // from the benchmark runbook.
+  double per_replica_tokens_per_second = 3;
+  double headroom_percent = 4;
+  int32 current_replicas = 5;
+  // Optional KV-cache constraint: total GB needed vs GB available per replica.
+  double kv_cache_gb_needed = 6;
+  double kv_cache_gb_per_replica = 7;
+}
+
+message CalculateCapacityResponse {
+  int32 recommended_replicas = 1;
+  string explanation = 2;
+  double required_tokens_per_second = 3;
+}

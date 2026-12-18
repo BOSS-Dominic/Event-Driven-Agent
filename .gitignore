@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+
+# Go
+bin/
+*.test
+*.out
+
+# Local runtime / secrets
+logs/
+*.log
+*.sqlite
+*.db
+.DS_Store
+
+# Python tooling
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+dist/
+build/
+.coverage
+htmlcov/

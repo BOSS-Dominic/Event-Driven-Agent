@@ -1,0 +1,27 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pending-selector
+  namespace: faults
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: pending-selector
+  template:
+    metadata:
+      labels:
+        app: pending-selector
+    spec:
+      nodeSelector:
+        fault: "no-such-node-label"
+      containers:
+        - name: app
+          image: nginx:1.27-alpine
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "32Mi"
+            limits:
+              cpu: "50m"
+              memory: "32Mi"

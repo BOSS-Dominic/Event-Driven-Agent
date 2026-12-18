@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DeadLetter",
+  "description": "Envelope written to the dead_letter topic for invalid records (attempts=0) or records whose retries were exhausted.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "failed_at",
+    "source_topic",
+    "partition",
+    "offset",
+    "consumer_group",
+    "attempts",
+    "error"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1.0"
+    },
+    "failed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "source_topic": {
+      "type": "string"
+    },
+    "partition": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "offset": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "consumer_group": {
+      "type": "string"
+    },
+    "key": {
+      "type": "string",
+      "description": "Original message key (the event fingerprint) when it could be parsed."
+    },
+    "attempts": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Number of processing attempts; 0 for JSON/schema validation failures."
+    },
+    "error": {
+      "type": "string"
+    },
+    "payload": {
+      "description": "Original record, present when it was valid JSON."
+    },
+    "raw_payload": {
+      "type": "string",
+      "description": "Original record as a string, present when it was not valid JSON."
+    }
+  },
+  "additionalProperties": false
+}

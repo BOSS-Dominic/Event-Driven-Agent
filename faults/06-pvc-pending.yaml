@@ -1,0 +1,40 @@
+# A PVC that references a StorageClass that does not exist stays Pending
+# (no PV is provisioned) and the Pod that mounts it stays Pending too.
+# Real evidence: kubectl -n faults describe pvc pvc-pending-no-class
+# Expected evidence keywords: "storageclass" / "no persistent volumes available"
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: pvc-pending-no-class
+  namespace: faults
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: no-such-storageclass
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pvc-pending
+  namespace: faults
+  labels:
+    app: pvc-pending
+spec:
+  restartPolicy: Always
+  containers:
+    - name: app
+      image: nginx:1.27-alpine
+      resources:
+        requests:
+          cpu: "10m"
+          memory: "16Mi"
+      volumeMounts:
+        - name: data
+          mountPath: /data
+  volumes:
+    - name: data
+      persistentVolumeClaim:
+        claimName: pvc-pending-no-class

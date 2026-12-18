@@ -1,0 +1,25 @@
+# Local build artifacts and runtime state
+bin/
+logs/
+.venv/
+venv/
+python/
+__pycache__/
+*.py[cod]
+*.log
+*.exe
+*.test
+.git/
+.gitignore
+.github/
+docs/
+scripts/
+faults/
+alerts/
+deploy/compose.yml
+deploy/helm/
+deploy/kind-config.yaml
+deploy/Dockerfile
+deploy/.dockerignore
+README.md
+schemas/

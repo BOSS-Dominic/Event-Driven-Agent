@@ -1,0 +1,25 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pending-cpu
+  namespace: faults
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: pending-cpu
+  template:
+    metadata:
+      labels:
+        app: pending-cpu
+    spec:
+      containers:
+        - name: app
+          image: nginx:1.27-alpine
+          resources:
+            requests:
+              cpu: "100"
+              memory: "32Mi"
+            limits:
+              cpu: "100"
+              memory: "32Mi"
