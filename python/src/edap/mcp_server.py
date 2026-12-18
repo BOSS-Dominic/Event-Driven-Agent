@@ -4,9 +4,10 @@ Tool chain:
 
     LangGraph agent -> MCP client -> this FastMCP server
                    -> gRPC -> Go tool-service -> Prometheus / Kubernetes
+                   -> local Chroma index -> runbooks / benchmark reports
 
-RAG search is added here on Day 4; this module intentionally exposes only
-read-only operations today.
+Every exposed operation is read-only. ``search_runbook`` is in-process local
+retrieval over the repository's real Markdown documents.
 """
 from __future__ import annotations
 
@@ -18,6 +19,7 @@ from typing import Any
 from fastmcp import FastMCP
 
 from edap.env import load_env
+from edap.rag.service import search_runbook as rag_search
 from edap.toolclient import ToolServiceClient
 
 logger = logging.getLogger("edap.mcp_server")
@@ -27,8 +29,9 @@ mcp = FastMCP(
     instructions=(
         "Read-only tools for diagnosing Kubernetes/LLM-serving incidents. "
         "Use query_metrics for PromQL, k8s_describe/k8s_logs/k8s_events for "
-        "cluster evidence, and calculate_capacity for capacity planning. "
-        "Every conclusion must cite the tool results; never invent values."
+        "cluster evidence, search_runbook for the runbook corpus, and "
+        "calculate_capacity for capacity planning. Every conclusion must cite "
+        "the tool results; never invent values or runbook content."
     ),
 )
 
@@ -76,6 +79,22 @@ def k8s_events(
 ) -> dict[str, Any]:
     """List recent Kubernetes events for an object in one namespace."""
     return _client().list_k8s_events(namespace, kind, name, limit)
+
+
+@mcp.tool
+def search_runbook(
+    query: str, top_k: int = 5, category: str | None = None
+) -> dict[str, Any]:
+    """Search the real EDAP runbook/benchmark corpus and return citable chunks.
+
+    Args:
+        query: Incident symptoms plus keywords, e.g.
+            "Pod Pending Insufficient cpu FailedScheduling".
+        top_k: Number of chunks to return (1..10).
+        category: Optional corpus filter:
+            kubernetes | kafka | vllm | operations | reports | docs.
+    """
+    return rag_search(query, top_k=top_k, category=category)
 
 
 @mcp.tool

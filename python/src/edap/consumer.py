@@ -21,7 +21,7 @@ from typing import Any
 
 from aiokafka import AIOKafkaConsumer, AIOKafkaProducer, TopicPartition
 
-from edap.agent import create_agent_from_env
+from edap.agent import PROMPT_VERSION, create_agent_from_env
 
 logger = logging.getLogger("edap.consumer")
 
@@ -54,6 +54,7 @@ def build_action_message(
         "diagnosis": diagnosis.model_dump(),
         "agent": {
             "model": model,
+            "prompt_version": PROMPT_VERSION,
             "steps": int(getattr(result, "step_count", 0)),
             "tool_calls": len(tool_log),
             "tools": tools,

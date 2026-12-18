@@ -56,6 +56,7 @@ def test_build_action_message_is_deterministic():
 
     assert first["agent"] == {
         "model": "deepseek-chat",
+        "prompt_version": "2026-12-18.2",
         "steps": 3,
         "tool_calls": 2,
         "tools": ["k8s_describe", "query_metrics"],

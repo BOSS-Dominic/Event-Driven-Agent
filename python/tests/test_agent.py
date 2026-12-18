@@ -187,6 +187,21 @@ async def test_guardrail_allowlist_filters_tools():
 
 
 @pytest.mark.asyncio()
+async def test_rag_disabled_removes_search_runbook():
+    llm = FakeLLM([None], empty_actions_diagnosis())
+    agent = DiagnosisAgent(
+        llm,  # type: ignore[arg-type]
+        [FakeTool(), FakeTool(name="search_runbook")],
+        GuardrailConfig(enabled=True, rag_enabled=False),
+    )
+    assert llm.bound_tool_names == ["query_metrics"]
+    result = await agent.diagnose({"type": "pod_pending"})
+    assert result.diagnosis.status == "diagnosed"
+    # The agent was told RAG is unavailable so it does not invent citations.
+    assert "runbook search tool is unavailable" in str(result.messages[0].content)
+
+
+@pytest.mark.asyncio()
 async def test_guardrails_off_keeps_all_tools_and_model_approval():
     llm = FakeLLM([None], empty_actions_diagnosis())
     agent = DiagnosisAgent(

@@ -24,6 +24,7 @@ EXPECTED_TOOLS = {
     "k8s_describe",
     "k8s_logs",
     "k8s_events",
+    "search_runbook",
     "calculate_capacity",
 }
 
@@ -49,6 +50,16 @@ async def test_mcp_query_metrics_reads_real_cluster():
     text = str(result)
     assert "result_type" in text and "vector" in text
     assert "Pending" in text, "expected the live faults namespace to have a Pending pod"
+
+
+async def test_mcp_search_runbook_reads_real_corpus():
+    tools = await _tools()
+    result = await tools["search_runbook"].ainvoke(
+        {"query": "Pod Pending Insufficient cpu FailedScheduling", "top_k": 3}
+    )
+    text = str(result)
+    assert "runbooks/kubernetes/pod-pending.md" in text
+    assert "Insufficient CPU" in text or "Insufficient cpu" in text
 
 
 async def test_mcp_capacity_calculation():

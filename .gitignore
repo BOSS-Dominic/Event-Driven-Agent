@@ -15,6 +15,7 @@ logs/
 *.log
 *.sqlite
 *.db
+.edap/
 .DS_Store
 
 # Python tooling

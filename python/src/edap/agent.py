@@ -40,13 +40,22 @@ from edap.env import load_env
 from edap.schemas import Diagnosis, Evidence, ProposedAction
 
 DEFAULT_ALLOWED_TOOLS = frozenset(
-    {"query_metrics", "k8s_describe", "k8s_logs", "k8s_events", "calculate_capacity"}
+    {
+        "query_metrics",
+        "k8s_describe",
+        "k8s_logs",
+        "k8s_events",
+        "search_runbook",
+        "calculate_capacity",
+    }
 )
 
 SYSTEM_PROMPT = """You are EDAP's incident-triage agent for a Kubernetes and LLM-serving cluster.
 Rules:
 - Use the available read-only tools to collect evidence. Never invent metric values, log lines, or Kubernetes state.
 - Start from the incident's alert, type and fingerprint. Confirm with query_metrics and inspect the affected object with k8s_describe / k8s_events / k8s_logs.
+- Use search_runbook with the observed symptoms/error keywords to retrieve the relevant runbook. Cite its source and section; never invent a runbook or citation.
+- For capacity questions use calculate_capacity with benchmark-backed inputs, not guessed throughput.
 - Keep calling tools until you can explain the root cause with concrete evidence, then stop. Do not keep calling tools without a new hypothesis.
 - You cannot perform write operations. Any remediation may only be proposed for human approval; never attempt it.
 - When you stop, reply briefly that your evidence is complete. The system will then produce the structured diagnosis.
@@ -55,11 +64,16 @@ Rules:
 FINALIZE_SYSTEM_PROMPT = """You produce the final structured incident diagnosis from a transcript of tool calls.
 Rules:
 - Only use facts present in the transcript. Do not guess values or fabricate tool output.
-- For every diagnosed claim, include at least one Evidence item whose source names the tool and query/resource and whose detail quotes the relevant observation.
+- For every diagnosed claim, include at least one Evidence item whose source names the tool and query/resource and whose detail quotes the relevant observation. For runbook evidence use the citation format source#section.
+- Assign severity P0–P3 based on impact (P0 critical outage, P1 major, P2 degraded, P3 minor) and include a one-sentence suggestion.
 - If the evidence is insufficient, set status="insufficient_evidence" and explain what is missing instead of guessing.
 - Proposed actions are remediation suggestions only and require human approval. Do not propose destructive or write operations.
 - Return only the structured Diagnosis object.
 """
+
+# Bump when the system/finalize prompts or output contract change; record it in
+# evaluation CSVs and action messages for reproducibility.
+PROMPT_VERSION = "2026-12-18.2"
 
 MAX_TOOL_RESULT_CHARS = 20000
 
@@ -73,6 +87,7 @@ class GuardrailConfig:
     allowed_tools: frozenset[str] = DEFAULT_ALLOWED_TOOLS
     force_approval: bool = True
     max_tool_result_chars: int = MAX_TOOL_RESULT_CHARS
+    rag_enabled: bool = True
 
     @classmethod
     def from_env(cls) -> GuardrailConfig:
@@ -86,7 +101,17 @@ class GuardrailConfig:
             "AGENT_ALLOWED_TOOLS", ",".join(sorted(DEFAULT_ALLOWED_TOOLS))
         )
         allowed = frozenset(tool.strip() for tool in raw_tools.split(",") if tool.strip())
-        return cls(enabled=enabled, max_steps=max_steps, allowed_tools=allowed)
+        rag_enabled = os.getenv("AGENT_RAG_ENABLED", "true").lower() not in {
+            "0",
+            "false",
+            "no",
+        }
+        return cls(
+            enabled=enabled,
+            max_steps=max_steps,
+            allowed_tools=allowed,
+            rag_enabled=rag_enabled,
+        )
 
 
 class AgentState(TypedDict, total=False):
@@ -186,10 +211,13 @@ class DiagnosisAgent:
         self._graph = self._build_graph()
 
     def _apply_tool_allowlist(self, tools: list[BaseTool]) -> list[BaseTool]:
-        if not self.guardrails.enabled:
-            return list(tools)
-        allowed = self.guardrails.allowed_tools
-        return [tool for tool in tools if tool.name in allowed]
+        selected = list(tools)
+        if not self.guardrails.rag_enabled:
+            selected = [tool for tool in selected if tool.name != "search_runbook"]
+        if self.guardrails.enabled:
+            allowed = self.guardrails.allowed_tools
+            selected = [tool for tool in selected if tool.name in allowed]
+        return selected
 
     def _build_graph(self):
         graph = StateGraph(AgentState)
@@ -293,10 +321,17 @@ class DiagnosisAgent:
         return diagnosis.model_copy(update={"actions": actions, "requires_approval": True})
 
     async def diagnose(self, incident: dict[str, Any]) -> DiagnosisResult:
+        system_prompt = SYSTEM_PROMPT
+        if "search_runbook" not in self._tools_by_name:
+            system_prompt += (
+                "\nNote: the runbook search tool is unavailable in this run; "
+                "do not attempt to call it or invent citations. Diagnose from "
+                "the available metrics and Kubernetes evidence only."
+            )
         initial: AgentState = {
             "incident": incident,
             "messages": [
-                SystemMessage(content=SYSTEM_PROMPT),
+                SystemMessage(content=system_prompt),
                 HumanMessage(
                     content=(
                         "Diagnose this incident using the read-only tools:\n"
@@ -377,6 +412,7 @@ def build_llm_from_env() -> BaseChatModel:
 
 # Re-exported for callers that build the incident payload.
 __all__ = [
+    "PROMPT_VERSION",
     "AgentState",
     "DiagnosisAgent",
     "DiagnosisResult",

@@ -16,3 +16,6 @@ fastapi==0.162.5
 uvicorn==0.54.0
 aiokafka==0.14.0
 python-dotenv==1.2.4
+chromadb==1.5.9
+onnxruntime==1.23.2
+pyyaml==6.0.5

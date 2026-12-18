@@ -58,9 +58,10 @@
     },
     "agent": {
       "type": "object",
-      "required": ["model", "steps", "tool_calls", "tools"],
+      "required": ["model", "prompt_version", "steps", "tool_calls", "tools"],
       "properties": {
         "model": {"type": "string"},
+        "prompt_version": {"type": "string"},
         "steps": {"type": "integer", "minimum": 0},
         "tool_calls": {"type": "integer", "minimum": 0},
         "tools": {"type": "array", "items": {"type": "string"}}
