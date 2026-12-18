@@ -334,6 +334,17 @@ async def load_mcp_tools(mcp_url: str | None = None) -> list[BaseTool]:
     return list(await client.get_tools())
 
 
+async def create_agent_from_env() -> DiagnosisAgent:
+    """Build the LLM-backed agent using the configured MCP server.
+
+    Raises a clear error when LLM_API_KEY / LLM_MODEL are not set. The MCP tools
+    and the LLM are loaded once at process start.
+    """
+    tools = await load_mcp_tools()
+    llm = build_llm_from_env()
+    return DiagnosisAgent(llm, tools, GuardrailConfig.from_env())
+
+
 def build_llm_from_env() -> BaseChatModel:
     """Build an OpenAI-compatible chat model from env.
 

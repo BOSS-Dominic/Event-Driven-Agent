@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Action",
+  "description": "Agent diagnosis + proposed action emitted to the actions topic. action_id is deterministic for an incident_id, so redelivery/replays can be deduplicated by the executor.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "action_id",
+    "incident_id",
+    "status",
+    "requires_approval",
+    "diagnosis",
+    "agent",
+    "created_at"
+  ],
+  "properties": {
+    "schema_version": {"type": "string", "const": "1.0"},
+    "action_id": {"type": "string"},
+    "incident_id": {"type": "string"},
+    "incident_type": {"type": "string"},
+    "fingerprint": {"type": "string"},
+    "status": {"type": "string", "enum": ["proposed"]},
+    "requires_approval": {"type": "boolean"},
+    "diagnosis": {
+      "type": "object",
+      "required": ["status", "root_cause", "confidence", "evidence", "actions", "requires_approval"],
+      "properties": {
+        "status": {"type": "string", "enum": ["diagnosed", "insufficient_evidence"]},
+        "root_cause": {"type": "string"},
+        "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["source", "detail"],
+            "properties": {
+              "source": {"type": "string"},
+              "detail": {"type": "string"}
+            }
+          }
+        },
+        "actions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["action"],
+            "properties": {
+              "action": {"type": "string"},
+              "target": {"type": "string"},
+              "reason": {"type": "string"},
+              "requires_approval": {"type": "boolean"}
+            }
+          }
+        },
+        "requires_approval": {"type": "boolean"},
+        "summary": {"type": "string"}
+      }
+    },
+    "agent": {
+      "type": "object",
+      "required": ["model", "steps", "tool_calls", "tools"],
+      "properties": {
+        "model": {"type": "string"},
+        "steps": {"type": "integer", "minimum": 0},
+        "tool_calls": {"type": "integer", "minimum": 0},
+        "tools": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "created_at": {"type": "string", "format": "date-time"}
+  },
+  "additionalProperties": false
+}

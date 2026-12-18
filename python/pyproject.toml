@@ -23,6 +23,7 @@ dependencies = [
   "pydantic>=2",
   "fastapi>=0.110",
   "uvicorn>=0.30",
+  "aiokafka>=0.11",
 ]
 
 [tool.setuptools.packages.find]
@@ -36,6 +37,7 @@ asyncio_default_fixture_loop_scope = "function"
 [project.scripts]
 edap-mcp = "edap.mcp_server:main"
 edap-api = "edap.api:main"
+edap-consumer = "edap.consumer:main"
 
 [tool.ruff]
 line-length = 100
