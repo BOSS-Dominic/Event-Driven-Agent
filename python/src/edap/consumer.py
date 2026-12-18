@@ -177,6 +177,9 @@ async def _main() -> None:
 
 
 def main() -> None:
+    from edap.env import load_env
+
+    load_env()
     logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"))
     asyncio.run(_main())
 

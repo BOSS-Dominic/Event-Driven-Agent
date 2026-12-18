@@ -17,6 +17,7 @@ from typing import Any
 
 from fastmcp import FastMCP
 
+from edap.env import load_env
 from edap.toolclient import ToolServiceClient
 
 logger = logging.getLogger("edap.mcp_server")
@@ -104,6 +105,7 @@ def calculate_capacity(
 
 
 def main() -> None:
+    load_env()
     logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"))
     transport = os.getenv("MCP_TRANSPORT", "http").lower()
     if transport == "stdio":

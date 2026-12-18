@@ -226,6 +226,11 @@ curl -sS -X POST http://127.0.0.1:18066/diagnose \
   -H 'Content-Type: application/json' --data-binary @request.json
 ```
 
+Instead of exporting variables, copy [.env.example](.env.example) to `.env`
+(gitignored) and fill in `LLM_API_KEY`, `LLM_MODEL` and `LLM_BASE_URL`. Python
+entry points load the repo-root `.env` automatically; the Go services do not
+read `.env`.
+
 A real incident from the kind fault chain is checked in at
 `scripts/examples/incident-pod-pending.json`. The agent's final output is a
 Pydantic-validated `Diagnosis` (status, root cause, confidence, evidence,

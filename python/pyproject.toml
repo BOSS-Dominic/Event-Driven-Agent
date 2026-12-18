@@ -24,6 +24,7 @@ dependencies = [
   "fastapi>=0.110",
   "uvicorn>=0.30",
   "aiokafka>=0.11",
+  "python-dotenv>=1.0",
 ]
 
 [tool.setuptools.packages.find]

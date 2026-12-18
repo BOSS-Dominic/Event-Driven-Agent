@@ -15,7 +15,7 @@ from typing import Any
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
-from edap.agent import DiagnosisAgent, GuardrailConfig, build_llm_from_env, load_mcp_tools
+from edap.agent import DiagnosisAgent, create_agent_from_env
 from edap.schemas import Diagnosis
 
 logger = logging.getLogger("edap.api")
@@ -40,9 +40,7 @@ class HealthResponse(BaseModel):
 
 
 async def _default_agent_factory() -> DiagnosisAgent:
-    tools = await load_mcp_tools()
-    llm = build_llm_from_env()
-    return DiagnosisAgent(llm, tools, GuardrailConfig.from_env())
+    return await create_agent_from_env()
 
 
 def create_app(
@@ -103,6 +101,9 @@ app = create_app()
 
 
 def main() -> None:
+    from edap.env import load_env
+
+    load_env()
     logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"))
     import uvicorn
 

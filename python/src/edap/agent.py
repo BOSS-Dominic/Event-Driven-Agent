@@ -36,6 +36,7 @@ from langchain_core.tools import BaseTool
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.message import add_messages
 
+from edap.env import load_env
 from edap.schemas import Diagnosis, Evidence, ProposedAction
 
 DEFAULT_ALLOWED_TOOLS = frozenset(
@@ -340,6 +341,7 @@ async def create_agent_from_env() -> DiagnosisAgent:
     Raises a clear error when LLM_API_KEY / LLM_MODEL are not set. The MCP tools
     and the LLM are loaded once at process start.
     """
+    load_env()
     tools = await load_mcp_tools()
     llm = build_llm_from_env()
     return DiagnosisAgent(llm, tools, GuardrailConfig.from_env())
@@ -351,6 +353,7 @@ def build_llm_from_env() -> BaseChatModel:
     Required: LLM_API_KEY, LLM_MODEL. Optional: LLM_BASE_URL (DeepSeek/Qwen
     compatible endpoints), LLM_TEMPERATURE, LLM_TIMEOUT_SECONDS.
     """
+    load_env()
     api_key = os.getenv("LLM_API_KEY")
     model = os.getenv("LLM_MODEL")
     if not api_key or not model:
