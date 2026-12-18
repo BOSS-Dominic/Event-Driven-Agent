@@ -2,9 +2,13 @@
 
 > Repository: <https://github.com/BOSS-Dominic/Event-Driven-Agent>
 
+![EDAP live Grafana dashboard](docs/images/grafana-edap-pipeline.png)
+
+*Live Grafana dashboard of the EDAP event pipeline — real Prometheus scrapes of the Go services (`:9101`/`:9102`/`:9103`) after real Kubernetes faults were delivered through Alertmanager. The board definition is in [deploy/grafana/dashboards/edap-pipeline.json](deploy/grafana/dashboards/edap-pipeline.json).*
+
 ![EDAP architecture](docs/images/architecture.svg)
 
-*Architecture at a glance — green = implemented and unit-verified, blue = Day 3 in progress, dashed = planned. Regenerate with `python scripts/render_architecture.py`.*
+*Architecture at a glance — green = implemented and verified, blue = Day 3 in progress, dashed = planned. Regenerate with `python scripts/render_architecture.py`.*
 
 An event-driven agent orchestration prototype for observability work:
 
@@ -17,11 +21,11 @@ Alertmanager / fault injection
         -> Kafka (actions) -> Go executor (approval + audit)          [Day 5+]
 ```
 
-**No mock data in the final path**: Kubernetes faults are real faults in a kind cluster, metrics come from Prometheus/kube-state-metrics, and the knowledge base uses real runbooks/benchmark notes. Unit tests use stubs; demo/eval do not.
+**No mock data in the final path**: Kubernetes faults are real faults in a kind cluster (verified end-to-end on 2026-12-18), metrics come from Prometheus/kube-state-metrics, and the knowledge base uses real runbooks/benchmark notes. Unit tests use stubs; demo/eval do not.
 
 ## Current status
 
-Implemented and verified locally on 2026-12-18 (see [docs/day2-acceptance.md](docs/day2-acceptance.md)):
+Implemented and verified locally on 2026-12-18 (see [docs/day2-acceptance.md](docs/day2-acceptance.md) and [docs/kind-acceptance.md](docs/kind-acceptance.md)):
 
 - **Go gateway** (`cmd/gateway`): Alertmanager webhook -> deterministic normalized events -> Kafka `raw_events`. Returns 503 when the broker write fails so Alertmanager retries; `event_id` is deterministic on the alert so retries are safe.
 - **Go aggregator** (`cmd/aggregator`): manual offset commit, Redis idempotency per `event_id`, 5-minute fingerprint window suppression, bounded retries with exponential backoff, `dead_letter` topic, incident emission into `incidents`.
@@ -30,12 +34,13 @@ Implemented and verified locally on 2026-12-18 (see [docs/day2-acceptance.md](do
 - **Prometheus metrics** on `:9101` (gateway), `:9102` (aggregator) and `:9103` (lag exporter).
 - **Unit tests** for alert parsing, idempotency/window logic, retries, DLQ, Redis markers, the webhook handler and the manual-commit consume loop/commit retries.
 - **Kubernetes manifests** for the real alert source: PVC Pending fault added (5 K8s faults + PVC), alert rules for all six plus consumer lag, and Helm values that point Alertmanager at the gateway.
+- **Real kind alert chain** (verified 2026-12-18): kind v1.37.0 + kube-prometheus-stack + kube-state-metrics; real `faults/` manifests produced firing `KubePodPendingFault`, `KubePVCPendingFault` and `KubePodImagePullFault` alerts, which Alertmanager delivered to the gateway and the aggregator turned into the matching `pod_pending` / `pvc_pending` / `image_pull_backoff` incidents in Kafka. Details and caveats: [docs/kind-acceptance.md](docs/kind-acceptance.md).
+- **Go gRPC tool service** (`cmd/tool-service`): read-only Prometheus/Kubernetes/capacity tools behind Protobuf; auth, namespace allowlist, rate limiting, timeouts and audit logging interceptors. Unit-tested; wiring it into the Python MCP server and exercising it against the real cluster is the next Day 3 step.
+- **Grafana pipeline dashboard** (preview): "EDAP - Event Pipeline" loaded from a ConfigMap with live gateway/aggregator/lag metrics; screenshot at the top of this README. The full four-board set is a Day 5 item.
 
-Day 3 is in progress: the Go gRPC tool service (`cmd/tool-service`, Prometheus/Kubernetes read-only/capacity calculator, auth/rate limit/audit) and its protobuf contract are added and unit-tested; the Python agent/MCP layer and the real kind alert-chain verification are next. The Go module path matches the GitHub repository.
+Day 3 is in progress: the Go gRPC tool service and its protobuf contract are added and unit-tested; the Python agent/MCP layer and the live MCP→gRPC path are next. The Go module path matches the GitHub repository.
 
 The expanded plan is in [docs/roadmap.md](docs/roadmap.md). In short: the **core full version** (Go gRPC tool service behind MCP, Python LangGraph agent, real Prometheus/K8s tools, guardrails, RAG over real runbooks, Go executor with approval/audit, `capacity_plan`, vLLM metrics, 16×3×4 evaluation, reliability tests, Grafana, demo/resume) is frozen on 2026-12-24; **Tier 2** adds Postgres, Qdrant, RAGAS, OpenTelemetry tracing, Makefile/CI and k6 load tests by 2026-12-27; **Tier 3 prioritizes Helm + KEDA and Kafka runtime monitoring** (committed, 2026-12-28–29). Flink, Spark, Hadoop, Temporal, Kafka EOS/Schema Registry and the Streamlit console are documented as unscheduled Tier 4 candidates. The 16 scenarios / 192 runs count is unchanged.
-
-> **Kubernetes path caveat:** the K8s fault -> Alertmanager -> gateway path was not exercised in this environment yet (kind is not installed here; the manifests and rules are in place). The Kafka/Redis/Go pipeline was verified end-to-end with real brokers, real Redis and real Go binaries, using the checked-in Alertmanager payloads as input. See the acceptance doc for the exact split.
 
 ## Quick start (Go pipeline, Docker Compose)
 
@@ -244,9 +249,33 @@ Lag exporter (`:9103`):
 | `edap_consumer_lag` | `group`, `topic`, `partition` | High watermark minus committed offset |
 | `edap_aggregator_lag_poll_errors_total` | — | Failed lag polls |
 
-## Real Kubernetes alert path (needs kind)
+### Grafana (live pipeline dashboard)
 
-The repository already contains the Day 0/1 Kubernetes assets. Install them in this order:
+The dashboard JSON is in `deploy/grafana/dashboards/edap-pipeline.json` and is
+provisioned through a ConfigMap that the Grafana sidecar watches:
+
+```bash
+kubectl apply -f deploy/grafana/edap-pipeline-dashboard.yaml
+kubectl -n monitoring port-forward svc/monitoring-grafana 3000:80
+# open http://localhost:3000, login admin / aiops (local Helm values)
+# dashboard: "EDAP - Event Pipeline"
+```
+
+The screenshot at the top of this README was captured from that dashboard with
+`scripts/screenshot_grafana.py` while the real kind alerts were flowing. The
+dashboard queries filter by `instance="host.docker.internal:9101|9102|9103"`
+because every Go service exposes the shared metric registry.
+
+## Real Kubernetes alert path (verified on kind)
+
+The chain was verified end-to-end on 2026-12-18: real `faults/` manifests ->
+kube-state-metrics -> Prometheus alert rules -> Alertmanager -> gateway -> Kafka
+-> aggregator -> `incidents`. Verified fault types: `pod_pending` (CPU and
+selector variants), `pvc_pending`, `image_pull_backoff`. See
+[docs/kind-acceptance.md](docs/kind-acceptance.md) for outputs, the local image
+override caveat and the issues hit along the way.
+
+Install the Kubernetes side in this order:
 
 ```bash
 kind create cluster --name aiops --config deploy/kind-config.yaml
@@ -263,7 +292,16 @@ kubectl apply -f faults/namespace.yaml
 kubectl apply -f faults/01-pending-cpu.yaml
 ```
 
-The Helm values configure Alertmanager to POST to `http://host.docker.internal:18000/webhook` (the gateway, either in Compose or on the host). They also add a Prometheus scrape job for `host.docker.internal:9101` (gateway), `:9102` (aggregator) and `:9103` (lag exporter) so `edap_consumer_lag` feeds the consumer-lag alert rule even while the aggregator is stopped. Verify name resolution before relying on either path:
+> **Local image note:** `deploy/helm/kube-prometheus-stack-values.yaml` pins the
+> monitoring images to Docker Hub versions (`prom/prometheus:v3.15.1`,
+> `prom/alertmanager:v0.35.1`, `grafana/grafana:latest`) because `quay.io` image
+> pulls stalled in this environment. Prometheus/Alertmanager need version tags
+> (the operator parses the tag). On a normal network, remove those three `image:`
+> overrides to use the chart defaults. See
+> [docs/kind-acceptance.md](docs/kind-acceptance.md) for the image-loading
+> workaround (`kind load` multi-platform digest issue).
+
+The Helm values configure Alertmanager to POST to `http://host.docker.internal:18000/webhook` (the gateway, either in Compose or on the host). They also add a Prometheus scrape job for `host.docker.internal:9101` (gateway), `:9102` (aggregator) and `:9103` (lag exporter) so `edap_consumer_lag` feeds the consumer-lag alert rule even while the aggregator is stopped. Name resolution has been verified with the jobs below (`host.docker.internal` resolves from the kind pods on Docker Desktop). If your environment differs, check with:
 
 ```bash
 kubectl run curl-test --rm -it --image=curlimages/curl -- \
@@ -348,11 +386,11 @@ event-driven-agent/
 ├── gen/go/                   generated Go gRPC stubs
 ├── python/                   Python agent + FastMCP server (in progress)
 ├── alerts/                   PrometheusRule manifests
-├── deploy/                   Compose (Kafka/Redis/Go services), Dockerfile, Helm values, kind config
-├── docs/                     architecture, decisions, acceptance records
+├── deploy/                   Compose, Dockerfile, Helm values, kind config, Grafana dashboards/ConfigMap
+├── docs/                     architecture, roadmap, acceptance records, images
 ├── faults/                   real Kubernetes fault manifests
 ├── schemas/                  event, incident, dead-letter JSON Schemas
-└── scripts/                  temporary webhook sink + example Alertmanager payloads
+└── scripts/                  architecture/Grafana screenshot helpers, temporary webhook sink, examples
 ```
 
 ## Non-goals (for this sprint)

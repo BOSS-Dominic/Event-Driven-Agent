@@ -129,9 +129,10 @@ All topics are created by the one-shot `kafka-init` Compose service with replica
 
 ## Next steps (expanded plan)
 
-- **Day 3 (12/19):** verify kind + kube-prometheus-stack + real fault -> Alertmanager
-  -> gateway; Go gRPC tool service (Prometheus/K8s/calculator) + Python FastMCP wrapper;
-  Python agent (FastAPI + LangGraph), guardrails, 5 scenarios.
+- **Day 3 (12/19, in progress):** kind + kube-prometheus-stack + real alert chain
+  verified 2026-12-18 ([docs/kind-acceptance.md](kind-acceptance.md)); Go gRPC tool
+  service code + unit tests done; next: Python FastMCP wrapper, Python agent
+  (FastAPI + LangGraph), guardrails, 5 scenarios.
 - **Day 4:** RAG (Chroma, real documents, citations), 16 scenario definitions, 5xx service.
 - **Day 5:** vLLM `/metrics` + TTFT; Go executor approval/audit with Postgres; Grafana 4 boards.
 - **Day 6:** `capacity_plan`; Qdrant switchable with Chroma; all 8 fault classes.
@@ -144,7 +145,8 @@ All topics are created by the one-shot `kafka-init` Compose service with replica
   metrics, Grafana panels, alert rules, runbook).
 - **Tier 4 (unscheduled, documented):** Flink/Spark, Hadoop, Temporal, Schema Registry /
   Connect, Kafka EOS, ClickHouse, OPA, Streamlit console.
-- Open infra item: verify the kind cluster and the Kubernetes fault -> Alertmanager ->
-  gateway path (kind v0.33.0 is installed, the cluster is the next step).
+- **Verified 2026-12-18:** real kind faults -> Prometheus -> Alertmanager -> gateway ->
+  incidents, plus live Grafana pipeline dashboard ([docs/kind-acceptance.md](kind-acceptance.md)).
+  Next open Day 3 item: wire the Python FastMCP server/agent to the gRPC tool service.
 
 See [docs/roadmap.md](roadmap.md) for the public roadmap and acceptance criteria.

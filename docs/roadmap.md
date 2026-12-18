@@ -26,14 +26,23 @@ story.
 - [x] Kafka KRaft + Redis + topic bootstrap + Go services in Docker Compose.
 - [x] Prometheus metrics, unit tests, real Kafka/Redis integration verification.
 - [x] K8s manifests, 6 fault manifests, alert rules, Helm values for
-      kube-prometheus-stack (the kind cluster itself is still to be verified).
+      kube-prometheus-stack.
+- [x] Real kind alert chain verified 2026-12-18: pod_pending (two variants),
+      pvc_pending and image_pull_backoff faults -> Alertmanager -> gateway ->
+      incidents ([docs/kind-acceptance.md](kind-acceptance.md)).
+- [x] Grafana "EDAP - Event Pipeline" preview dashboard provisioned from a
+      ConfigMap and captured from live data.
+- [x] Go gRPC tool service code + unit tests (Prometheus/K8s read-only/capacity,
+      auth, allowlist, rate limit, audit); live MCP wiring still open.
 
 ## Core — Day 3–8 (freeze 2026-12-24)
 
-- [ ] Verify kind + kube-prometheus-stack + real fault → Alertmanager → gateway.
+- [x] Verify kind + kube-prometheus-stack + real fault → Alertmanager → gateway
+      (2026-12-18; see [docs/kind-acceptance.md](kind-acceptance.md)).
 - [ ] Python agent service (FastAPI + LangGraph) consuming `incidents`.
-- [ ] Go gRPC tool service: Prometheus query, K8s read-only describe/events/logs,
-      capacity calculator, with read-only allowlist, timeouts, rate limits and audit.
+- [x] Go gRPC tool service code: Prometheus query, K8s read-only
+      describe/events/logs, capacity calculator, read-only allowlist, timeouts,
+      rate limits and audit (implemented + unit-tested).
 - [ ] Python FastMCP server as the agent-facing tool protocol; it calls the gRPC
       tool service for Prometheus/K8s/calculator and exposes RAG search locally.
 - [ ] Guardrails: read-only default, tool allowlist, step budget, approval for

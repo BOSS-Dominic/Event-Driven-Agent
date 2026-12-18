@@ -108,11 +108,11 @@ def build():
     # Row 1: real alert source and gateway.
     parts += [
         box(40, 130, 180, 82, "kind cluster - real faults",
-            ["faults/01-06 manifests", "8 fault classes (Day 6)"], "progress"),
+            ["faults/01-06 manifests", "real chain verified 12/18"], "done"),
         box(250, 130, 180, 82, "kube-state-metrics",
-            ["+ node-exporter", "Prometheus targets"], "progress"),
-        box(460, 130, 150, 82, "Prometheus", ["15s scrape / rules", "evaluation (in kind)"], "progress"),
-        box(640, 130, 170, 82, "Alertmanager", ["webhook receiver", "route: *Fault alerts"], "progress"),
+            ["+ node-exporter", "Prometheus targets"], "done"),
+        box(460, 130, 150, 82, "Prometheus", ["15s scrape / rules", "evaluation (in kind)"], "done"),
+        box(640, 130, 170, 82, "Alertmanager", ["webhook receiver", "route: *Fault alerts"], "done"),
         box(840, 130, 170, 82, "Go gateway :18000", ["POST /webhook", "deterministic event_id"], "done"),
         box(1040, 130, 250, 82, "Kafka raw_events", ["3 partitions - key=fingerprint", "created by kafka-init"], "done"),
         box(840, 235, 170, 56, "Test payloads", ["scripts/examples"], "done"),
@@ -176,8 +176,8 @@ def build():
         f'fill="{INK}">Observability</text>',
         f'<text x="160" y="790" font-family="{FONT}" font-size="12" fill="{MUTED}">'
         'Prometheus scrapes :9101 gateway / :9102 aggregator / :9103 lag / :9104 tool-service</text>',
-        box(40, 805, 240, 70, "Grafana - 4 boards",
-            ["provisioned dashboards", "Day 5"], "planned"),
+        box(40, 805, 240, 70, "Grafana - pipeline board live",
+            ["EDAP dashboard from real metrics", "4 boards planned (Day 5)"], "progress"),
         box(300, 805, 250, 70, "OpenTelemetry + Tempo",
             ["trace context through Kafka headers", "T2"], "planned"),
         box(570, 805, 300, 70, "Kafka runtime monitoring - T3",
@@ -185,8 +185,8 @@ def build():
         box(890, 805, 250, 70, "lag-exporter :9103 (done)",
             ["edap_consumer_lag", "from the Kafka admin API"], "done"),
         f'<text x="40" y="912" font-family="{FONT}" font-size="11.5" fill="{MUTED}">'
-        'Open items: verify the real kind alert -> gateway path; MCP/gRPC agent wiring; '
-        'Tier 2/3 items are committed but not yet implemented.</text>',
+        'Verified 2026-12-18: real kind alerts -> gateway -> incidents; pipeline dashboard live. '
+        'Open: MCP/gRPC agent wiring; Tier 2/3 pending.</text>',
     ]
     parts.append("</svg>")
     return "\n".join(parts) + "\n"
