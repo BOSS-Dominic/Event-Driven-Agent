@@ -22,8 +22,8 @@ real-trigger gaps; the alert rules and runbooks for them are in place.
 | imagepull-02 | `faults/09-imagepull-registry.yaml` | `KubePodImagePullFault` | real event `lookup registry.invalid ... no such host`; `ImagePullBackOff`; alert firing | verified |
 | pvc-01 | `faults/06-pvc-pending.yaml` | `KubePVCPendingFault` | `ProvisioningFailed`: `storageclass.storage.k8s.io "no-such-storageclass" not found`; gateway accepted `pvc_pending` | verified |
 | pvc-02 | `faults/10-pvc-rwx.yaml` | `KubePVCPendingFault` | `ProvisioningFailed`: `NodePath only supports ReadWriteOnce and ReadWriteOncePod (1.22+) access modes`; alert clean (no KSM pod label) | verified |
-| lag-01 | event burst while aggregator alive | `KubeKafkaConsumerLagFault` | lag exporter + rule exist; scenario trigger not yet run | pending |
-| lag-02 | stop aggregator + publish events | `KubeKafkaConsumerLagFault` | lag survives aggregator down (Day 2); full alert→incident run pending | pending |
+| lag-01 | unique-event burst while aggregator is CPU-limited | `KubeKafkaConsumerLagFault` | duplicate-event bursts at 1–5% CPU were still processed with lag 0; unique-event slow-consumer trigger still to capture | pending |
+| lag-02 | stop aggregator + publish 101 events | `KubeKafkaConsumerLagFault` | lag=101 → alert fired after ~60s → gateway accepted `consumer_lag` → aggregator restart produced incident `adf0a16d-...`; lag returned to 0 | verified |
 | ttft-01 | high-concurrency vLLM load | `VLLMTTFTDegradation` | vLLM metrics/alert rule not yet wired | pending |
 | ttft-02 | long-context / KV-cache load | `VLLMTTFTDegradation` | vLLM metrics/alert rule not yet wired | pending |
 | http5xx-01 | `fault-http` mode `timeout` + load | `KubeHTTP5xxFault` | real `504` responses at ~10 rps; retries 0; backend requests cancelled (499); counts in metrics | metrics verified; alert rule same as 02 |
@@ -95,8 +95,9 @@ These were not theoretical; each was found while running the scenarios:
 
 - `ttft-01` / `ttft-02`: needs a running vLLM endpoint with `/metrics` and the
   `VLLMTTFTDegradation` rule.
-- `lag-01` / `lag-02`: trigger burst/consumer-stop and capture the alert→gateway→
-  incident chain.
+- `lag-01`: the consumer-down variant (`lag-02`) is verified end-to-end; the
+  slow-consumer variant needs a unique-event burst (duplicate events are cheap
+  to skip and produced lag 0 even at a 1% CPU quota) or a heavier workload.
 - Full 16 × 3 × 4 evaluation requires the real LLM key and the scenario harness.
 - Negative samples: implement the four negative prompts/requests in the eval
   harness (knowledge gap, insufficient evidence, misleading alert, unauthorized

@@ -90,7 +90,10 @@ story.
       consumer-lag and TTFT real triggers remain.
 - [ ] 192-run evaluation + RAGAS subset; reliability tests (kill consumer,
       duplicate delivery, replay); DLQ replay tool.
-- [ ] Grafana 4 boards with real data (provisioned as code).
+- [x] Grafana 4-board set provisioned as code ([docs/grafana.md](grafana.md)):
+      Event Pipeline, Kafka & Consumer Lag, HTTP 5xx & API Health live with real
+      data; vLLM Serving board provisioned with queries but "No data" pending
+      vLLM wiring; Kafka broker/JMX and tool-service scrape noted as gaps.
 - [ ] README, architecture diagram, 90-second demo, per-role resume bullets,
       interview script.
 

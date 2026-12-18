@@ -40,7 +40,7 @@ Implemented and verified locally on 2026-12-18 (acceptance records: [day2](docs/
 - **Runbook RAG (Day 4)**: local Chroma index over 10 real runbooks + the vLLM benchmark report + architecture doc (121 chunks, 800/120 heading-aware chunking, ONNX all-MiniLM-L6-v2); `search_runbook` returns `file#section` citations. 20 retrieval tests pass; live DeepSeek runs cited runbook sections. See [docs/rag.md](docs/rag.md).
 - **Diagnosis agent + FastAPI + Kafka consumer + live LLM (Day 3–4)**: LangGraph `agent → tools → finalize` loop over the MCP tools, Pydantic `Diagnosis` with mandatory evidence/severity/suggestion, guardrails (allowlist, step budget, truncation, approval forcing, RAG on/off switch), FastAPI `GET /healthz` / `POST /diagnose`, and a manual-commit `incidents → agent → actions` consumer with deterministic `action_id` and retry/re-seek. Verified live with DeepSeek `deepseek-chat` (prompt `2026-12-18.2`) on real kind incidents, including RAG citations; the consumer produced a real action for a `pvc_pending` incident in 9.9s. 48 Python tests pass (24 unit + 24 live integration). Details: [docs/agent-progress.md](docs/agent-progress.md).
 - **HTTP 5xx fault service**: `cmd/fault-http` (`:9105`) with real `timeout` (504, no retries) and `retry_storm` (500, 4 backend attempts, 3 retries per client request) modes; `KubeHTTP5xxFault` fired on real load and produced an `http_5xx` incident. Evidence: [docs/http-5xx-acceptance.md](docs/http-5xx-acceptance.md).
-- **Grafana pipeline dashboard** (preview): "EDAP - Event Pipeline" loaded from a ConfigMap with live gateway/aggregator/lag metrics; screenshot at the top of this README. The four-board set is being completed as a separate workstream.
+- **Grafana 4-board set** (provisioned from ConfigMaps): Event Pipeline overview, Kafka & Consumer Lag, HTTP 5xx & API Health, and vLLM Serving. The first three show real live data (including a real 5xx load and the lag spike); the vLLM board is intentionally "No data" pending vLLM wiring. Screenshot at the top; inventory, queries and evidence: [docs/grafana.md](docs/grafana.md).
 
 Day 3–4 progress: event chain, tool service/MCP, agent, RAG and 5xx path are verified with real services and the real model; 6 of 8 fault classes have real end-to-end evidence. Next: TTFT/vLLM and consumer-lag triggers, executor approval/audit, `capacity_plan`, the 16×3×4 evaluation, and the four-board Grafana set. The Go module path matches the GitHub repository.
 
@@ -418,31 +418,44 @@ Lag exporter (`:9103`):
 | `edap_consumer_lag` | `group`, `topic`, `partition` | High watermark minus committed offset |
 | `edap_aggregator_lag_poll_errors_total` | — | Failed lag polls |
 
-### Grafana (live pipeline dashboard)
+### Grafana (4-board set)
 
-The dashboard JSON is in `deploy/grafana/dashboards/edap-pipeline.json` and is
-provisioned through a ConfigMap that the Grafana sidecar watches:
+Four dashboards are provisioned from `deploy/grafana/dashboards/*.json` through
+ConfigMaps watched by the Grafana sidecar:
 
 ```bash
-kubectl apply -f deploy/grafana/edap-pipeline-dashboard.yaml
+kubectl apply -f deploy/grafana/edap-pipeline-dashboard.yaml \
+  -f deploy/grafana/edap-kafka-consumer-dashboard.yaml \
+  -f deploy/grafana/edap-http-health-dashboard.yaml \
+  -f deploy/grafana/edap-vllm-serving-dashboard.yaml
 kubectl -n monitoring port-forward svc/monitoring-grafana 3000:80
 # open http://localhost:3000, login admin / aiops (local Helm values)
-# dashboard: "EDAP - Event Pipeline"
 ```
 
-The screenshot at the top of this README was captured from that dashboard with
-`scripts/screenshot_grafana.py` while the real kind alerts were flowing. The
-dashboard queries filter by `instance="host.docker.internal:9101|9102|9103"`
-because every Go service exposes the shared metric registry.
+| Board | UID | State |
+|---|---|---|
+| EDAP - Event Pipeline (overview) | `edap-pipeline` | live gateway/aggregator/incident/lag data |
+| EDAP - Kafka & Consumer Lag | `edap-kafka-consumer` | live lag/rates/outcomes; broker/JMX row pending T3 |
+| EDAP - HTTP 5xx & API Health | `edap-http-health` | live during the real 5xx retry-storm load; tool-service scrape pending |
+| EDAP - vLLM Serving (pending wiring) | `edap-vllm-serving` | queries ready; intentionally "No data" until vLLM is scraped |
+
+The screenshot at the top of this README is the extended Event Pipeline board,
+captured from live data with `scripts/screenshot_boards.py`; all four captures
+and every PromQL query are in [docs/grafana.md](docs/grafana.md). The queries
+filter by `instance="host.docker.internal:9101|9102|9103|9105"` because the Go
+services expose the shared metric registry.
 
 ## Real Kubernetes alert path (verified on kind)
 
 The chain was verified end-to-end on 2026-12-18: real `faults/` manifests ->
 kube-state-metrics -> Prometheus alert rules -> Alertmanager -> gateway -> Kafka
--> aggregator -> `incidents`. Verified fault types: `pod_pending` (CPU and
-selector variants), `pvc_pending`, `image_pull_backoff`. See
-[docs/kind-acceptance.md](docs/kind-acceptance.md) for outputs, the local image
-override caveat and the issues hit along the way.
+-> aggregator -> `incidents`. Verified fault classes now include `pod_pending`
+(CPU + selector), `crashloop_backoff` (dependency variant), `oom_killed` (two
+OOM-kill variants), `image_pull_backoff` (bad tag + unreachable registry),
+`pvc_pending` (missing StorageClass + unsupported access mode) and `http_5xx`
+(retry-storm). Early verification details and caveats:
+[docs/kind-acceptance.md](docs/kind-acceptance.md); current matrix and
+alert-rule fixes: [docs/fault-matrix.md](docs/fault-matrix.md).
 
 Install the Kubernetes side in this order:
 
