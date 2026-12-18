@@ -1,0 +1,46 @@
+{
+  "captured_scenarios": [
+    "crashloop-01",
+    "crashloop-02",
+    "http5xx-01",
+    "http5xx-02",
+    "imagepull-01",
+    "imagepull-02",
+    "lag-01",
+    "lag-02",
+    "oom-01",
+    "oom-02",
+    "pending-01",
+    "pending-02",
+    "pvc-01",
+    "pvc-02"
+  ],
+  "raw_event_counts": {
+    "pending-01": 3,
+    "pending-02": 3,
+    "crashloop-01": 3,
+    "crashloop-02": 3,
+    "oom-01": 3,
+    "oom-02": 3,
+    "imagepull-01": 3,
+    "imagepull-02": 3,
+    "pvc-01": 3,
+    "pvc-02": 3,
+    "lag-01": 3,
+    "lag-02": 3,
+    "http5xx-01": 3,
+    "http5xx-02": 3
+  },
+  "on": {
+    "produced_events": 42,
+    "consumed_incidents": 14,
+    "unmapped_incidents": 0,
+    "mismatches": {}
+  },
+  "off": {
+    "produced_events": 42,
+    "consumed_incidents": 42,
+    "unmapped_incidents": 0,
+    "mismatches": {}
+  }
+}

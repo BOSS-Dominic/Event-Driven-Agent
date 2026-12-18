@@ -1,0 +1,52 @@
+{
+  "schema_version": "1.0",
+  "incident_id": "negative-insufficient-evidence",
+  "type": "pod_pending",
+  "severity": "warning",
+  "fingerprint": "negative-insufficient-evidence",
+  "source": "alertmanager",
+  "window_start": "2026-12-18T13:05:00Z",
+  "window_end": "2026-12-18T13:10:00Z",
+  "window_seconds": 300,
+  "event_count": 1,
+  "first_seen": "2026-12-18T13:06:26.535Z",
+  "last_seen": "2026-12-18T13:06:26.535Z",
+  "created_at": "2026-12-18T13:06:26.552415687Z",
+  "trace_id": "49861d40-6c2e-5069-8dd9-9ae6af6de0cb",
+  "event": {
+    "schema_version": "1.0",
+    "event_id": "negative-insufficient-evidence",
+    "source": "alertmanager",
+    "type": "pod_pending",
+    "severity": "warning",
+    "fingerprint": "negative-insufficient-evidence",
+    "occurred_at": "2026-12-18T13:06:26.535Z",
+    "trace_id": "49861d40-6c2e-5069-8dd9-9ae6af6de0cb",
+    "payload": {
+      "alertname": "KubePodPendingFault",
+      "annotations": {
+        "summary": "Pod ghost-pod-000 is Pending (deleted before diagnosis)"
+      },
+      "external_url": "http://monitoring-kube-prometheus-alertmanager.monitoring:9093",
+      "generator_url": "http://monitoring-kube-prometheus-prometheus.monitoring:9090/graph?g0.expr=kube_pod_status_phase%7Bnamespace%3D%22faults%22%2Cphase%3D%22Pending%22%7D+%3D%3D+1+and+on+%28pod%2C+namespace%29+kube_pod_status_scheduled%7Bcondition%3D%22false%22%2Cnamespace%3D%22faults%22%7D+%3D%3D+1&g0.tab=1",
+      "group_key": "{}/{alertname=~\"KubePodPendingFault|KubePodCrashLoopFault|KubePodImagePullFault|KubePodOOMKilledFault|KubePVCPendingFault|KubeKafkaConsumerLagFault|KubeHTTP5xxFault|VLLMTTFTDegradation\"}:{alertname=\"KubePodPendingFault\", namespace=\"faults\", pod=\"pending-selector-b96c7ddc6-zgwwn\"}",
+      "labels": {
+        "alertname": "KubePodPendingFault",
+        "container": "kube-state-metrics",
+        "endpoint": "http",
+        "instance": "10.244.1.5:8080",
+        "job": "kube-state-metrics",
+        "namespace": "faults",
+        "phase": "Pending",
+        "pod": "ghost-pod-000",
+        "prometheus": "monitoring/monitoring-kube-prometheus-prometheus",
+        "service": "monitoring-kube-state-metrics",
+        "severity": "warning",
+        "uid": "19f9b23f-4229-4e83-8323-bf2fe2b04c4c"
+      },
+      "receiver": "webhook",
+      "starts_at": "2026-12-18T13:06:26.535Z",
+      "status": "firing"
+    }
+  }
+}

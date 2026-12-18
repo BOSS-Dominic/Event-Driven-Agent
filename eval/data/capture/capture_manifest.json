@@ -1,0 +1,172 @@
+{
+  "captured_at": "2026-12-18T15:33:51Z",
+  "rounds_captured": 1,
+  "repeats_per_scenario": 2,
+  "note": "captured across two runs; original real alert + 2 repeated firing notifications through the real gateway",
+  "results": [
+    {
+      "scenario_id": "pending-01",
+      "ok": true,
+      "error": null,
+      "event_count": 3,
+      "captured_at": "2026-12-18T15:08:57.022Z",
+      "duplicate_webhook_statuses": [
+        202,
+        202
+      ]
+    },
+    {
+      "scenario_id": "pending-02",
+      "ok": true,
+      "error": null,
+      "event_count": 3,
+      "captured_at": "2026-12-18T15:09:28.563Z",
+      "duplicate_webhook_statuses": [
+        202,
+        202
+      ]
+    },
+    {
+      "scenario_id": "crashloop-01",
+      "ok": true,
+      "error": null,
+      "event_count": 3,
+      "captured_at": "2026-12-18T15:13:16.705Z",
+      "duplicate_webhook_statuses": [
+        202,
+        202
+      ]
+    },
+    {
+      "scenario_id": "crashloop-02",
+      "ok": true,
+      "error": null,
+      "event_count": 3,
+      "captured_at": "2026-12-18T15:15:18.736Z",
+      "duplicate_webhook_statuses": [
+        202,
+        202
+      ]
+    },
+    {
+      "scenario_id": "oom-01",
+      "ok": true,
+      "error": null,
+      "event_count": 3,
+      "captured_at": "2026-12-18T15:17:16.856Z",
+      "duplicate_webhook_statuses": [
+        202,
+        202
+      ]
+    },
+    {
+      "scenario_id": "oom-02",
+      "ok": true,
+      "error": null,
+      "event_count": 3,
+      "captured_at": "2026-12-18T15:17:58.563Z",
+      "duplicate_webhook_statuses": [
+        202,
+        202
+      ]
+    },
+    {
+      "scenario_id": "imagepull-01",
+      "ok": true,
+      "error": null,
+      "event_count": 3,
+      "captured_at": "2026-12-18T15:18:58.556Z",
+      "duplicate_webhook_statuses": [
+        202,
+        202
+      ]
+    },
+    {
+      "scenario_id": "imagepull-02",
+      "ok": true,
+      "error": null,
+      "event_count": 3,
+      "captured_at": "2026-12-18T15:19:50.329Z",
+      "duplicate_webhook_statuses": [
+        202,
+        202
+      ]
+    },
+    {
+      "scenario_id": "pvc-01",
+      "ok": true,
+      "error": null,
+      "event_count": 3,
+      "captured_at": "2026-12-18T15:20:20.413Z",
+      "duplicate_webhook_statuses": [
+        202,
+        202
+      ]
+    },
+    {
+      "scenario_id": "pvc-02",
+      "ok": true,
+      "error": null,
+      "event_count": 3,
+      "captured_at": "2026-12-18T15:21:16.698Z",
+      "duplicate_webhook_statuses": [
+        202,
+        202
+      ]
+    },
+    {
+      "scenario_id": "lag-01",
+      "ok": true,
+      "error": null,
+      "event_count": 3,
+      "captured_at": "2026-12-18T15:32:00.618Z",
+      "duplicate_webhook_statuses": [
+        202,
+        202
+      ]
+    },
+    {
+      "scenario_id": "lag-02",
+      "ok": true,
+      "error": null,
+      "event_count": 3,
+      "captured_at": "2026-12-18T15:25:38.126Z",
+      "duplicate_webhook_statuses": [
+        202,
+        202
+      ]
+    },
+    {
+      "scenario_id": "ttft-01",
+      "ok": false,
+      "error": "not captured yet (TTFT pending)"
+    },
+    {
+      "scenario_id": "ttft-02",
+      "ok": false,
+      "error": "not captured yet (TTFT pending)"
+    },
+    {
+      "scenario_id": "http5xx-01",
+      "ok": true,
+      "error": null,
+      "event_count": 3,
+      "captured_at": "2026-12-18T15:26:40.722Z",
+      "duplicate_webhook_statuses": [
+        202,
+        202
+      ]
+    },
+    {
+      "scenario_id": "http5xx-02",
+      "ok": true,
+      "error": null,
+      "event_count": 3,
+      "captured_at": "2026-12-18T15:32:38.471Z",
+      "duplicate_webhook_statuses": [
+        202,
+        202
+      ]
+    }
+  ]
+}

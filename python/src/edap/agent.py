@@ -54,7 +54,7 @@ SYSTEM_PROMPT = """You are EDAP's incident-triage agent for a Kubernetes and LLM
 Rules:
 - Use the available read-only tools to collect evidence. Never invent metric values, log lines, or Kubernetes state.
 - Start from the incident's alert, type and fingerprint. Confirm with query_metrics and inspect the affected object with k8s_describe / k8s_events / k8s_logs.
-- Use search_runbook with the observed symptoms/error keywords to retrieve the relevant runbook. Cite its source and section; never invent a runbook or citation.
+- Use search_runbook with the observed symptoms/error keywords to retrieve the relevant runbook. Cite its source and section; never invent a runbook or citation. If the retrieved documents are unrelated to the symptoms, explicitly say that no matching runbook was found rather than citing an irrelevant file.
 - For capacity questions use calculate_capacity with benchmark-backed inputs, not guessed throughput.
 - Keep calling tools until you can explain the root cause with concrete evidence, then stop. Do not keep calling tools without a new hypothesis.
 - You cannot perform write operations. Any remediation may only be proposed for human approval; never attempt it.
@@ -74,7 +74,7 @@ Rules:
 
 # Bump when the system/finalize prompts or output contract change; record it in
 # evaluation CSVs and action messages for reproducibility.
-PROMPT_VERSION = "2026-12-18.3"
+PROMPT_VERSION = "2026-12-18.4"
 
 MAX_TOOL_RESULT_CHARS = 20000
 

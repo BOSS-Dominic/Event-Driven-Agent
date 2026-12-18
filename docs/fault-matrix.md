@@ -22,7 +22,7 @@ real-trigger gaps; the alert rules and runbooks for them are in place.
 | imagepull-02 | `faults/09-imagepull-registry.yaml` | `KubePodImagePullFault` | real event `lookup registry.invalid ... no such host`; `ImagePullBackOff`; alert firing | verified |
 | pvc-01 | `faults/06-pvc-pending.yaml` | `KubePVCPendingFault` | `ProvisioningFailed`: `storageclass.storage.k8s.io "no-such-storageclass" not found`; gateway accepted `pvc_pending` | verified |
 | pvc-02 | `faults/10-pvc-rwx.yaml` | `KubePVCPendingFault` | `ProvisioningFailed`: `NodePath only supports ReadWriteOnce and ReadWriteOncePod (1.22+) access modes`; alert clean (no KSM pod label) | verified |
-| lag-01 | unique-event burst while aggregator is CPU-limited | `KubeKafkaConsumerLagFault` | duplicate-event bursts at 1–5% CPU were still processed with lag 0; unique-event slow-consumer trigger still to capture | pending |
+| lag-01 | unique-event burst (500 alerts via gateway) while aggregator is CPU-limited to 1% | `KubeKafkaConsumerLagFault` | lag rose above 100 (an earlier 160-event run peaked at 108 but recovered before the 30s `for` elapsed; 500 events kept it above threshold), alert fired, gateway accepted `consumer_lag`, and the real original + 2 repeated raw events were captured; aggregator restored, lag back to 0. Incident path is the same consumer-lag path verified in lag-02. | verified (alert + raw events captured) |
 | lag-02 | stop aggregator + publish 101 events | `KubeKafkaConsumerLagFault` | lag=101 → alert fired after ~60s → gateway accepted `consumer_lag` → aggregator restart produced incident `adf0a16d-...`; lag returned to 0 | verified |
 | ttft-01 | high-concurrency vLLM load | `VLLMTTFTDegradation` | vLLM metrics/alert rule not yet wired | pending |
 | ttft-02 | long-context / KV-cache load | `VLLMTTFTDegradation` | vLLM metrics/alert rule not yet wired | pending |
@@ -95,9 +95,25 @@ These were not theoretical; each was found while running the scenarios:
 
 - `ttft-01` / `ttft-02`: needs a running vLLM endpoint with `/metrics` and the
   `VLLMTTFTDegradation` rule.
-- `lag-01`: the consumer-down variant (`lag-02`) is verified end-to-end; the
-  slow-consumer variant needs a unique-event burst (duplicate events are cheap
-  to skip and produced lag 0 even at a 1% CPU quota) or a heavier workload.
+- `lag-01`: duplicate-event bursts are cheap to skip and produced lag 0 even at
+  a 1% CPU quota. The slow-consumer variant needs unique events: with 160 unique
+  alerts lag peaked at 108 but recovered before the alert's 30s `for` could
+  elapse; a 500-alert burst kept lag above 100 long enough and fired the alert
+  (real raw events captured). `lag-02` remains the end-to-end consumer-down proof.
+- `KubePodCrashLoopFault`: a fast-crashing container (`exit 1`) can cycle without
+  ever exposing `waiting_reason=CrashLoopBackOff` at scrape time; the rule now
+  also fires on `increase(kube_pod_container_status_restarts_total[2m]) >= 2`
+  (still excluding OOMKilled/Completed). Verified with crashloop-01 and -02.
+
+## Evaluation capture (2026-12-18)
+
+`eval/capture.py` captured real raw events for **14 of 16 scenarios** (all except
+`ttft-01`/`ttft-02`) under `eval/data/capture/`: the original real alert event
+plus two repeated firing notifications through the real gateway (same
+labels/fingerprint, fresh `startsAt`), all with duplicate webhook status 202.
+Remaining work is recorded in `docs/eval-progress.md`: vLLM image pull was
+cancelled when Docker bandwidth saturated, so TTFT capture is still pending;
+`eval/replay.py` still needs debugging (it currently consumes 0 incidents).
 - Full 16 × 3 × 4 evaluation requires the real LLM key and the scenario harness.
 - Negative samples: implement the four negative prompts/requests in the eval
   harness (knowledge gap, insufficient evidence, misleading alert, unauthorized
