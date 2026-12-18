@@ -15,9 +15,23 @@
 grafana:
   enabled: true
   adminPassword: aiops
+  # Local-dev override (see the Prometheus note above).
+  image:
+    registry: docker.io
+    repository: grafana/grafana
+    tag: latest
 
 prometheus:
   prometheusSpec:
+    # Local-dev override so this can be pulled through a Docker Hub mirror.
+    # Change back to the chart defaults (quay.io/prometheus/prometheus) when
+    # your network can reach the default registries.
+    image:
+      registry: docker.io
+      repository: prom/prometheus
+      # Must be a version tag: the Prometheus operator parses the tag to
+      # determine which config syntax to generate.
+      tag: v3.15.1
     # Select PrometheusRules from all namespaces (our rule has namespace: monitoring).
     ruleSelectorNilUsesHelmValues: false
     ruleNamespaceSelector: {}
@@ -39,6 +53,13 @@ prometheus:
 
 alertmanager:
   enabled: true
+  alertmanagerSpec:
+    # Local-dev override (see the Prometheus note above).
+    image:
+      registry: docker.io
+      repository: prom/alertmanager
+      # Must be a version tag (see the Prometheus note above).
+      tag: v0.35.1
   config:
     global:
       resolve_timeout: 5m
