@@ -25,7 +25,7 @@ Alertmanager / fault injection
 
 ## Current status
 
-Implemented and verified locally on 2026-12-18 (acceptance records: [day2](docs/day2-acceptance.md), [kind](docs/kind-acceptance.md), [MCP](docs/mcp-acceptance.md), [agent](docs/agent-progress.md), [RAG](docs/rag.md), [fault matrix](docs/fault-matrix.md), [HTTP 5xx](docs/http-5xx-acceptance.md)):
+Implemented and verified locally on 2026-12-18 (acceptance records: [day2](docs/day2-acceptance.md), [kind](docs/kind-acceptance.md), [MCP](docs/mcp-acceptance.md), [agent](docs/agent-progress.md), [RAG](docs/rag.md), [fault matrix](docs/fault-matrix.md), [HTTP 5xx](docs/http-5xx-acceptance.md), [executor](docs/executor.md), [Grafana](docs/grafana.md)):
 
 - **Go gateway** (`cmd/gateway`): Alertmanager webhook -> deterministic normalized events -> Kafka `raw_events`. Returns 503 when the broker write fails so Alertmanager retries; `event_id` is deterministic on the alert so retries are safe.
 - **Go aggregator** (`cmd/aggregator`): manual offset commit, Redis idempotency per `event_id`, 5-minute fingerprint window suppression, bounded retries with exponential backoff, `dead_letter` topic, incident emission into `incidents`.
@@ -40,9 +40,10 @@ Implemented and verified locally on 2026-12-18 (acceptance records: [day2](docs/
 - **Runbook RAG (Day 4)**: local Chroma index over 10 real runbooks + the vLLM benchmark report + architecture doc (121 chunks, 800/120 heading-aware chunking, ONNX all-MiniLM-L6-v2); `search_runbook` returns `file#section` citations. 20 retrieval tests pass; live DeepSeek runs cited runbook sections. See [docs/rag.md](docs/rag.md).
 - **Diagnosis agent + FastAPI + Kafka consumer + live LLM (Day 3–4)**: LangGraph `agent → tools → finalize` loop over the MCP tools, Pydantic `Diagnosis` with mandatory evidence/severity/suggestion, guardrails (allowlist, step budget, truncation, approval forcing, RAG on/off switch), FastAPI `GET /healthz` / `POST /diagnose`, and a manual-commit `incidents → agent → actions` consumer with deterministic `action_id` and retry/re-seek. Verified live with DeepSeek `deepseek-chat` (prompt `2026-12-18.2`) on real kind incidents, including RAG citations; the consumer produced a real action for a `pvc_pending` incident in 9.9s. 48 Python tests pass (24 unit + 24 live integration). Details: [docs/agent-progress.md](docs/agent-progress.md).
 - **HTTP 5xx fault service**: `cmd/fault-http` (`:9105`) with real `timeout` (504, no retries) and `retry_storm` (500, 4 backend attempts, 3 retries per client request) modes; `KubeHTTP5xxFault` fired on real load and produced an `http_5xx` incident. Evidence: [docs/http-5xx-acceptance.md](docs/http-5xx-acceptance.md).
+- **Go executor + Postgres audit (Day 5)**: consumes `actions`, validates the contract, stores one action state row per `action_id`, enforces `proposed → pending_approval → approved → executed` (or `rejected`/`failed`), and exposes HTTP approval/audit APIs; execution is **simulated only** and idempotent. A real action from the live Python consumer was ingested, approved via the API, simulated-executed, and a duplicate redelivery was ignored with the execution count unchanged; 80 executor tests pass, including 11 against real Compose Postgres 16. The executor image build was not completed (host binary was verified against Compose Kafka/Postgres). Details: [docs/executor.md](docs/executor.md).
 - **Grafana 4-board set** (provisioned from ConfigMaps): Event Pipeline overview, Kafka & Consumer Lag, HTTP 5xx & API Health, and vLLM Serving. The first three show real live data (including a real 5xx load and the lag spike); the vLLM board is intentionally "No data" pending vLLM wiring. Screenshot at the top; inventory, queries and evidence: [docs/grafana.md](docs/grafana.md).
 
-Day 3–4 progress: event chain, tool service/MCP, agent, RAG and 5xx path are verified with real services and the real model; 6 of 8 fault classes have real end-to-end evidence. Next: TTFT/vLLM and consumer-lag triggers, executor approval/audit, `capacity_plan`, the 16×3×4 evaluation, and the four-board Grafana set. The Go module path matches the GitHub repository.
+Day 3–5 progress: event chain, tool service/MCP, live agent, RAG, 5xx path, four-board Grafana set and executor approval/audit are verified with real services and the real model; 6 of 8 fault classes have real end-to-end evidence, and 3 of 4 Grafana boards show real data. Next: TTFT/vLLM and consumer-lag triggers, `capacity_plan`, the 16×3×4 evaluation, reliability/replay, and Tier 2/3. The Go module path matches the GitHub repository.
 
 The expanded plan is in [docs/roadmap.md](docs/roadmap.md). In short: the **core full version** (Go gRPC tool service behind MCP, Python LangGraph agent, real Prometheus/K8s tools, guardrails, RAG over real runbooks, Go executor with approval/audit, `capacity_plan`, vLLM metrics, 16×3×4 evaluation, reliability tests, Grafana, demo/resume) is frozen on 2026-12-24; **Tier 2** adds Postgres, Qdrant, RAGAS, OpenTelemetry tracing, Makefile/CI and k6 load tests by 2026-12-27; **Tier 3 prioritizes Helm + KEDA and Kafka runtime monitoring** (committed, 2026-12-28–29). Flink, Spark, Hadoop, Temporal, Kafka EOS/Schema Registry and the Streamlit console are documented as unscheduled Tier 4 candidates. The 16 scenarios / 192 runs count is unchanged.
 
@@ -250,7 +251,11 @@ python -m edap.consumer
 ```
 
 The consumer commits only after the action is produced; agent failures re-seek
-and retry, and poison incidents are logged and skipped. **Live verification:**
+and retry, and poison incidents are logged and skipped. Downstream, the Go
+executor in [docs/executor.md](docs/executor.md) consumes `actions`; actions
+stay `pending_approval` until an operator calls
+`POST /actions/{action_id}/approve` (or `reject`), and execution is simulated
+and audited in Postgres. **Live verification:**
 with DeepSeek `deepseek-chat` (prompt version `2026-12-18.2`) the agent
 diagnosed the real `pending-selector` incident correctly with and without RAG,
 citing `runbooks/kubernetes/pod-pending.md#Variant B: nodeSelector / taint
@@ -384,6 +389,18 @@ automatically):
 | `RAG_COLLECTION` | `edap_runbooks` | Collection name |
 | `RAG_CORPUS_PATHS` | `runbooks,reports,docs/architecture.md` | Markdown corpus roots |
 | `RAG_TOP_K` / `RAG_AUTO_INGEST` | `5` / `true` | Retrieval defaults |
+
+Executor environment variables (see [docs/executor.md](docs/executor.md)):
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `KAFKA_BOOTSTRAP` | `localhost:29092` | Broker list |
+| `ACTIONS_TOPIC` | `actions` | Source topic |
+| `GROUP_ID` | `executor` | Consumer group |
+| `POSTGRES_DSN` | — | e.g. `postgres://edap:edap@localhost:5433/edap?sslmode=disable` |
+| `HTTP_ADDR` / `METRICS_ADDR` | `:18070` / `:9106` | Approval API / Prometheus metrics |
+| `EXECUTOR_AUTO_APPROVE` | `false` | Documented evaluation mode: simulate approval+execution automatically |
+| `EXECUTOR_RETRY_MAX_ATTEMPTS` / `EXECUTOR_RETRY_BACKOFF` | `3` / `200ms` | Bounded retry before DLQ |
 
 `NO_PROXY=127.0.0.1,localhost` is required on machines whose Windows system
 proxy would otherwise route localhost through Privoxy; it is in `.env.example`.
@@ -544,7 +561,10 @@ cd python
 Current result: **48 passed** (24 unit + 24 live integration: tool-service gRPC
 client, MCP tools incl. runbook search, 17 RAG retrieval queries, agent graph
 and guardrails, FastAPI, consumer/action builder). `ruff check python` is clean.
-Go tests: `go test ./...` (all packages, including `internal/faulthttp`).
+Go tests: `go test ./...` (all packages, including `internal/faulthttp`,
+`internal/executor`, `internal/audit`); 80 executor tests pass, 11 of them
+against real Compose Postgres (`EXECUTOR_TEST_POSTGRES_DSN=... go test
+./internal/executor -run TestPostgres`).
 
 ## Troubleshooting
 
@@ -567,12 +587,15 @@ event-driven-agent/
 │   ├── gateway/              Alertmanager webhook -> raw_events
 │   ├── aggregator/           raw_events -> incidents / dead_letter
 │   ├── tool-service/         Go gRPC read-only Prometheus/K8s/capacity tool server
+│   ├── executor/             actions -> approval state machine -> simulated execution + audit
 │   ├── fault-http/           HTTP 5xx fault-injection service (:9105)
 │   └── lag-exporter/         consumer-group lag metrics (separate from the consumer)
 ├── internal/
 │   ├── aggregate/            idempotency, window, retry, DLQ processor
 │   ├── broker/               kafka-go producer/reader wrappers
 │   ├── config/               environment helpers
+│   ├── audit/                audit event vocabulary/record shape
+│   ├── executor/             state machine, Postgres store, Kafka processor, HTTP approval API
 │   ├── faulthttp/            timeout/retry-storm handlers + HTTP metrics
 │   ├── gateway/              webhook HTTP handler
 │   ├── lag/                  consumer lag poller (kadm)
@@ -588,7 +611,7 @@ event-driven-agent/
 ├── scenarios/                16 fault scenarios + 4 negatives (scenarios.yaml)
 ├── schemas/                  action, event, incident, dead-letter JSON Schemas
 ├── alerts/                   PrometheusRule manifests (including the 5xx rule)
-├── deploy/                   Compose, Dockerfile, Helm values, Postgres (executor), kind config, Grafana
+├── deploy/                   Compose, Dockerfile, Helm values, Postgres migrations, kind config, Grafana
 ├── docs/                     architecture, roadmap, RAG, executor, acceptance records, images
 ├── faults/                   real Kubernetes fault manifests (10 variants + namespace)
 └── scripts/                  load/screenshot/diagram helpers, webhook sink, incident examples

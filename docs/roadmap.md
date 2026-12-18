@@ -81,8 +81,10 @@ story.
 - [x] HTTP 5xx real fault service + alert rule (timeout and retry-storm
       variants; real 5xx load; `http_5xx` incident).
 - [ ] Second scenario `capacity_plan`.
-- [ ] Go executor: approval state machine, simulated execution, idempotent
-      actions, Postgres audit (SQLite for unit tests).
+- [x] Go executor: approval state machine, simulated execution, idempotent
+      actions, Postgres audit, HTTP approval/audit API ([docs/executor.md](executor.md));
+      real action approved+executed, duplicate redelivery ignored; 80 tests incl.
+      11 real-Postgres. Remaining: Compose executor image build (host binary verified).
 - [ ] vLLM `/metrics` + TTFT degradation scenario.
 - [ ] All 8 fault classes, 16 ground-truth scenarios: matrix and manifests are
       present; real chain verified for pod_pending (2), crashloop, oom_killed (2),
@@ -99,7 +101,9 @@ story.
 
 ## Tier 2 — extended additions (complete by 2026-12-27)
 
-- [ ] Postgres 16 for executor audit/approval/action state (SQLite fallback for tests).
+- [x] Postgres 16 for executor audit/approval/action state (Compose `postgres`
+      on host port 5433; in-memory store for unit tests); real Postgres integration
+      tests pass. (SQLite fallback was not needed.)
 - [ ] Qdrant vector store, switchable with Chroma (`VECTOR_STORE`).
 - [ ] RAGAS (faithfulness / context precision) on an evaluation subset, versioned.
 - [ ] OpenTelemetry tracing across Go/Python; W3C traceparent through Kafka

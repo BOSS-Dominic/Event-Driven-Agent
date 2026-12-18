@@ -88,6 +88,14 @@ A separate stateless process polls the `aggregator` group's lag through `kadm` a
 - `cmd/fault-http` / `internal/faulthttp`: real HTTP service on `:9105` with `/api` gateway, `/backend`, `/admin/mode` and `/metrics`. `timeout` mode returns 504 with zero retries; `retry_storm` returns 500 with 4 backend attempts and 3 upstream retries per client request.
 - `KubeHTTP5xxFault` fires on the `/api` 5xx ratio (>20% with 5xx rate >0.1/s, for 10s); real load fired the alert and the gateway accepted an `http_5xx` event. Details: [docs/http-5xx-acceptance.md](http-5xx-acceptance.md).
 
+### Executor and Postgres audit (Day 5)
+
+- `cmd/executor` / `internal/executor`: consumes `actions` (manual commits, group `executor`), validates the action contract, persists one row per `action_id`, and enforces the state machine `proposed -> pending_approval -> approved -> executed` (or `rejected`/`failed`). Duplicate deliveries are ignored (no second execution); approve/reject are idempotent; execution is **simulated only** (`SimulatedExecutor`) and every audit row records that no external change was made.
+- Approval API: `GET /healthz`, `GET /actions/{id}`, `POST /actions/{id}/approve`, `POST /actions/{id}/reject`, `GET /audit` (default `:18070`); metrics on `:9106` (`edap_executor_actions_total{state}`, `edap_executor_duplicates_total`, approvals/executions counters).
+- Postgres 16 (`deploy/postgres/migrations/001_init.sql`, Compose service on host port 5433) stores action state and append-only audit rows. An in-memory store is used for unit tests; 11 integration tests run against the real Compose Postgres.
+- Verified with the real action produced by the live agent (`action_id 5a372e58-...`): ingest → `pending_approval` → API approve → simulated `executed`; a duplicate redelivery added `duplicate_delivery` audit but kept one execution. Details: [docs/executor.md](executor.md). Default policy waits for manual approval; `EXECUTOR_AUTO_APPROVE=true` is the explicit automated-evaluation mode.
+- Remaining: the Compose executor image build was not completed in this environment (host binary was exercised against Compose Kafka+Postgres); the service definition is validated by `docker compose config`.
+
 ### Redis key model (`internal/store`)
 
 | Key | Written | Meaning |
@@ -103,7 +111,7 @@ Markers are written **after** the Kafka produce. A crash between produce and mar
 |---|---|---|---|---|
 | `raw_events` | 3 | fingerprint | gateway | aggregator |
 | `incidents` | 3 | fingerprint | aggregator | agent (Day 3+) |
-| `actions` | 3 | incident id | agent consumer | executor (in progress) |
+| `actions` | 3 | incident id | agent consumer | executor (group `executor`) |
 | `dead_letter` | 1 | fingerprint (empty for unparseable records) | aggregator | operator / replay tool |
 
 All topics are created by the one-shot `kafka-init` Compose service with replication factor 1 (single broker).
@@ -166,7 +174,9 @@ All topics are created by the one-shot `kafka-init` Compose service with replica
   ([docs/rag.md](rag.md)); 16 scenarios + 4 negatives defined; real HTTP 5xx service and
   alert verified ([docs/http-5xx-acceptance.md](http-5xx-acceptance.md)); six of eight
   fault classes exercised end-to-end ([docs/fault-matrix.md](fault-matrix.md)).
-- **Day 5:** vLLM `/metrics` + TTFT; Go executor approval/audit with Postgres; Grafana 4 boards.
+- **Day 5 (mostly done):** Go executor approval/audit with Postgres verified
+  ([docs/executor.md](executor.md)); four-board Grafana set live for 3 boards
+  ([docs/grafana.md](grafana.md)); vLLM `/metrics` + TTFT wiring in progress.
 - **Day 6:** `capacity_plan`; Qdrant switchable with Chroma; all 8 fault classes.
 - **Day 7:** 192-run evaluation + RAGAS subset + Kafka reliability tests and replay.
 - **Day 8 (12/24):** README/demo/resume/interview material; core freeze.
@@ -180,7 +190,8 @@ All topics are created by the one-shot `kafka-init` Compose service with replica
 - **Verified 2026-12-18:** real kind faults -> Prometheus -> Alertmanager -> gateway ->
   incidents for 6 fault classes; live Grafana pipeline dashboard; MCP -> gRPC tool
   chain; live DeepSeek agent with and without RAG; live consumer -> real action;
-  HTTP 5xx alert -> incident. Next: TTFT/consumer-lag triggers, executor, capacity
-  scenario, 16×3×4 evaluation, four-board Grafana, Tier 2/3.
+  HTTP 5xx alert -> incident; executor approval/audit on the real action with
+  Postgres; four-board Grafana (3 boards live). Next: TTFT/consumer-lag triggers,
+  capacity scenario, 16×3×4 evaluation, reliability/replay, Tier 2/3.
 
 See [docs/roadmap.md](roadmap.md) for the public roadmap and acceptance criteria.
