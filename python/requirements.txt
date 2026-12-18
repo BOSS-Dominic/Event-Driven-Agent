@@ -12,3 +12,5 @@ langchain-mcp-adapters==0.3.2
 langgraph==1.2.25
 openai==3.73.0
 pydantic==2.14.4
+fastapi==0.162.5
+uvicorn==0.54.0

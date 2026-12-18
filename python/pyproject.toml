@@ -21,6 +21,8 @@ dependencies = [
   "langchain-mcp-adapters>=0.3.2,<0.4",
   "openai>=1.0",
   "pydantic>=2",
+  "fastapi>=0.110",
+  "uvicorn>=0.30",
 ]
 
 [tool.setuptools.packages.find]
@@ -33,6 +35,7 @@ asyncio_default_fixture_loop_scope = "function"
 
 [project.scripts]
 edap-mcp = "edap.mcp_server:main"
+edap-api = "edap.api:main"
 
 [tool.ruff]
 line-length = 100
