@@ -1,0 +1,38 @@
+# CrashLoopBackOff variant B: the app starts but a dependency address is
+# unreachable. The container exits and kubelet backs off; logs contain the
+# connection failure.
+# Expected evidence keywords: "connection refused",
+# "Back-off restarting failed container"
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: crashloop-dependency
+  namespace: faults
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: crashloop-dependency
+  template:
+    metadata:
+      labels:
+        app: crashloop-dependency
+    spec:
+      containers:
+        - name: app
+          image: busybox:1.36
+          command:
+            - sh
+            - -c
+            - >-
+              echo "connecting to dependency 127.0.0.1:6399";
+              nc -z -w 2 127.0.0.1 6399 ||
+              echo "dependency unavailable: connection refused";
+              exit 1
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "16Mi"
+            limits:
+              cpu: "100m"
+              memory: "32Mi"

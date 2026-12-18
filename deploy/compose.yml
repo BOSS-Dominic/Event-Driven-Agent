@@ -142,6 +142,28 @@ services:
         condition: service_completed_successfully
     restart: unless-stopped
 
+  # Minimal HTTP 5xx fault-injection service. /api calls /backend with a short
+  # timeout (mode=timeout) or immediate retries (mode=retry_storm); switch modes
+  # with POST http://127.0.0.1:9105/admin/mode?mode=timeout. Metrics on /metrics.
+  fault-http:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      args:
+        SERVICE: fault-http
+    environment:
+      FAULT_HTTP_ADDR: ":9105"
+      FAULT_BACKEND_URL: http://127.0.0.1:9105/backend
+      FAULT_MODE: ok
+      FAULT_ATTEMPT_TIMEOUT: 500ms
+      FAULT_TIMEOUT_ATTEMPT_TIMEOUT: 250ms
+      FAULT_BACKEND_TIMEOUT: 1500ms
+      FAULT_RETRY_STORM_ATTEMPTS: "4"
+      FAULT_TIMEOUT_ATTEMPTS: "1"
+    ports:
+      - "9105:9105"
+    restart: unless-stopped
+
 volumes:
   # Both volumes keep Kafka topic data and Redis idempotency markers in sync
   # across `down`/`up`. Use `docker compose down -v` for a clean demo slate.

@@ -1,0 +1,29 @@
+# ImagePullBackOff variant B: the image registry host cannot be resolved /
+# reached, so the pull fails before a tag can even be checked.
+# Expected evidence keywords: "Failed to pull image", "no such host"
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: imagepull-registry
+  namespace: faults
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: imagepull-registry
+  template:
+    metadata:
+      labels:
+        app: imagepull-registry
+    spec:
+      containers:
+        - name: app
+          image: registry.invalid/edap/demo:1.0
+          imagePullPolicy: Always
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "16Mi"
+            limits:
+              cpu: "100m"
+              memory: "32Mi"

@@ -1,3 +1,11 @@
+# OOMKilled variant A: the container limit is far below the workload's memory
+# demand. A doubling awk string reaches the limit almost immediately and the
+# kernel OOM-kills the main process (exit code 137, reason OOMKilled).
+# Note: writing to /dev/shm with dd under a small limit can make containerd
+# report "RunContainerError: container init was OOM-killed" during restart
+# instead of a clean OOMKilled status, so this manifest uses an in-process
+# allocation that is the container's main process.
+# Expected evidence keywords: "OOMKilled", "exit code 137"
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -16,12 +24,14 @@ spec:
       containers:
         - name: app
           image: busybox:1.36
-          # Write into memory-backed /dev/shm; the 32Mi limit should trigger OOMKilled.
-          command: ["sh", "-c", "dd if=/dev/zero of=/dev/shm/blob bs=1M count=200; sleep 3600"]
+          command:
+            - sh
+            - -c
+            - 'exec awk ''BEGIN{a="x"; while(1){a=a a}}'''
           resources:
             requests:
               cpu: "50m"
               memory: "16Mi"
             limits:
               cpu: "100m"
-              memory: "32Mi"
+              memory: "64Mi"

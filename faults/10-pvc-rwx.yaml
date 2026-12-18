@@ -1,0 +1,40 @@
+# PVC Pending variant B: the StorageClass exists (kind's default local-path
+# provisioner) but the requested access mode ReadWriteMany cannot be satisfied
+# by a local single-node volume.
+# Expected evidence keywords: "ReadWriteMany", "no persistent volumes available"
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: pvc-rwx-no-provisioner
+  namespace: faults
+spec:
+  accessModes:
+    - ReadWriteMany
+  storageClassName: standard
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pvc-rwx
+  namespace: faults
+  labels:
+    app: pvc-rwx
+spec:
+  restartPolicy: Always
+  containers:
+    - name: app
+      image: nginx:1.27-alpine
+      resources:
+        requests:
+          cpu: "10m"
+          memory: "16Mi"
+      volumeMounts:
+        - name: data
+          mountPath: /data
+  volumes:
+    - name: data
+      persistentVolumeClaim:
+        claimName: pvc-rwx-no-provisioner

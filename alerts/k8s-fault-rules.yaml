@@ -11,14 +11,21 @@ spec:
       interval: 10s
       rules:
         # Scheduling failure only. ImagePullBackOff pods are also phase=Pending,
-        # so without the "not scheduled" condition this rule would also fire for
-        # the image-pull scenario and hand the agent a pod_pending event for an
-        # image-pull fault.
+        # so the "not scheduled" condition is required; otherwise this rule would
+        # also fire for image-pull faults. Pods backed by a PVC are excluded too:
+        # an unbound claim makes the pod unschedulable, but the PVC alert owns
+        # that incident (otherwise one PVC fault produces both a pod_pending and
+        # a pvc_pending incident). Limitation: a pod that mounts a PVC and is
+        # unschedulable for a non-PVC reason is not covered by this rule.
         - alert: KubePodPendingFault
           expr: |
-            kube_pod_status_phase{namespace="faults",phase="Pending"} == 1
-            and on(pod, namespace)
-            kube_pod_status_scheduled{namespace="faults",condition="false"} == 1
+            (
+              kube_pod_status_phase{namespace="faults",phase="Pending"} == 1
+              and on(pod, namespace)
+              kube_pod_status_scheduled{namespace="faults",condition="false"} == 1
+            )
+            unless on(pod, namespace)
+            kube_pod_spec_volumes_persistentvolumeclaims_info{namespace="faults"}
           for: 0s
           labels:
             severity: warning
@@ -26,8 +33,16 @@ spec:
             summary: "Pod {{ $labels.pod }} is Pending"
             description: "namespace={{ $labels.namespace }} pod={{ $labels.pod }}"
 
+        # The waiting_reason gauge is transient because a crash-looping pod
+        # cycles between Error/Running and BackOff; use a short lookback so the
+        # alert still fires at scrape time. Exclude pods whose last termination
+        # was OOMKilled: those are owned by KubePodOOMKilledFault and would
+        # otherwise also produce a crashloop incident.
         - alert: KubePodCrashLoopFault
-          expr: kube_pod_container_status_waiting_reason{namespace="faults",reason="CrashLoopBackOff"} == 1
+          expr: |
+            max_over_time(kube_pod_container_status_waiting_reason{namespace="faults",reason="CrashLoopBackOff"}[2m]) == 1
+            unless on(namespace, pod, container)
+            kube_pod_container_status_last_terminated_reason{namespace="faults",reason="OOMKilled"} == 1
           for: 0s
           labels:
             severity: warning
@@ -59,8 +74,11 @@ spec:
             summary: "Pod {{ $labels.pod }} was OOMKilled"
             description: "namespace={{ $labels.namespace }} pod={{ $labels.pod }} container={{ $labels.container }}"
 
+        # kube-state-metrics adds its own pod label to every series; aggregate
+        # it away so the incident's pod label cannot be mistaken for the PVC's
+        # consumer. The alert is identified by namespace + persistentvolumeclaim.
         - alert: KubePVCPendingFault
-          expr: kube_persistentvolumeclaim_status_phase{namespace="faults",phase="Pending"} == 1
+          expr: max by (namespace, persistentvolumeclaim) (kube_persistentvolumeclaim_status_phase{namespace="faults",phase="Pending"} == 1)
           for: 0s
           labels:
             severity: warning
@@ -79,3 +97,23 @@ spec:
           annotations:
             summary: "Aggregator consumer lag is high"
             description: "group=aggregator topic=raw_events total lag={{ $value }}"
+
+        # HTTP 5xx fault-injection service (cmd/fault-http, :9105). The ratio
+        # requires real traffic; a minimum 5xx rate avoids firing on a single
+        # failed request. Both the backend-timeout and retry-storm variants show
+        # up here; the distinguishing evidence is the retry counter and latency.
+        - alert: KubeHTTP5xxFault
+          expr: |
+            (
+              sum(rate(edap_http_requests_total{route="/api",code=~"5.."}[1m]))
+              /
+              clamp_min(sum(rate(edap_http_requests_total{route="/api"}[1m])), 0.001)
+            ) > 0.2
+            and
+            sum(rate(edap_http_requests_total{route="/api",code=~"5.."}[1m])) > 0.1
+          for: 10s
+          labels:
+            severity: warning
+          annotations:
+            summary: "HTTP 5xx ratio is high"
+            description: "route=/api 5xx ratio={{ $value | humanizePercentage }}"

@@ -38,7 +38,8 @@ prometheus:
     scrapeInterval: 15s
     evaluationInterval: 15s
     # Optional: scrape the Go services running on the host (gateway :9101,
-    # aggregator :9102, lag-exporter :9103 which carries edap_consumer_lag).
+    # aggregator :9102, lag-exporter :9103 which carries edap_consumer_lag, and
+    # the HTTP 5xx fault service :9105).
     # The lag exporter is a separate process so the metric survives the
     # aggregator being down. Verify that host.docker.internal resolves from the
     # Prometheus pod first; see README troubleshooting.
@@ -50,6 +51,7 @@ prometheus:
               - host.docker.internal:9101
               - host.docker.internal:9102
               - host.docker.internal:9103
+              - host.docker.internal:9105
 
 alertmanager:
   enabled: true
