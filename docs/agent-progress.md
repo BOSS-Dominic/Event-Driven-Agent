@@ -78,6 +78,9 @@ limit.
 
 The MCP server and Go tool-service still need `NO_PROXY=127.0.0.1,localhost`
 when the Windows system proxy would otherwise intercept localhost traffic.
+Python entry points load a repo-root `.env` if present (copy `.env.example`),
+so the LLM variables can live there instead of the shell; process environment
+variables take precedence.
 
 ## Run (once an LLM endpoint is available)
 
