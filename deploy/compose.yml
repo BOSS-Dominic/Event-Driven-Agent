@@ -164,8 +164,69 @@ services:
       - "9105:9105"
     restart: unless-stopped
 
+  # Postgres 16 is the executor's durable action-state + audit store. Host port
+  # 5433 avoids colliding with other local Postgres stacks (5432). The
+  # migration directory is applied by Postgres on a fresh volume and again
+  # (idempotently) by the executor at startup.
+  postgres:
+    image: postgres:16-alpine
+    container_name: edap-postgres
+    environment:
+      # Local dev-only credentials; override for any shared deployment.
+      POSTGRES_USER: edap
+      POSTGRES_PASSWORD: edap
+      POSTGRES_DB: edap
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./postgres/migrations:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U edap -d edap"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 5s
+    restart: unless-stopped
+
+  # Go action executor: consumes actions, enforces the approval state machine,
+  # simulates execution (no Kubernetes writes) and writes action state + audit
+  # to Postgres. Human approval API on :18070, Prometheus metrics on :9106.
+  executor:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      args:
+        SERVICE: executor
+    environment:
+      KAFKA_BOOTSTRAP: kafka:9092
+      ACTIONS_TOPIC: actions
+      GROUP_ID: executor
+      POSTGRES_DSN: postgres://edap:edap@postgres:5432/edap?sslmode=disable
+      EXECUTOR_MIGRATIONS_DIR: /migrations
+      HTTP_ADDR: ":18070"
+      METRICS_ADDR: ":9106"
+      # Automated-evaluation mode; keep "false" for human approval of
+      # requires_approval=true actions (see docs/executor.md).
+      EXECUTOR_AUTO_APPROVE: "false"
+    volumes:
+      # The canonical schema lives in deploy/postgres/migrations and is not
+      # copied into the image, so mount it read-only for the startup migration.
+      - ./postgres/migrations:/migrations:ro
+    ports:
+      - "18070:18070"
+      - "9106:9106"
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
 volumes:
-  # Both volumes keep Kafka topic data and Redis idempotency markers in sync
-  # across `down`/`up`. Use `docker compose down -v` for a clean demo slate.
+  # The volumes keep Kafka topic data, Redis idempotency markers and Postgres
+  # action/audit state in sync across `down`/`up`. Use
+  # `docker compose down -v` for a clean demo slate.
   kafka-data:
   redis-data:
+  postgres-data:

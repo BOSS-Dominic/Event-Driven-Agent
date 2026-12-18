@@ -1,0 +1,33 @@
+{
+  "schema_version": "1.0",
+  "action_id": "937a9058-e076-588e-8e65-27d72ef3dc7e",
+  "incident_id": "02fd8bcd-6505-5a6a-a214-ddefff2c196a",
+  "incident_type": "pod_pending",
+  "fingerprint": "alertname=KubePodPendingFault;namespace=faults;pod=pending-selector",
+  "status": "proposed",
+  "requires_approval": true,
+  "diagnosis": {
+    "status": "diagnosed",
+    "root_cause": "The pod is unschedulable: the control-plane node carries an untolerated taint and the worker does not match the pod's nodeSelector.",
+    "confidence": 0.9,
+    "severity": "P2",
+    "evidence": [
+      {"source": "query_metrics: kube_pod_status_phase{namespace=\"faults\"}", "detail": "Pending=4"},
+      {"source": "k8s_events: faults/pending-selector", "detail": "FailedScheduling: 0/2 nodes are available: 1 node(s) had untolerated taint, 1 node(s) didn't match Pod's node affinity/selector."}
+    ],
+    "actions": [
+      {"action": "update nodeSelector", "target": "deployment/faults/pending-selector", "reason": "match a label carried by an available worker node", "requires_approval": true},
+      {"action": "add toleration for the control-plane taint", "target": "deployment/faults/pending-selector", "reason": "allow scheduling on the control-plane node when no worker matches", "requires_approval": true}
+    ],
+    "requires_approval": true,
+    "summary": "pending-selector is blocked by a taint/nodeSelector mismatch; two proposed changes need human approval."
+  },
+  "agent": {
+    "model": "deepseek-chat",
+    "prompt_version": "2026-12-18.2",
+    "steps": 4,
+    "tool_calls": 7,
+    "tools": ["k8s_events", "query_metrics"]
+  },
+  "created_at": "2026-12-18T14:05:00Z"
+}

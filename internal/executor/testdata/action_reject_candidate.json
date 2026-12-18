@@ -1,0 +1,32 @@
+{
+  "schema_version": "1.0",
+  "action_id": "7bcf8e22-d453-5384-b27c-28846ed7b634",
+  "incident_id": "99999999-8888-5777-8666-555555555555",
+  "incident_type": "pvc_pending",
+  "fingerprint": "alertname=KubePVCPendingFault;namespace=faults;persistentvolumeclaim=pvc-pending-no-class",
+  "status": "proposed",
+  "requires_approval": true,
+  "diagnosis": {
+    "status": "diagnosed",
+    "root_cause": "The PVC references a StorageClass that does not exist, so provisioning fails and the claim stays Pending.",
+    "confidence": 0.95,
+    "evidence": [
+      {"source": "k8s_describe: faults/pvc-pending-no-class", "detail": "storageClassName: no-such-storageclass"},
+      {"source": "k8s_events: faults/pvc-pending-no-class", "detail": "ProvisioningFailed: storageclass.storage.k8s.io \"no-such-storageclass\" not found"}
+    ],
+    "actions": [
+      {"action": "update storageClassName", "target": "pvc/faults/pvc-pending-no-class", "reason": "reference the existing standard StorageClass", "requires_approval": true},
+      {"action": "recreate consuming pod", "target": "pod/faults/pvc-pending", "reason": "retry binding after the claim is corrected", "requires_approval": true}
+    ],
+    "requires_approval": true,
+    "summary": "PVC references a missing StorageClass; a human should decide whether to fix or reject."
+  },
+  "agent": {
+    "model": "deepseek-chat",
+    "prompt_version": "2026-12-18.2",
+    "steps": 3,
+    "tool_calls": 5,
+    "tools": ["k8s_describe", "k8s_events", "query_metrics"]
+  },
+  "created_at": "2026-12-18T14:07:00Z"
+}

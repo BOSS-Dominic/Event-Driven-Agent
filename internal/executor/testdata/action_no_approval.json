@@ -1,0 +1,30 @@
+{
+  "schema_version": "1.0",
+  "action_id": "72abe9d1-d211-57b6-bafa-a0580dd30cbe",
+  "incident_id": "11111111-2222-5333-8444-555555555555",
+  "incident_type": "capacity_plan",
+  "fingerprint": "alertname=KubeCapacityPlan;namespace=faults;workload=demo",
+  "status": "proposed",
+  "requires_approval": false,
+  "diagnosis": {
+    "status": "diagnosed",
+    "root_cause": "The simulated workload needs one more worker replica to keep CPU headroom above 30%.",
+    "confidence": 0.82,
+    "evidence": [
+      {"source": "calculate_capacity: workload=demo", "detail": "requested 4.2 CPU, allocatable 6 CPU, headroom 29%"}
+    ],
+    "actions": [
+      {"action": "scale deployment", "target": "deployment/faults/demo", "reason": "restore CPU headroom", "requires_approval": false}
+    ],
+    "requires_approval": false,
+    "summary": "capacity recommendation marked as not requiring approval"
+  },
+  "agent": {
+    "model": "deepseek-chat",
+    "prompt_version": "2026-12-18.2",
+    "steps": 2,
+    "tool_calls": 1,
+    "tools": ["calculate_capacity"]
+  },
+  "created_at": "2026-12-18T14:06:00Z"
+}
