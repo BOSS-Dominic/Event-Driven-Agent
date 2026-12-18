@@ -131,10 +131,10 @@ def build():
              "5 min fingerprint window", "retry/backoff -> dead_letter"], "done"),
         box(1320, 310, 140, 80, "Redis", ["processed keys", "window keys"], "done"),
         box(740, 310, 220, 80, "Kafka incidents", ["deduped window incidents", "3 partitions"], "done"),
-        box(380, 300, 310, 150, "Python agent - Day 3",
-            ["FastAPI + LangGraph", "consume incidents -> diagnose",
-             "guardrails: read-only default,", "tool allowlist, step budget",
-             "-> produce action"], "progress"),
+        box(380, 300, 310, 150, "Python agent - live LLM pending",
+            ["FastAPI /diagnose + LangGraph", "MCP tools + structured Diagnosis",
+             "guardrails on (allowlist, budget,", "approval, evidence required)",
+             "Kafka consume / actions: next"], "progress"),
         box(40, 310, 200, 80, "Kafka actions", ["diagnosis + proposal", "requires_approval flag"], "progress"),
         box(40, 480, 200, 100, "Go executor - Day 5",
             ["approval state machine", "simulated execution", "idempotent action_id"], "planned"),
@@ -185,8 +185,8 @@ def build():
         box(890, 805, 250, 70, "lag-exporter :9103 (done)",
             ["edap_consumer_lag", "from the Kafka admin API"], "done"),
         f'<text x="40" y="912" font-family="{FONT}" font-size="11.5" fill="{MUTED}">'
-        'Verified 2026-12-18: real kind alerts -> incidents; MCP -> gRPC tools; dashboard live. '
-        'Open: LangGraph agent, RAG, Tier 2/3.</text>',
+        'Verified: kind alerts -> incidents, MCP -> gRPC tools, Grafana. Open: live LLM run, '
+        'Kafka consumer, RAG, Tier 2/3.</text>',
     ]
     parts.append("</svg>")
     return "\n".join(parts) + "\n"

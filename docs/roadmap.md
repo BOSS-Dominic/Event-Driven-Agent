@@ -33,13 +33,20 @@ story.
 - [x] Grafana "EDAP - Event Pipeline" preview dashboard provisioned from a
       ConfigMap and captured from live data.
 - [x] Go gRPC tool service code + unit tests (Prometheus/K8s read-only/capacity,
-      auth, allowlist, rate limit, audit); live MCP wiring still open.
+      auth, allowlist, rate limit, audit); live MCP wiring verified 2026-12-18.
+- [x] Python FastMCP tool server + Python gRPC client (live-verified).
+- [x] LangGraph agent graph + FastAPI /diagnose with MCP tools, structured
+      Diagnosis, guardrails; unit-tested with a fake LLM (live LLM pending).
 
 ## Core — Day 3–8 (freeze 2026-12-24)
 
 - [x] Verify kind + kube-prometheus-stack + real fault → Alertmanager → gateway
       (2026-12-18; see [docs/kind-acceptance.md](kind-acceptance.md)).
-- [ ] Python agent service (FastAPI + LangGraph) consuming `incidents`.
+- [x] Diagnosis agent + FastAPI (`/healthz`, `/diagnose`): LangGraph loop over
+      MCP tools, structured `Diagnosis`, guardrails
+      ([docs/agent-progress.md](agent-progress.md)).
+- [ ] Kafka `incidents` consumer + deterministic `actions` writer.
+- [ ] Live LLM verification with a real API model (needs `LLM_API_KEY`/`LLM_MODEL`).
 - [x] Go gRPC tool service code: Prometheus query, K8s read-only
       describe/events/logs, capacity calculator, read-only allowlist, timeouts,
       rate limits and audit (implemented + unit-tested).
@@ -47,8 +54,9 @@ story.
       `k8s_logs`, `k8s_events` and `calculate_capacity` and calls the gRPC tool
       service (live-verified 2026-12-18; [docs/mcp-acceptance.md](mcp-acceptance.md)).
 - [ ] Add the RAG search tool (Chroma) to the FastMCP server.
-- [ ] Guardrails: read-only default, tool allowlist, step budget, approval for
-      dangerous actions.
+- [x] Agent guardrails: read-only tools only, tool allowlist, step budget,
+      tool-result truncation, approval forcing, evidence-required schema
+      (evaluation on/off arm still to be wired).
 - [ ] RAG over real runbooks / incident notes / benchmark reports; citations
       required; RAG on/off comparison.
 - [ ] Second scenario `capacity_plan`.

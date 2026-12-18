@@ -61,6 +61,14 @@ Failure path: raw_events ──(invalid / retries exhausted)──> Kafka dead_l
 
 A separate stateless process polls the `aggregator` group's lag through `kadm` and exposes `edap_consumer_lag{group,topic,partition}` on `:9103`. Keeping it out of the aggregator means the metric is still available in the failure mode it is meant to detect (the consumer being down or slow).
 
+### Diagnosis agent and FastAPI (Day 3, live LLM pending)
+
+- `python/src/edap/agent.py`: LangGraph graph `agent (LLM + MCP tools) -> tools -> agent -> finalize`. The finalize call produces a Pydantic `Diagnosis`; the loop stops on the evidence-complete message or the step budget.
+- `python/src/edap/schemas.py`: `Diagnosis` (status, root cause, confidence, evidence, proposed actions, approval flag). A `diagnosed` result must cite evidence.
+- `python/src/edap/api.py`: FastAPI `GET /healthz` and `POST /diagnose` (`{"incident": ...}`) on port 18066 by default; the agent is created lazily so a missing LLM key returns 503 with a clear reason.
+- Guardrails: MCP tool allowlist, step budget, 20k-character tool-result truncation, forced approval on actions, schema validation. `AGENT_GUARDRAILS=false` is the future evaluation arm.
+- Verified by unit tests with a deterministic fake LLM ([docs/agent-progress.md](agent-progress.md)); no live LLM result is claimed yet because no API key/model endpoint is configured. Next: Kafka `incidents` consumer -> agent -> deterministic `actions` message.
+
 ### Tool service and MCP server (Day 3)
 
 - `cmd/tool-service` / `internal/toolservice`: a Go gRPC service (`edap.tools.v1.ToolService`) providing instant PromQL queries, read-only Kubernetes describe/logs/events (pod, node, pvc, deployment, service) and a deterministic capacity calculator. Unary interceptors enforce API-key auth, a namespace allowlist, rate limiting and per-call timeouts, and emit one structured audit log line plus Prometheus metrics per call. No mutating Kubernetes RPCs exist.
@@ -156,7 +164,8 @@ All topics are created by the one-shot `kafka-init` Compose service with replica
 - **Verified 2026-12-18:** real kind faults -> Prometheus -> Alertmanager -> gateway ->
   incidents, plus live Grafana pipeline dashboard ([docs/kind-acceptance.md](kind-acceptance.md)).
   MCP server -> gRPC tool-service chain verified 2026-12-18
-  ([docs/mcp-acceptance.md](mcp-acceptance.md)); next open Day 3 item: LangGraph agent
-  wiring the MCP tools, RAG search and guardrails.
+  ([docs/mcp-acceptance.md](mcp-acceptance.md)); LangGraph agent + FastAPI implemented
+  and unit-tested with a fake LLM ([docs/agent-progress.md](agent-progress.md)); next:
+  live LLM run, Kafka incident consumer, RAG search tool (Day 4).
 
 See [docs/roadmap.md](roadmap.md) for the public roadmap and acceptance criteria.

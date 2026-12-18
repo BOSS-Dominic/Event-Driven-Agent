@@ -36,10 +36,11 @@ Implemented and verified locally on 2026-12-18 (see [docs/day2-acceptance.md](do
 - **Kubernetes manifests** for the real alert source: PVC Pending fault added (5 K8s faults + PVC), alert rules for all six plus consumer lag, and Helm values that point Alertmanager at the gateway.
 - **Real kind alert chain** (verified 2026-12-18): kind v1.37.0 + kube-prometheus-stack + kube-state-metrics; real `faults/` manifests produced firing `KubePodPendingFault`, `KubePVCPendingFault` and `KubePodImagePullFault` alerts, which Alertmanager delivered to the gateway and the aggregator turned into the matching `pod_pending` / `pvc_pending` / `image_pull_backoff` incidents in Kafka. Details and caveats: [docs/kind-acceptance.md](docs/kind-acceptance.md).
 - **Go gRPC tool service** (`cmd/tool-service`): read-only Prometheus/Kubernetes/capacity tools behind Protobuf; auth, namespace allowlist, rate limiting, timeouts and audit logging interceptors. Unit-tested and exercised against the live kind Prometheus/Kubernetes API.
-- **Python tool layer** (`python/src/edap`): typed gRPC client + FastMCP server exposing `query_metrics`, `k8s_describe`, `k8s_logs`, `k8s_events`, `calculate_capacity`. Live MCP → gRPC checks passed on 2026-12-18 (see [docs/mcp-acceptance.md](docs/mcp-acceptance.md)); 8 Python tests pass (5 unit + 3 integration). The LangGraph agent, RAG search tool and agent-side MCP wiring are next.
+- **Python tool layer** (`python/src/edap`): typed gRPC client + FastMCP server exposing `query_metrics`, `k8s_describe`, `k8s_logs`, `k8s_events`, `calculate_capacity`. Live MCP → gRPC checks passed on 2026-12-18 (see [docs/mcp-acceptance.md](docs/mcp-acceptance.md)).
+- **Diagnosis agent + FastAPI (Day 3, code complete)**: LangGraph `agent → tools → finalize` loop using the MCP tools, Pydantic `Diagnosis` output with mandatory evidence, guardrails (tool allowlist, step budget, tool-result truncation, approval forcing) and `GET /healthz` / `POST /diagnose`. Unit-tested with a deterministic fake LLM; the live LLM run needs `LLM_API_KEY` / `LLM_MODEL` (see [docs/agent-progress.md](docs/agent-progress.md)). 21 Python tests pass (18 unit + 3 live MCP integration). Kafka incident consumer, `actions` writer and RAG search tool are next.
 - **Grafana pipeline dashboard** (preview): "EDAP - Event Pipeline" loaded from a ConfigMap with live gateway/aggregator/lag metrics; screenshot at the top of this README. The full four-board set is a Day 5 item.
 
-Day 3 is in progress: the Go gRPC tool service, Python client and FastMCP server are implemented and verified live against kind/Prometheus; the LangGraph agent, RAG search tool, guardrails and agent-side MCP tool wiring are next. The Go module path matches the GitHub repository.
+Day 3 is in progress: the Go gRPC tool service, Python client and FastMCP server are implemented and verified live against kind/Prometheus; the LangGraph agent + FastAPI surface are implemented and unit-tested with a fake LLM. Next: live LLM run (needs an API key/endpoint), Kafka incident consumer + `actions` writer, and the RAG search tool. The Go module path matches the GitHub repository.
 
 The expanded plan is in [docs/roadmap.md](docs/roadmap.md). In short: the **core full version** (Go gRPC tool service behind MCP, Python LangGraph agent, real Prometheus/K8s tools, guardrails, RAG over real runbooks, Go executor with approval/audit, `capacity_plan`, vLLM metrics, 16×3×4 evaluation, reliability tests, Grafana, demo/resume) is frozen on 2026-12-24; **Tier 2** adds Postgres, Qdrant, RAGAS, OpenTelemetry tracing, Makefile/CI and k6 load tests by 2026-12-27; **Tier 3 prioritizes Helm + KEDA and Kafka runtime monitoring** (committed, 2026-12-28–29). Flink, Spark, Hadoop, Temporal, Kafka EOS/Schema Registry and the Streamlit console are documented as unscheduled Tier 4 candidates. The 16 scenarios / 192 runs count is unchanged.
 
@@ -203,6 +204,34 @@ call (method, code, latency, resource arguments); see
 results, version pins (FastMCP 3.x + mcp 1.x + adapters 0.3.x) and the
 proxy/memory notes. Pyproject and a pinned `python/requirements.txt` are in
 `python/`.
+
+### Diagnosis agent + FastAPI (Day 3)
+
+`python/src/edap/agent.py` is a LangGraph state machine:
+`agent (LLM + MCP tools) -> tools -> agent ... -> finalize (structured Diagnosis)`.
+Guardrails are described in [docs/agent-progress.md](docs/agent-progress.md):
+allowlisted tools, a step budget, truncated tool results, forced approval on
+proposed actions, and schema validation requiring evidence for a diagnosis.
+
+```bash
+# With the tool-service and FastMCP server already running (see above):
+export LLM_BASE_URL=https://api.deepseek.com/v1   # any OpenAI-compatible endpoint
+export LLM_API_KEY=...
+export LLM_MODEL=deepseek-chat
+export NO_PROXY=127.0.0.1,18065,localhost
+python -m edap.api        # default :18066
+curl -sS http://127.0.0.1:18066/healthz
+# body: {"incident": <scripts/examples/incident-pod-pending.json>}
+curl -sS -X POST http://127.0.0.1:18066/diagnose \
+  -H 'Content-Type: application/json' --data-binary @request.json
+```
+
+A real incident from the kind fault chain is checked in at
+`scripts/examples/incident-pod-pending.json`. The agent's final output is a
+Pydantic-validated `Diagnosis` (status, root cause, confidence, evidence,
+proposed actions, approval flag). There is no live LLM verification yet in this
+repo; the 13 agent/API tests use a deterministic fake LLM, and the no-mock rule
+applies to demo/eval numbers.
 
 ## Reliability semantics
 
