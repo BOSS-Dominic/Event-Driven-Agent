@@ -1,0 +1,14 @@
+# Tested with Python 3.10 on 2026-12-18.
+# Install the package itself with: pip install -e python
+grpcio==1.86.1
+protobuf==7.37.0
+# FastMCP 4.x needs mcp 2.x; langchain-mcp-adapters 0.3.x needs mcp <2.
+fastmcp==3.4.16
+mcp==1.30.0
+langchain==1.4.10
+langchain-core==1.7.7
+langchain-openai==1.7.4
+langchain-mcp-adapters==0.3.2
+langgraph==1.2.25
+openai==3.73.0
+pydantic==2.14.4
