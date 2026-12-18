@@ -35,10 +35,11 @@ Implemented and verified locally on 2026-12-18 (see [docs/day2-acceptance.md](do
 - **Unit tests** for alert parsing, idempotency/window logic, retries, DLQ, Redis markers, the webhook handler and the manual-commit consume loop/commit retries.
 - **Kubernetes manifests** for the real alert source: PVC Pending fault added (5 K8s faults + PVC), alert rules for all six plus consumer lag, and Helm values that point Alertmanager at the gateway.
 - **Real kind alert chain** (verified 2026-12-18): kind v1.37.0 + kube-prometheus-stack + kube-state-metrics; real `faults/` manifests produced firing `KubePodPendingFault`, `KubePVCPendingFault` and `KubePodImagePullFault` alerts, which Alertmanager delivered to the gateway and the aggregator turned into the matching `pod_pending` / `pvc_pending` / `image_pull_backoff` incidents in Kafka. Details and caveats: [docs/kind-acceptance.md](docs/kind-acceptance.md).
-- **Go gRPC tool service** (`cmd/tool-service`): read-only Prometheus/Kubernetes/capacity tools behind Protobuf; auth, namespace allowlist, rate limiting, timeouts and audit logging interceptors. Unit-tested; wiring it into the Python MCP server and exercising it against the real cluster is the next Day 3 step.
+- **Go gRPC tool service** (`cmd/tool-service`): read-only Prometheus/Kubernetes/capacity tools behind Protobuf; auth, namespace allowlist, rate limiting, timeouts and audit logging interceptors. Unit-tested and exercised against the live kind Prometheus/Kubernetes API.
+- **Python tool layer** (`python/src/edap`): typed gRPC client + FastMCP server exposing `query_metrics`, `k8s_describe`, `k8s_logs`, `k8s_events`, `calculate_capacity`. Live MCP → gRPC checks passed on 2026-12-18 (see [docs/mcp-acceptance.md](docs/mcp-acceptance.md)); 8 Python tests pass (5 unit + 3 integration). The LangGraph agent, RAG search tool and agent-side MCP wiring are next.
 - **Grafana pipeline dashboard** (preview): "EDAP - Event Pipeline" loaded from a ConfigMap with live gateway/aggregator/lag metrics; screenshot at the top of this README. The full four-board set is a Day 5 item.
 
-Day 3 is in progress: the Go gRPC tool service and its protobuf contract are added and unit-tested; the Python agent/MCP layer and the live MCP→gRPC path are next. The Go module path matches the GitHub repository.
+Day 3 is in progress: the Go gRPC tool service, Python client and FastMCP server are implemented and verified live against kind/Prometheus; the LangGraph agent, RAG search tool, guardrails and agent-side MCP tool wiring are next. The Go module path matches the GitHub repository.
 
 The expanded plan is in [docs/roadmap.md](docs/roadmap.md). In short: the **core full version** (Go gRPC tool service behind MCP, Python LangGraph agent, real Prometheus/K8s tools, guardrails, RAG over real runbooks, Go executor with approval/audit, `capacity_plan`, vLLM metrics, 16×3×4 evaluation, reliability tests, Grafana, demo/resume) is frozen on 2026-12-24; **Tier 2** adds Postgres, Qdrant, RAGAS, OpenTelemetry tracing, Makefile/CI and k6 load tests by 2026-12-27; **Tier 3 prioritizes Helm + KEDA and Kafka runtime monitoring** (committed, 2026-12-28–29). Flink, Spark, Hadoop, Temporal, Kafka EOS/Schema Registry and the Streamlit console are documented as unscheduled Tier 4 candidates. The 16 scenarios / 192 runs count is unchanged.
 
@@ -160,6 +161,48 @@ KAFKA_BOOTSTRAP=localhost:29092 METRICS_ADDR=:9103 go run ./cmd/lag-exporter
 ```
 
 Go 1.27+ is needed to build the module (the Kubernetes client libraries bump the `go` directive). Use `localhost:6380` for Redis on the host (6380 is the host mapping of the Compose Redis).
+
+## Tool service + MCP server (Day 3)
+
+The agent's tools use a separate control path:
+
+```
+LangGraph agent -> MCP client -> FastMCP server (:18065/mcp)
+               -> gRPC -> Go tool-service (:50051) -> Prometheus / Kubernetes API (read-only)
+```
+
+Start it after the kind stack from the previous section and the Compose stack
+are running:
+
+```bash
+# 1) Prometheus inside kind -> host port 19090 (9090 is used by another local stack)
+kubectl -n monitoring port-forward svc/monitoring-kube-prometheus-prometheus 19090:9090
+
+# 2) Go gRPC tool-service on the host
+K8S_CONTEXT=kind-aiops PROMETHEUS_URL=http://127.0.0.1:19090 \
+ALLOWED_NAMESPACES=faults TOOL_API_KEY=local-dev-key \
+go run ./cmd/tool-service
+
+# 3) Python FastMCP server (installs the package and its dependencies)
+python -m pip install -e python
+TOOL_SERVICE_ADDR=127.0.0.1:50051 TOOL_API_KEY=local-dev-key \
+MCP_HOST=127.0.0.1 MCP_PORT=18065 NO_PROXY=127.0.0.1,localhost \
+python -m edap.mcp_server
+```
+
+On Windows PowerShell set the same variables with `$env:NAME='value'` and run
+`.venv\Scripts\python -m edap.mcp_server`. `NO_PROXY=127.0.0.1,localhost` is
+needed when a Windows system proxy would otherwise route localhost through
+Privoxy. Port 18065 is the default because 8765 was occupied on the development
+machine.
+
+Exposed MCP tools: `query_metrics` (PromQL), `k8s_describe`, `k8s_logs`,
+`k8s_events`, `calculate_capacity`. The tool-service logs one audit record per
+call (method, code, latency, resource arguments); see
+[docs/mcp-acceptance.md](docs/mcp-acceptance.md) for the live verification
+results, version pins (FastMCP 3.x + mcp 1.x + adapters 0.3.x) and the
+proxy/memory notes. Pyproject and a pinned `python/requirements.txt` are in
+`python/`.
 
 ## Reliability semantics
 
@@ -384,7 +427,7 @@ event-driven-agent/
 │   └── store/                Redis idempotency/window markers
 ├── proto/edap/tools/v1/      gRPC/Protobuf contract for the Python MCP server
 ├── gen/go/                   generated Go gRPC stubs
-├── python/                   Python agent + FastMCP server (in progress)
+├── python/                   FastMCP tool server, gRPC client, (next) LangGraph agent
 ├── alerts/                   PrometheusRule manifests
 ├── deploy/                   Compose, Dockerfile, Helm values, kind config, Grafana dashboards/ConfigMap
 ├── docs/                     architecture, roadmap, acceptance records, images

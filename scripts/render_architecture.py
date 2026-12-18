@@ -153,15 +153,15 @@ def build():
 
     # Agent tools.
     parts += [
-        box(380, 555, 310, 100, "FastMCP server - Day 3",
-            ["MCP tools exposed to the agent:", "query_metrics - k8s_describe - k8s_logs",
-             "k8s_events - search_runbook - calculate_capacity"], "progress"),
-        box(380, 700, 310, 76, "RAG store",
+        box(380, 555, 310, 100, "FastMCP server - verified",
+            ["MCP tools: query_metrics - k8s_describe", "k8s_logs - k8s_events - calculate_capacity",
+             "agent wiring / RAG tool: next"], "done"),
+        box(380, 700, 310, 76, "RAG store - planned (Day 4)",
             ["Chroma (Day 4) -> Qdrant (Day 6)",
-             "runbooks - incidents - benchmarks + citations"], "progress"),
-        box(740, 555, 270, 100, "Go gRPC tool-service - Day 3",
-            ["Prometheus query - K8s read-only", "capacity calculator",
-             "auth - allowlist - rate limit - audit"], "progress"),
+             "runbooks - incidents - benchmarks + citations"], "planned"),
+        box(740, 555, 270, 100, "Go gRPC tool-service - verified",
+            ["Prometheus - K8s read-only - capacity", "auth - allowlist - rate limit - audit",
+             "live MCP -> gRPC checks pass"], "done"),
         box(1040, 555, 250, 100, "Prometheus / K8s API",
             ["metrics - pods - nodes - PVCs", "events - logs (read-only)"], "progress"),
         arrow(535, 450, 535, 555, label="MCP client", label_xy=(545, 505)),
@@ -185,8 +185,8 @@ def build():
         box(890, 805, 250, 70, "lag-exporter :9103 (done)",
             ["edap_consumer_lag", "from the Kafka admin API"], "done"),
         f'<text x="40" y="912" font-family="{FONT}" font-size="11.5" fill="{MUTED}">'
-        'Verified 2026-12-18: real kind alerts -> gateway -> incidents; pipeline dashboard live. '
-        'Open: MCP/gRPC agent wiring; Tier 2/3 pending.</text>',
+        'Verified 2026-12-18: real kind alerts -> incidents; MCP -> gRPC tools; dashboard live. '
+        'Open: LangGraph agent, RAG, Tier 2/3.</text>',
     ]
     parts.append("</svg>")
     return "\n".join(parts) + "\n"

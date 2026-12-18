@@ -43,8 +43,10 @@ story.
 - [x] Go gRPC tool service code: Prometheus query, K8s read-only
       describe/events/logs, capacity calculator, read-only allowlist, timeouts,
       rate limits and audit (implemented + unit-tested).
-- [ ] Python FastMCP server as the agent-facing tool protocol; it calls the gRPC
-      tool service for Prometheus/K8s/calculator and exposes RAG search locally.
+- [x] Python FastMCP server exposes `query_metrics`, `k8s_describe`,
+      `k8s_logs`, `k8s_events` and `calculate_capacity` and calls the gRPC tool
+      service (live-verified 2026-12-18; [docs/mcp-acceptance.md](mcp-acceptance.md)).
+- [ ] Add the RAG search tool (Chroma) to the FastMCP server.
 - [ ] Guardrails: read-only default, tool allowlist, step budget, approval for
       dangerous actions.
 - [ ] RAG over real runbooks / incident notes / benchmark reports; citations

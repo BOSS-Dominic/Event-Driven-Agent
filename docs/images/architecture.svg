@@ -92,20 +92,20 @@
 <text x="1175" y="464" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#57606a">poison / exhausted</text>
 <path d="M 1290 350 L 1320 350" fill="none" stroke="#57606a" stroke-width="1.8" marker-end="url(#arrowhead)"/>
 <path d="M 1320 370 L 1290 370" fill="none" stroke="#57606a" stroke-width="1.8" marker-end="url(#arrowhead)"/>
-<rect x="380" y="555" width="310" height="100" rx="12" fill="#ddf4ff" stroke="#0969da" stroke-width="1.8"/>
-<text x="396" y="581" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15.5" font-weight="700" fill="#1f2328">FastMCP server - Day 3</text>
-<text x="396" y="602" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" fill="#57606a">MCP tools exposed to the agent:</text>
-<text x="396" y="620" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" fill="#57606a">query_metrics - k8s_describe - k8s_logs</text>
-<text x="396" y="638" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" fill="#57606a">k8s_events - search_runbook - calculate_capacity</text>
-<rect x="380" y="700" width="310" height="76" rx="12" fill="#ddf4ff" stroke="#0969da" stroke-width="1.8"/>
-<text x="396" y="726" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15.5" font-weight="700" fill="#1f2328">RAG store</text>
+<rect x="380" y="555" width="310" height="100" rx="12" fill="#e6f4ea" stroke="#1a7f37" stroke-width="1.8"/>
+<text x="396" y="581" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15.5" font-weight="700" fill="#1f2328">FastMCP server - verified</text>
+<text x="396" y="602" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" fill="#57606a">MCP tools: query_metrics - k8s_describe</text>
+<text x="396" y="620" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" fill="#57606a">k8s_logs - k8s_events - calculate_capacity</text>
+<text x="396" y="638" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" fill="#57606a">agent wiring / RAG tool: next</text>
+<rect x="380" y="700" width="310" height="76" rx="12" fill="#f6f8fa" stroke="#6e7781" stroke-width="1.8" stroke-dasharray="7 5"/>
+<text x="396" y="726" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15.5" font-weight="700" fill="#1f2328">RAG store - planned (Day 4)</text>
 <text x="396" y="747" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" fill="#57606a">Chroma (Day 4) -&gt; Qdrant (Day 6)</text>
 <text x="396" y="765" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" fill="#57606a">runbooks - incidents - benchmarks + citations</text>
-<rect x="740" y="555" width="270" height="100" rx="12" fill="#ddf4ff" stroke="#0969da" stroke-width="1.8"/>
-<text x="756" y="581" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15.5" font-weight="700" fill="#1f2328">Go gRPC tool-service - Day 3</text>
-<text x="756" y="602" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" fill="#57606a">Prometheus query - K8s read-only</text>
-<text x="756" y="620" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" fill="#57606a">capacity calculator</text>
-<text x="756" y="638" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" fill="#57606a">auth - allowlist - rate limit - audit</text>
+<rect x="740" y="555" width="270" height="100" rx="12" fill="#e6f4ea" stroke="#1a7f37" stroke-width="1.8"/>
+<text x="756" y="581" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15.5" font-weight="700" fill="#1f2328">Go gRPC tool-service - verified</text>
+<text x="756" y="602" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" fill="#57606a">Prometheus - K8s read-only - capacity</text>
+<text x="756" y="620" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" fill="#57606a">auth - allowlist - rate limit - audit</text>
+<text x="756" y="638" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" fill="#57606a">live MCP -&gt; gRPC checks pass</text>
 <rect x="1040" y="555" width="250" height="100" rx="12" fill="#ddf4ff" stroke="#0969da" stroke-width="1.8"/>
 <text x="1056" y="581" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15.5" font-weight="700" fill="#1f2328">Prometheus / K8s API</text>
 <text x="1056" y="602" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" fill="#57606a">metrics - pods - nodes - PVCs</text>
@@ -135,5 +135,5 @@
 <text x="906" y="831" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15.5" font-weight="700" fill="#1f2328">lag-exporter :9103 (done)</text>
 <text x="906" y="852" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" fill="#57606a">edap_consumer_lag</text>
 <text x="906" y="870" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" fill="#57606a">from the Kafka admin API</text>
-<text x="40" y="912" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" fill="#57606a">Verified 2026-12-18: real kind alerts -> gateway -> incidents; pipeline dashboard live. Open: MCP/gRPC agent wiring; Tier 2/3 pending.</text>
+<text x="40" y="912" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" fill="#57606a">Verified 2026-12-18: real kind alerts -> incidents; MCP -> gRPC tools; dashboard live. Open: LangGraph agent, RAG, Tier 2/3.</text>
 </svg>

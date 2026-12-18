@@ -61,6 +61,13 @@ Failure path: raw_events ──(invalid / retries exhausted)──> Kafka dead_l
 
 A separate stateless process polls the `aggregator` group's lag through `kadm` and exposes `edap_consumer_lag{group,topic,partition}` on `:9103`. Keeping it out of the aggregator means the metric is still available in the failure mode it is meant to detect (the consumer being down or slow).
 
+### Tool service and MCP server (Day 3)
+
+- `cmd/tool-service` / `internal/toolservice`: a Go gRPC service (`edap.tools.v1.ToolService`) providing instant PromQL queries, read-only Kubernetes describe/logs/events (pod, node, pvc, deployment, service) and a deterministic capacity calculator. Unary interceptors enforce API-key auth, a namespace allowlist, rate limiting and per-call timeouts, and emit one structured audit log line plus Prometheus metrics per call. No mutating Kubernetes RPCs exist.
+- `python/src/edap/toolclient.py`: typed Python gRPC client.
+- `python/src/edap/mcp_server.py`: FastMCP server exposing the five tools over Streamable HTTP (`/mcp`, default port 18065). The agent (Day 3, next) consumes these tools as an MCP client; RAG search is added to this server on Day 4.
+- Verified 2026-12-18 against the live kind cluster and Prometheus ([docs/mcp-acceptance.md](mcp-acceptance.md)): real `Pending=4` query, pod describe with `Insufficient cpu`, pod logs, capacity calculation, auth and namespace denial.
+
 ### Redis key model (`internal/store`)
 
 | Key | Written | Meaning |
@@ -131,8 +138,9 @@ All topics are created by the one-shot `kafka-init` Compose service with replica
 
 - **Day 3 (12/19, in progress):** kind + kube-prometheus-stack + real alert chain
   verified 2026-12-18 ([docs/kind-acceptance.md](kind-acceptance.md)); Go gRPC tool
-  service code + unit tests done; next: Python FastMCP wrapper, Python agent
-  (FastAPI + LangGraph), guardrails, 5 scenarios.
+  service + Python FastMCP client/server verified live
+  ([docs/mcp-acceptance.md](mcp-acceptance.md)); next: Python agent (FastAPI +
+  LangGraph) wiring the MCP tools, guardrails, RAG search, 5 scenarios.
 - **Day 4:** RAG (Chroma, real documents, citations), 16 scenario definitions, 5xx service.
 - **Day 5:** vLLM `/metrics` + TTFT; Go executor approval/audit with Postgres; Grafana 4 boards.
 - **Day 6:** `capacity_plan`; Qdrant switchable with Chroma; all 8 fault classes.
@@ -147,6 +155,8 @@ All topics are created by the one-shot `kafka-init` Compose service with replica
   Connect, Kafka EOS, ClickHouse, OPA, Streamlit console.
 - **Verified 2026-12-18:** real kind faults -> Prometheus -> Alertmanager -> gateway ->
   incidents, plus live Grafana pipeline dashboard ([docs/kind-acceptance.md](kind-acceptance.md)).
-  Next open Day 3 item: wire the Python FastMCP server/agent to the gRPC tool service.
+  MCP server -> gRPC tool-service chain verified 2026-12-18
+  ([docs/mcp-acceptance.md](mcp-acceptance.md)); next open Day 3 item: LangGraph agent
+  wiring the MCP tools, RAG search and guardrails.
 
 See [docs/roadmap.md](roadmap.md) for the public roadmap and acceptance criteria.
