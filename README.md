@@ -2,6 +2,10 @@
 
 > Repository: <https://github.com/BOSS-Dominic/Event-Driven-Agent>
 
+![EDAP architecture](docs/images/architecture.svg)
+
+*Architecture at a glance — green = implemented and unit-verified, blue = Day 3 in progress, dashed = planned. Regenerate with `python scripts/render_architecture.py`.*
+
 An event-driven agent orchestration prototype for observability work:
 
 ```
