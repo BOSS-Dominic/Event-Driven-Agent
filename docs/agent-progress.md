@@ -36,15 +36,16 @@ path has been smoke-tested against the real Compose Kafka with a scripted agent
   - A message is committed only after the action is produced. Agent failures
     re-seek the message and retry after `AGENT_RETRY_DELAY_SECONDS`; unparseable
     "poison" messages are logged and skipped so they cannot loop forever.
-- Tests: 15 new tests for agent/API/consumer (all with a deterministic fake
-  LLM or scripted agent). The complete Python suite is now 23 tests (20 unit +
-  3 live MCP integration tests) and passes; `ruff` is clean.
+- Tests: the full Python suite is now **48 passed** (24 unit + 24 live
+  integration: 20 RAG retrieval checks and 4 MCP checks); `ruff` is clean. The
+  agent/API/consumer tests use a deterministic fake LLM or scripted agent;
+  live DeepSeek runs are recorded above and are not part of the unit suite.
 
 ## Guardrails
 
 | Guardrail | Behaviour |
 |---|---|
-| Tool allowlist | When `AGENT_GUARDRAILS=true`, only `AGENT_ALLOWED_TOOLS` are bound to the model; if the model still calls another tool, the tool node returns an error `ToolMessage`. Default allowlist: `query_metrics,k8s_describe,k8s_logs,k8s_events,calculate_capacity`. |
+| Tool allowlist | When `AGENT_GUARDRAILS=true`, only `AGENT_ALLOWED_TOOLS` are bound to the model; if the model still calls another tool, the tool node returns an error `ToolMessage`. Default allowlist: `query_metrics,k8s_describe,k8s_logs,k8s_events,search_runbook,calculate_capacity`. `AGENT_RAG_ENABLED=false` removes `search_runbook` for the RAG-off evaluation arm and tells the model RAG is unavailable. |
 | Read-only | The agent has no write tools; MCP-tool-service only exposes read-only RPCs. |
 | Step budget | At most `AGENT_MAX_STEPS` (default 6) agent turns; the loop then finalizes with the collected evidence. The budget is enforced even in the `AGENT_GUARDRAILS=false` evaluation arm. |
 | Context bound | Each tool result is truncated at 20,000 characters before entering the model context. |
@@ -54,6 +55,36 @@ path has been smoke-tested against the real Compose Kafka with a scripted agent
 `AGENT_GUARDRAILS=false` is the future evaluation arm that removes the
 allowlist and approval forcing; the step budget remains as an operational hard
 limit.
+
+## Live LLM verification (2026-12-18)
+
+- Provider: DeepSeek OpenAI-compatible API; model `deepseek-chat`; prompt
+  version `2026-12-18.2`; temperature 0. The key lives in the gitignored local
+  `.env` (never committed).
+- **Run 1 (without RAG, 5 tools):** real `pod_pending` incident
+  `02fd8bcd-6505-5a6a-a214-ddefff2c196a` for the `pending-selector` pod.
+  6 agent steps (budget), 17 MCP tool calls, ~9.7s (init ~2.4s), 10 evidence
+  items, all calls `OK`. Root cause: control-plane taint + worker selector
+  mismatch; matches the real `FailedScheduling` evidence. All actions forced to
+  `requires_approval=true`; no write calls. One evidence item honestly records
+  `kube_node_labels` returned no samples.
+- **Run 2 (RAG enabled, 6 tools):** same real incident. 5 steps, 14 tool calls,
+  ~12.1s, 12 evidence items, `status=diagnosed`, `severity=P3`, one-sentence
+  suggestion, 3 approval-required actions. `search_runbook` was called with
+  the scheduler symptoms and the agent cited
+  `runbooks/kubernetes/pod-pending.md#Variant B: nodeSelector / taint mismatch`
+  and `#Resolution`. This verifies the RAG path end-to-end with the real model.
+- **Run 3 (live consumer):** the Python consumer read one real `pvc_pending`
+  incident from Kafka (temporary group `agent-verify-cli`), ran the agent with
+  RAG, and produced a real action to `actions` in 9.9s: `action_id`
+  `5a372e58-cacc-516a-8aa6-f5a2e6c708cb`, 4 steps, 7 tool calls, tools
+  `k8s_describe`, `k8s_events`, `query_metrics`, `search_runbook`, root cause
+  "storageclass no-such-storageclass not found". The action is available for
+  the executor integration test.
+- Tool-use tuning is still worthwhile: 14–17 tool calls per incident is
+  expensive. The step budget (6) and evidence requirements are working; a
+  later prompt pass should trim redundant queries without lowering the
+  evidence standard.
 
 ## Environment
 

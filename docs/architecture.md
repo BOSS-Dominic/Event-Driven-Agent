@@ -61,21 +61,32 @@ Failure path: raw_events ──(invalid / retries exhausted)──> Kafka dead_l
 
 A separate stateless process polls the `aggregator` group's lag through `kadm` and exposes `edap_consumer_lag{group,topic,partition}` on `:9103`. Keeping it out of the aggregator means the metric is still available in the failure mode it is meant to detect (the consumer being down or slow).
 
-### Diagnosis agent and FastAPI (Day 3, live LLM pending)
+### Diagnosis agent and FastAPI (Day 3–4, live-verified)
 
-- `python/src/edap/agent.py`: LangGraph graph `agent (LLM + MCP tools) -> tools -> agent -> finalize`. The finalize call produces a Pydantic `Diagnosis`; the loop stops on the evidence-complete message or the step budget.
-- `python/src/edap/schemas.py`: `Diagnosis` (status, root cause, confidence, evidence, proposed actions, approval flag). A `diagnosed` result must cite evidence.
+- `python/src/edap/agent.py`: LangGraph graph `agent (LLM + MCP tools) -> tools -> agent -> finalize`. The finalize call produces a Pydantic `Diagnosis`; the loop stops on the evidence-complete message or the step budget. Prompt version `2026-12-18.2`.
+- `python/src/edap/schemas.py`: `Diagnosis` (status, root cause, confidence, severity, evidence, suggestion, proposed actions, approval flag). A `diagnosed` result must cite evidence. Evidence sources are tool observations or runbook `file#section` citations.
 - `python/src/edap/api.py`: FastAPI `GET /healthz` and `POST /diagnose` (`{"incident": ...}`) on port 18066 by default; the agent is created lazily so a missing LLM key returns 503 with a clear reason.
-- Guardrails: MCP tool allowlist, step budget, 20k-character tool-result truncation, forced approval on actions, schema validation. `AGENT_GUARDRAILS=false` is the future evaluation arm.
+- Guardrails: MCP tool allowlist, step budget, 20k-character tool-result truncation, forced approval on actions, schema validation, optional RAG-off switch (`AGENT_RAG_ENABLED=false`); `AGENT_GUARDRAILS=false` remains available for a guardrail-off check.
 - `python/src/edap/consumer.py`: consumes `incidents` in group `agent` with manual commits, runs the agent, and produces a deterministic action (`action_id = uuid5("edap:action:" + incident_id)`, keyed by incident id) to `actions`; commits only after the action is produced, re-seeks and retries agent failures, logs and skips poison records. Contract: [schemas/action.json](../schemas/action.json).
-- Verified by unit tests with a deterministic fake LLM ([docs/agent-progress.md](agent-progress.md)); the Kafka plumbing was smoke-tested against the real broker with a scripted agent. No live LLM result is claimed yet because no API key/model endpoint is configured. Next: executor for `actions` (Day 4) and live LLM verification.
+- Live-verified 2026-12-18 with DeepSeek `deepseek-chat` on real kind incidents, with and without RAG; the live consumer produced a real action for a `pvc_pending` incident. Details: [docs/agent-progress.md](agent-progress.md).
 
-### Tool service and MCP server (Day 3)
+### Tool service and MCP server (Day 3–4)
 
 - `cmd/tool-service` / `internal/toolservice`: a Go gRPC service (`edap.tools.v1.ToolService`) providing instant PromQL queries, read-only Kubernetes describe/logs/events (pod, node, pvc, deployment, service) and a deterministic capacity calculator. Unary interceptors enforce API-key auth, a namespace allowlist, rate limiting and per-call timeouts, and emit one structured audit log line plus Prometheus metrics per call. No mutating Kubernetes RPCs exist.
 - `python/src/edap/toolclient.py`: typed Python gRPC client.
-- `python/src/edap/mcp_server.py`: FastMCP server exposing the five tools over Streamable HTTP (`/mcp`, default port 18065). The agent (Day 3, next) consumes these tools as an MCP client; RAG search is added to this server on Day 4.
+- `python/src/edap/mcp_server.py`: FastMCP server exposing six tools over Streamable HTTP (`/mcp`, default port 18065): `query_metrics`, `k8s_describe`, `k8s_logs`, `k8s_events`, `search_runbook`, `calculate_capacity`.
 - Verified 2026-12-18 against the live kind cluster and Prometheus ([docs/mcp-acceptance.md](mcp-acceptance.md)): real `Pending=4` query, pod describe with `Insufficient cpu`, pod logs, capacity calculation, auth and namespace denial.
+
+### Runbook RAG (Day 4)
+
+- Corpus: 10 runbooks under `runbooks/`, real benchmark report under `reports/vllm/`, and `docs/architecture.md`; 121 chunks.
+- `python/src/edap/rag/`: Markdown heading chunking (800/120, ignoring headings in code fences), ONNX all-MiniLM-L6-v2 embeddings, persistent Chroma store, ingest CLI, and `search_runbook` service.
+- `search_runbook(query, top_k, category)` returns chunks with `source`, `section`, `score` and `file#section` citations. Live DeepSeek run cited `runbooks/kubernetes/pod-pending.md#Variant B: nodeSelector / taint mismatch`. Details: [docs/rag.md](rag.md).
+
+### HTTP 5xx fault service (Day 4)
+
+- `cmd/fault-http` / `internal/faulthttp`: real HTTP service on `:9105` with `/api` gateway, `/backend`, `/admin/mode` and `/metrics`. `timeout` mode returns 504 with zero retries; `retry_storm` returns 500 with 4 backend attempts and 3 upstream retries per client request.
+- `KubeHTTP5xxFault` fires on the `/api` 5xx ratio (>20% with 5xx rate >0.1/s, for 10s); real load fired the alert and the gateway accepted an `http_5xx` event. Details: [docs/http-5xx-acceptance.md](http-5xx-acceptance.md).
 
 ### Redis key model (`internal/store`)
 
@@ -92,7 +103,7 @@ Markers are written **after** the Kafka produce. A crash between produce and mar
 |---|---|---|---|---|
 | `raw_events` | 3 | fingerprint | gateway | aggregator |
 | `incidents` | 3 | fingerprint | aggregator | agent (Day 3+) |
-| `actions` | 3 | incident id (planned) | agent (Day 3+) | executor (Day 5+) |
+| `actions` | 3 | incident id | agent consumer | executor (in progress) |
 | `dead_letter` | 1 | fingerprint (empty for unparseable records) | aggregator | operator / replay tool |
 
 All topics are created by the one-shot `kafka-init` Compose service with replication factor 1 (single broker).
@@ -121,8 +132,9 @@ All topics are created by the one-shot `kafka-init` Compose service with replica
 - Gateway (`:9101`): `edap_gateway_webhook_requests_total{result}`, `edap_gateway_events_produced_total{type}`, `edap_gateway_produce_errors_total{type}`, `edap_gateway_alerts_ignored_total`.
 - Aggregator (`:9102`): `edap_aggregator_events_processed_total{outcome}`, `edap_aggregator_incidents_produced_total`, `edap_aggregator_retries_total`, `edap_aggregator_dead_letters_total`, `edap_aggregator_process_duration_seconds{outcome}`.
 - Lag exporter (`:9103`): `edap_consumer_lag{group,topic,partition}`, `edap_aggregator_lag_poll_errors_total`.
-- Prometheus in kind scrapes `host.docker.internal:9101`, `:9102` and `:9103` through `additionalScrapeConfigs` in the Helm values (optional; verify name resolution first).
-- Grafana dashboards (Day 5): consumer lag, processing latency, agent steps, token usage.
+- Fault HTTP service (`:9105`): `edap_http_requests_total{route,code}`, `edap_http_request_duration_seconds{route}`, `edap_http_upstream_retries_total{route}`.
+- Prometheus in kind scrapes `host.docker.internal:9101`, `:9102`, `:9103` and `:9105` through `additionalScrapeConfigs` in the Helm values; tool-service `:9104` and vLLM `:8000` scrape targets are still to be wired.
+- Grafana dashboards: the preview pipeline board and the four-board set (overview, Kafka/lag, HTTP 5xx/API, vLLM) are provisioned from ConfigMaps; see `docs/grafana.md`.
 
 ## Decisions
 
@@ -145,12 +157,15 @@ All topics are created by the one-shot `kafka-init` Compose service with replica
 
 ## Next steps (expanded plan)
 
-- **Day 3 (12/19, in progress):** kind + kube-prometheus-stack + real alert chain
-  verified 2026-12-18 ([docs/kind-acceptance.md](kind-acceptance.md)); Go gRPC tool
-  service + Python FastMCP client/server verified live
-  ([docs/mcp-acceptance.md](mcp-acceptance.md)); next: Python agent (FastAPI +
-  LangGraph) wiring the MCP tools, guardrails, RAG search, 5 scenarios.
-- **Day 4:** RAG (Chroma, real documents, citations), 16 scenario definitions, 5xx service.
+- **Day 3 (12/19, largely done ahead of schedule):** kind + kube-prometheus-stack +
+  real alert chain verified 2026-12-18 ([docs/kind-acceptance.md](kind-acceptance.md));
+  gRPC tool service + FastMCP server verified live ([docs/mcp-acceptance.md](mcp-acceptance.md));
+  LangGraph agent + FastAPI + Kafka consumer implemented and live-verified with
+  DeepSeek ([docs/agent-progress.md](agent-progress.md)).
+- **Day 4 (in progress):** RAG (Chroma, real runbooks, citations) verified live
+  ([docs/rag.md](rag.md)); 16 scenarios + 4 negatives defined; real HTTP 5xx service and
+  alert verified ([docs/http-5xx-acceptance.md](http-5xx-acceptance.md)); six of eight
+  fault classes exercised end-to-end ([docs/fault-matrix.md](fault-matrix.md)).
 - **Day 5:** vLLM `/metrics` + TTFT; Go executor approval/audit with Postgres; Grafana 4 boards.
 - **Day 6:** `capacity_plan`; Qdrant switchable with Chroma; all 8 fault classes.
 - **Day 7:** 192-run evaluation + RAGAS subset + Kafka reliability tests and replay.
@@ -163,11 +178,9 @@ All topics are created by the one-shot `kafka-init` Compose service with replica
 - **Tier 4 (unscheduled, documented):** Flink/Spark, Hadoop, Temporal, Schema Registry /
   Connect, Kafka EOS, ClickHouse, OPA, Streamlit console.
 - **Verified 2026-12-18:** real kind faults -> Prometheus -> Alertmanager -> gateway ->
-  incidents, plus live Grafana pipeline dashboard ([docs/kind-acceptance.md](kind-acceptance.md)).
-  MCP server -> gRPC tool-service chain verified 2026-12-18
-  ([docs/mcp-acceptance.md](mcp-acceptance.md)); LangGraph agent + FastAPI implemented
-  and unit-tested with a fake LLM, and the Kafka consumer was smoke-tested with a
-  scripted agent ([docs/agent-progress.md](agent-progress.md)); next: live LLM run,
-  RAG search tool (Day 4) and executor for `actions`.
+  incidents for 6 fault classes; live Grafana pipeline dashboard; MCP -> gRPC tool
+  chain; live DeepSeek agent with and without RAG; live consumer -> real action;
+  HTTP 5xx alert -> incident. Next: TTFT/consumer-lag triggers, executor, capacity
+  scenario, 16×3×4 evaluation, four-board Grafana, Tier 2/3.
 
 See [docs/roadmap.md](roadmap.md) for the public roadmap and acceptance criteria.

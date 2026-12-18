@@ -36,7 +36,18 @@ story.
       auth, allowlist, rate limit, audit); live MCP wiring verified 2026-12-18.
 - [x] Python FastMCP tool server + Python gRPC client (live-verified).
 - [x] LangGraph agent graph + FastAPI /diagnose with MCP tools, structured
-      Diagnosis, guardrails; unit-tested with a fake LLM (live LLM pending).
+      Diagnosis, guardrails; unit-tested with a fake LLM.
+- [x] Live DeepSeek `deepseek-chat` (prompt `2026-12-18.2`) runs on real kind
+      incidents, with and without RAG; live consumer produced a real action
+      ([docs/agent-progress.md](agent-progress.md)).
+- [x] Runbook RAG: Chroma + ONNX all-MiniLM-L6-v2 over 10 real runbooks,
+      benchmark report and architecture doc (121 chunks); 20 retrieval tests;
+      `search_runbook` MCP tool with `file#section` citations ([docs/rag.md](rag.md)).
+- [x] HTTP 5xx fault service and `KubeHTTP5xxFault`; real 504/500 load, retry
+      evidence and an `http_5xx` incident ([docs/http-5xx-acceptance.md](http-5xx-acceptance.md)).
+- [x] 16-scenario matrix + 4 negatives ([scenarios/scenarios.yaml](../scenarios/scenarios.yaml));
+      5 new fault variants; real verification for 6 of 8 classes and alert-rule
+      fixes ([docs/fault-matrix.md](fault-matrix.md)).
 
 ## Core — Day 3–8 (freeze 2026-12-24)
 
@@ -49,24 +60,34 @@ story.
       retry/re-seek, poison skip; Kafka plumbing smoke-tested with a scripted
       agent; live LLM path pending).
 - [x] `actions` message contract in [schemas/action.json](../schemas/action.json).
-- [ ] Live LLM verification with a real API model (needs `LLM_API_KEY`/`LLM_MODEL`).
+- [x] Live LLM verification with a real API model: DeepSeek `deepseek-chat`,
+      prompt `2026-12-18.2`; real `pod_pending` and `pvc_pending` incidents,
+      RAG citations, approval-required actions; consumer→actions verified live.
 - [x] Go gRPC tool service code: Prometheus query, K8s read-only
       describe/events/logs, capacity calculator, read-only allowlist, timeouts,
       rate limits and audit (implemented + unit-tested).
 - [x] Python FastMCP server exposes `query_metrics`, `k8s_describe`,
       `k8s_logs`, `k8s_events` and `calculate_capacity` and calls the gRPC tool
       service (live-verified 2026-12-18; [docs/mcp-acceptance.md](mcp-acceptance.md)).
-- [ ] Add the RAG search tool (Chroma) to the FastMCP server.
+- [x] Add the RAG search tool (Chroma) to the FastMCP server.
 - [x] Agent guardrails: read-only tools only, tool allowlist, step budget,
-      tool-result truncation, approval forcing, evidence-required schema
-      (evaluation on/off arm still to be wired).
-- [ ] RAG over real runbooks / incident notes / benchmark reports; citations
-      required; RAG on/off comparison.
+      tool-result truncation, approval forcing, evidence-required schema.
+      `AGENT_RAG_ENABLED=false` provides the RAG-off evaluation arm;
+      `AGENT_GUARDRAILS=false` remains available for a guardrail-off check.
+- [x] RAG over real runbooks / benchmark report / architecture docs; citations
+      required; live agent cites `runbooks/...#section`.
+- [ ] RAG on/off comparison, top-k tuning (3/5/8), answer-quality and RAGAS
+      subset on the 16 scenarios (needs the 192-run harness).
+- [x] HTTP 5xx real fault service + alert rule (timeout and retry-storm
+      variants; real 5xx load; `http_5xx` incident).
 - [ ] Second scenario `capacity_plan`.
 - [ ] Go executor: approval state machine, simulated execution, idempotent
       actions, Postgres audit (SQLite for unit tests).
 - [ ] vLLM `/metrics` + TTFT degradation scenario.
-- [ ] All 8 fault classes, 16 ground-truth scenarios.
+- [ ] All 8 fault classes, 16 ground-truth scenarios: matrix and manifests are
+      present; real chain verified for pod_pending (2), crashloop, oom_killed (2),
+      image_pull_backoff (2), pvc_pending (2) and http_5xx (retry-storm);
+      consumer-lag and TTFT real triggers remain.
 - [ ] 192-run evaluation + RAGAS subset; reliability tests (kill consumer,
       duplicate delivery, replay); DLQ replay tool.
 - [ ] Grafana 4 boards with real data (provisioned as code).

@@ -58,13 +58,13 @@
 <text x="756" y="336" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15.5" font-weight="700" fill="#1f2328">Kafka incidents</text>
 <text x="756" y="357" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" fill="#57606a">deduped window incidents</text>
 <text x="756" y="375" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" fill="#57606a">3 partitions</text>
-<rect x="380" y="300" width="310" height="150" rx="12" fill="#ddf4ff" stroke="#0969da" stroke-width="1.8"/>
-<text x="396" y="326" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15.5" font-weight="700" fill="#1f2328">Python agent - live LLM pending</text>
+<rect x="380" y="300" width="310" height="150" rx="12" fill="#e6f4ea" stroke="#1a7f37" stroke-width="1.8"/>
+<text x="396" y="326" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15.5" font-weight="700" fill="#1f2328">Python agent - live verified</text>
 <text x="396" y="347" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" fill="#57606a">FastAPI /diagnose + LangGraph</text>
-<text x="396" y="365" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" fill="#57606a">MCP tools + structured Diagnosis</text>
+<text x="396" y="365" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" fill="#57606a">MCP tools + RAG + Diagnosis</text>
 <text x="396" y="383" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" fill="#57606a">guardrails (allowlist, budget,</text>
-<text x="396" y="401" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" fill="#57606a">approval, evidence required)</text>
-<text x="396" y="419" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" fill="#57606a">Kafka consumer -&gt; actions writer</text>
+<text x="396" y="401" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" fill="#57606a">approval, evidence; RAG switch)</text>
+<text x="396" y="419" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" fill="#57606a">live DeepSeek + Kafka consumer</text>
 <rect x="40" y="310" width="200" height="80" rx="12" fill="#ddf4ff" stroke="#0969da" stroke-width="1.8"/>
 <text x="56" y="336" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15.5" font-weight="700" fill="#1f2328">Kafka actions</text>
 <text x="56" y="357" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" fill="#57606a">diagnosis + proposal</text>
@@ -93,14 +93,14 @@
 <path d="M 1290 350 L 1320 350" fill="none" stroke="#57606a" stroke-width="1.8" marker-end="url(#arrowhead)"/>
 <path d="M 1320 370 L 1290 370" fill="none" stroke="#57606a" stroke-width="1.8" marker-end="url(#arrowhead)"/>
 <rect x="380" y="555" width="310" height="100" rx="12" fill="#e6f4ea" stroke="#1a7f37" stroke-width="1.8"/>
-<text x="396" y="581" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15.5" font-weight="700" fill="#1f2328">FastMCP server - verified</text>
+<text x="396" y="581" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15.5" font-weight="700" fill="#1f2328">FastMCP server - live verified</text>
 <text x="396" y="602" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" fill="#57606a">MCP tools: query_metrics - k8s_describe</text>
-<text x="396" y="620" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" fill="#57606a">k8s_logs - k8s_events - calculate_capacity</text>
-<text x="396" y="638" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" fill="#57606a">agent wiring / RAG tool: next</text>
-<rect x="380" y="700" width="310" height="76" rx="12" fill="#f6f8fa" stroke="#6e7781" stroke-width="1.8" stroke-dasharray="7 5"/>
-<text x="396" y="726" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15.5" font-weight="700" fill="#1f2328">RAG store - planned (Day 4)</text>
-<text x="396" y="747" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" fill="#57606a">Chroma (Day 4) -&gt; Qdrant (Day 6)</text>
-<text x="396" y="765" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" fill="#57606a">runbooks - incidents - benchmarks + citations</text>
+<text x="396" y="620" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" fill="#57606a">k8s_logs - k8s_events - search_runbook</text>
+<text x="396" y="638" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" fill="#57606a">calculate_capacity; 6 tools exposed</text>
+<rect x="380" y="700" width="310" height="76" rx="12" fill="#e6f4ea" stroke="#1a7f37" stroke-width="1.8"/>
+<text x="396" y="726" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15.5" font-weight="700" fill="#1f2328">RAG store - Chroma verified</text>
+<text x="396" y="747" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" fill="#57606a">121 chunks: runbooks + benchmark + docs</text>
+<text x="396" y="765" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" fill="#57606a">ONNX MiniLM -&gt; top-k + file#section</text>
 <rect x="740" y="555" width="270" height="100" rx="12" fill="#e6f4ea" stroke="#1a7f37" stroke-width="1.8"/>
 <text x="756" y="581" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15.5" font-weight="700" fill="#1f2328">Go gRPC tool-service - verified</text>
 <text x="756" y="602" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" fill="#57606a">Prometheus - K8s read-only - capacity</text>
@@ -135,5 +135,5 @@
 <text x="906" y="831" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15.5" font-weight="700" fill="#1f2328">lag-exporter :9103 (done)</text>
 <text x="906" y="852" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" fill="#57606a">edap_consumer_lag</text>
 <text x="906" y="870" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" fill="#57606a">from the Kafka admin API</text>
-<text x="40" y="912" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" fill="#57606a">Verified: kind alerts -> incidents, MCP -> gRPC tools, Grafana, Kafka consumer smoke. Open: live LLM run, RAG, Tier 2/3.</text>
+<text x="40" y="912" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11.5" fill="#57606a">Verified: 6 fault classes -> incidents; MCP->gRPC->RAG; live agent; Grafana. Open: TTFT/lag, executor, 192-run eval, T2/T3.</text>
 </svg>

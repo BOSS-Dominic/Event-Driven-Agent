@@ -131,10 +131,10 @@ def build():
              "5 min fingerprint window", "retry/backoff -> dead_letter"], "done"),
         box(1320, 310, 140, 80, "Redis", ["processed keys", "window keys"], "done"),
         box(740, 310, 220, 80, "Kafka incidents", ["deduped window incidents", "3 partitions"], "done"),
-        box(380, 300, 310, 150, "Python agent - live LLM pending",
-            ["FastAPI /diagnose + LangGraph", "MCP tools + structured Diagnosis",
-             "guardrails (allowlist, budget,", "approval, evidence required)",
-             "Kafka consumer -> actions writer"], "progress"),
+        box(380, 300, 310, 150, "Python agent - live verified",
+            ["FastAPI /diagnose + LangGraph", "MCP tools + RAG + Diagnosis",
+             "guardrails (allowlist, budget,", "approval, evidence; RAG switch)",
+             "live DeepSeek + Kafka consumer"], "done"),
         box(40, 310, 200, 80, "Kafka actions", ["diagnosis + proposal", "requires_approval flag"], "progress"),
         box(40, 480, 200, 100, "Go executor - Day 5",
             ["approval state machine", "simulated execution", "idempotent action_id"], "planned"),
@@ -153,12 +153,12 @@ def build():
 
     # Agent tools.
     parts += [
-        box(380, 555, 310, 100, "FastMCP server - verified",
-            ["MCP tools: query_metrics - k8s_describe", "k8s_logs - k8s_events - calculate_capacity",
-             "agent wiring / RAG tool: next"], "done"),
-        box(380, 700, 310, 76, "RAG store - planned (Day 4)",
-            ["Chroma (Day 4) -> Qdrant (Day 6)",
-             "runbooks - incidents - benchmarks + citations"], "planned"),
+        box(380, 555, 310, 100, "FastMCP server - live verified",
+            ["MCP tools: query_metrics - k8s_describe", "k8s_logs - k8s_events - search_runbook",
+             "calculate_capacity; 6 tools exposed"], "done"),
+        box(380, 700, 310, 76, "RAG store - Chroma verified",
+            ["121 chunks: runbooks + benchmark + docs",
+             "ONNX MiniLM -> top-k + file#section"], "done"),
         box(740, 555, 270, 100, "Go gRPC tool-service - verified",
             ["Prometheus - K8s read-only - capacity", "auth - allowlist - rate limit - audit",
              "live MCP -> gRPC checks pass"], "done"),
@@ -185,8 +185,8 @@ def build():
         box(890, 805, 250, 70, "lag-exporter :9103 (done)",
             ["edap_consumer_lag", "from the Kafka admin API"], "done"),
         f'<text x="40" y="912" font-family="{FONT}" font-size="11.5" fill="{MUTED}">'
-        'Verified: kind alerts -> incidents, MCP -> gRPC tools, Grafana, Kafka consumer smoke. '
-        'Open: live LLM run, RAG, Tier 2/3.</text>',
+        'Verified: 6 fault classes -> incidents; MCP->gRPC->RAG; live agent; Grafana. '
+        'Open: TTFT/lag, executor, 192-run eval, T2/T3.</text>',
     ]
     parts.append("</svg>")
     return "\n".join(parts) + "\n"
