@@ -37,10 +37,10 @@ Implemented and verified locally on 2026-12-18 (see [docs/day2-acceptance.md](do
 - **Real kind alert chain** (verified 2026-12-18): kind v1.37.0 + kube-prometheus-stack + kube-state-metrics; real `faults/` manifests produced firing `KubePodPendingFault`, `KubePVCPendingFault` and `KubePodImagePullFault` alerts, which Alertmanager delivered to the gateway and the aggregator turned into the matching `pod_pending` / `pvc_pending` / `image_pull_backoff` incidents in Kafka. Details and caveats: [docs/kind-acceptance.md](docs/kind-acceptance.md).
 - **Go gRPC tool service** (`cmd/tool-service`): read-only Prometheus/Kubernetes/capacity tools behind Protobuf; auth, namespace allowlist, rate limiting, timeouts and audit logging interceptors. Unit-tested and exercised against the live kind Prometheus/Kubernetes API.
 - **Python tool layer** (`python/src/edap`): typed gRPC client + FastMCP server exposing `query_metrics`, `k8s_describe`, `k8s_logs`, `k8s_events`, `calculate_capacity`. Live MCP → gRPC checks passed on 2026-12-18 (see [docs/mcp-acceptance.md](docs/mcp-acceptance.md)).
-- **Diagnosis agent + FastAPI (Day 3, code complete)**: LangGraph `agent → tools → finalize` loop using the MCP tools, Pydantic `Diagnosis` output with mandatory evidence, guardrails (tool allowlist, step budget, tool-result truncation, approval forcing) and `GET /healthz` / `POST /diagnose`. Unit-tested with a deterministic fake LLM; the live LLM run needs `LLM_API_KEY` / `LLM_MODEL` (see [docs/agent-progress.md](docs/agent-progress.md)). 21 Python tests pass (18 unit + 3 live MCP integration). Kafka incident consumer, `actions` writer and RAG search tool are next.
+- **Diagnosis agent + FastAPI + Kafka consumer (Day 3, code complete)**: LangGraph `agent → tools → finalize` loop using the MCP tools, Pydantic `Diagnosis` output with mandatory evidence, guardrails (tool allowlist, step budget, tool-result truncation, approval forcing), `GET /healthz` / `POST /diagnose`, and a manual-commit `incidents → agent → actions` consumer with deterministic `action_id` and retry/re-seek. Unit-tested with a deterministic fake LLM; the Kafka plumbing was smoke-tested against the real Compose broker with a scripted agent. The live LLM run needs `LLM_API_KEY` / `LLM_MODEL` (see [docs/agent-progress.md](docs/agent-progress.md)). 23 Python tests pass (20 unit + 3 live MCP integration). RAG search tool and executor are next.
 - **Grafana pipeline dashboard** (preview): "EDAP - Event Pipeline" loaded from a ConfigMap with live gateway/aggregator/lag metrics; screenshot at the top of this README. The full four-board set is a Day 5 item.
 
-Day 3 is in progress: the Go gRPC tool service, Python client and FastMCP server are implemented and verified live against kind/Prometheus; the LangGraph agent + FastAPI surface are implemented and unit-tested with a fake LLM. Next: live LLM run (needs an API key/endpoint), Kafka incident consumer + `actions` writer, and the RAG search tool. The Go module path matches the GitHub repository.
+Day 3 is in progress: the Go gRPC tool service, Python client and FastMCP server are implemented and verified live against kind/Prometheus; the LangGraph agent + FastAPI surface + Kafka `incidents → actions` consumer are implemented and unit-tested with a fake LLM (Kafka plumbing smoke-tested against the real broker). Next: live LLM run (needs an API key/endpoint) and the RAG search tool. The Go module path matches the GitHub repository.
 
 The expanded plan is in [docs/roadmap.md](docs/roadmap.md). In short: the **core full version** (Go gRPC tool service behind MCP, Python LangGraph agent, real Prometheus/K8s tools, guardrails, RAG over real runbooks, Go executor with approval/audit, `capacity_plan`, vLLM metrics, 16×3×4 evaluation, reliability tests, Grafana, demo/resume) is frozen on 2026-12-24; **Tier 2** adds Postgres, Qdrant, RAGAS, OpenTelemetry tracing, Makefile/CI and k6 load tests by 2026-12-27; **Tier 3 prioritizes Helm + KEDA and Kafka runtime monitoring** (committed, 2026-12-28–29). Flink, Spark, Hadoop, Temporal, Kafka EOS/Schema Registry and the Streamlit console are documented as unscheduled Tier 4 candidates. The 16 scenarios / 192 runs count is unchanged.
 
@@ -229,9 +229,22 @@ curl -sS -X POST http://127.0.0.1:18066/diagnose \
 A real incident from the kind fault chain is checked in at
 `scripts/examples/incident-pod-pending.json`. The agent's final output is a
 Pydantic-validated `Diagnosis` (status, root cause, confidence, evidence,
-proposed actions, approval flag). There is no live LLM verification yet in this
-repo; the 13 agent/API tests use a deterministic fake LLM, and the no-mock rule
-applies to demo/eval numbers.
+proposed actions, approval flag).
+
+To run the event-driven consumer instead of the HTTP API (group `agent`,
+manual offset commit, deterministic `action_id`; message contract in
+[schemas/action.json](schemas/action.json)):
+
+```bash
+export KAFKA_BOOTSTRAP=localhost:29092
+python -m edap.consumer
+```
+
+The consumer commits only after the action is produced; agent failures re-seek
+and retry, and poison incidents are logged and skipped. Its Kafka plumbing was
+smoke-tested against the real Compose broker with a scripted agent; there is no
+live LLM verification yet in this repo (test doubles only), and the no-mock
+rule applies to demo/eval numbers.
 
 ## Reliability semantics
 
@@ -456,7 +469,8 @@ event-driven-agent/
 │   └── store/                Redis idempotency/window markers
 ├── proto/edap/tools/v1/      gRPC/Protobuf contract for the Python MCP server
 ├── gen/go/                   generated Go gRPC stubs
-├── python/                   FastMCP tool server, gRPC client, (next) LangGraph agent
+├── python/                   FastMCP tool server, gRPC client, LangGraph agent, FastAPI, Kafka consumer
+├── schemas/                  JSON schema for the `actions` message
 ├── alerts/                   PrometheusRule manifests
 ├── deploy/                   Compose, Dockerfile, Helm values, kind config, Grafana dashboards/ConfigMap
 ├── docs/                     architecture, roadmap, acceptance records, images

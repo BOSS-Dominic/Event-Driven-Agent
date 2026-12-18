@@ -1,7 +1,9 @@
-# Diagnosis agent + FastAPI progress — 2026-12-18
+# Diagnosis agent + FastAPI + Kafka consumer progress — 2026-12-18
 
 This is the Day 3 agent layer. It is implemented and unit-tested; the live LLM
-run is waiting for a real model endpoint/API key.
+run is waiting for a real model endpoint/API key. The Kafka consumer/actions
+path has been smoke-tested against the real Compose Kafka with a scripted agent
+(plumbing only).
 
 ## Implemented
 
@@ -22,9 +24,21 @@ run is waiting for a real model endpoint/API key.
   - The agent is created lazily; a missing LLM configuration returns 503 with
     the reason rather than crashing the server.
   - Default API port **18066** (override with `AGENT_API_PORT`).
-- `python/src/edap/api.py` + `agent.py` tests: 13 new tests, all using a
-  deterministic fake LLM (no network). The complete Python suite is now 21
-  tests (18 unit + 3 live MCP integration tests) and passes; `ruff` is clean.
+- `python/src/edap/consumer.py`
+  - Consumes `incidents` in group `agent` (manual commits, earliest reset),
+    diagnoses each incident through the agent, and produces a deterministic
+    action message to `actions` (keyed by `incident_id`, `acks=all`, idempotent
+    producer).
+  - `action_id = uuid5("edap:action:" + incident_id)`, so redelivery and replay
+    are deduplicable by the executor. The message contract is
+    [schemas/action.json](../schemas/action.json); it carries the full diagnosis,
+    approval flag and agent metadata (model, steps, tool calls, tools used).
+  - A message is committed only after the action is produced. Agent failures
+    re-seek the message and retry after `AGENT_RETRY_DELAY_SECONDS`; unparseable
+    "poison" messages are logged and skipped so they cannot loop forever.
+- Tests: 15 new tests for agent/API/consumer (all with a deterministic fake
+  LLM or scripted agent). The complete Python suite is now 23 tests (20 unit +
+  3 live MCP integration tests) and passes; `ruff` is clean.
 
 ## Guardrails
 
@@ -56,6 +70,11 @@ limit.
 | `AGENT_MAX_STEPS` | `6` | Agent turn budget |
 | `AGENT_ALLOWED_TOOLS` | five tools above | Comma-separated allowlist |
 | `AGENT_API_HOST` / `AGENT_API_PORT` | `0.0.0.0` / `18066` | FastAPI bind |
+| `KAFKA_BOOTSTRAP` | `localhost:29092` | Kafka brokers for the consumer |
+| `INCIDENTS_TOPIC` / `ACTIONS_TOPIC` | `incidents` / `actions` | Consumer input / producer output |
+| `AGENT_GROUP_ID` | `agent` | Consumer group |
+| `AGENT_RETRY_DELAY_SECONDS` | `2` | Re-seek retry delay after an agent failure |
+| `AGENT_AUTO_OFFSET_RESET` | `earliest` | New consumer-group start position |
 
 The MCP server and Go tool-service still need `NO_PROXY=127.0.0.1,localhost`
 when the Windows system proxy would otherwise intercept localhost traffic.
@@ -79,15 +98,40 @@ curl -sS -X POST http://127.0.0.1:18066/diagnose \
 `scripts/examples/incident-pod-pending.json` is a real incident produced by the
 kind fault chain in the 2026-12-18 session.
 
+To consume incidents continuously (after the Compose stack, tool-service,
+FastMCP and LLM env are ready):
+
+```bash
+export KAFKA_BOOTSTRAP=localhost:29092
+export AGENT_GROUP_ID=agent
+python -m edap.consumer     # or: edap-consumer
+```
+
+### Kafka mechanical smoke (fake agent, real Kafka)
+
+On 2026-12-18 the consumer was exercised against the real Compose Kafka with a
+scripted `FakeAgent` and two temporary topics (since deleted):
+
+1. the real incident `02fd8bcd-...` was produced to `incidents_smoke`;
+2. `IncidentConsumer` (new group, manual commit) consumed it and produced one
+   action to `actions_smoke`;
+3. the action was read back and verified: correct `incident_id`, deterministic
+   `action_id`, `status=proposed`, `requires_approval=true`, full diagnosis and
+   agent metadata.
+
+This verifies the Kafka plumbing, not the model: the final demo/evaluation will
+use the real LLM path once credentials are available.
+
 ## Not yet live-tested
 
 - **Real LLM run:** this environment has no `LLM_API_KEY` / `LLM_MODEL` set, so
   the agent tests use a fake chat model (the same one can return scripted tool
   calls and a structured `Diagnosis`). Per the project's no-mock rule, no demo
   or evaluation number will be claimed until a real model endpoint is used.
-- **Kafka incident consumer + `actions` writer:** next on Day 3; the design is
-  to consume `incidents` in a dedicated group, run the agent, emit a
-  deterministic `action_id` (uuid5 of incident_id) to `actions`, and commit only
-  after the action is produced.
+  Running `python -m edap.consumer` or `python -m edap.api` against real
+  incidents still requires an OpenAI-compatible endpoint and key.
+- **Executor:** consuming `actions`, approval state machine, idempotent
+  execution and audit are the next Day 4 item; the action schema above is the
+  contract.
 - **RAG search tool** (Chroma) in the FastMCP server (Day 4).
 - **5 real scenarios + 16-scenario evaluation harness** (Day 4/7).

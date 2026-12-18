@@ -67,7 +67,8 @@ A separate stateless process polls the `aggregator` group's lag through `kadm` a
 - `python/src/edap/schemas.py`: `Diagnosis` (status, root cause, confidence, evidence, proposed actions, approval flag). A `diagnosed` result must cite evidence.
 - `python/src/edap/api.py`: FastAPI `GET /healthz` and `POST /diagnose` (`{"incident": ...}`) on port 18066 by default; the agent is created lazily so a missing LLM key returns 503 with a clear reason.
 - Guardrails: MCP tool allowlist, step budget, 20k-character tool-result truncation, forced approval on actions, schema validation. `AGENT_GUARDRAILS=false` is the future evaluation arm.
-- Verified by unit tests with a deterministic fake LLM ([docs/agent-progress.md](agent-progress.md)); no live LLM result is claimed yet because no API key/model endpoint is configured. Next: Kafka `incidents` consumer -> agent -> deterministic `actions` message.
+- `python/src/edap/consumer.py`: consumes `incidents` in group `agent` with manual commits, runs the agent, and produces a deterministic action (`action_id = uuid5("edap:action:" + incident_id)`, keyed by incident id) to `actions`; commits only after the action is produced, re-seeks and retries agent failures, logs and skips poison records. Contract: [schemas/action.json](../schemas/action.json).
+- Verified by unit tests with a deterministic fake LLM ([docs/agent-progress.md](agent-progress.md)); the Kafka plumbing was smoke-tested against the real broker with a scripted agent. No live LLM result is claimed yet because no API key/model endpoint is configured. Next: executor for `actions` (Day 4) and live LLM verification.
 
 ### Tool service and MCP server (Day 3)
 
@@ -165,7 +166,8 @@ All topics are created by the one-shot `kafka-init` Compose service with replica
   incidents, plus live Grafana pipeline dashboard ([docs/kind-acceptance.md](kind-acceptance.md)).
   MCP server -> gRPC tool-service chain verified 2026-12-18
   ([docs/mcp-acceptance.md](mcp-acceptance.md)); LangGraph agent + FastAPI implemented
-  and unit-tested with a fake LLM ([docs/agent-progress.md](agent-progress.md)); next:
-  live LLM run, Kafka incident consumer, RAG search tool (Day 4).
+  and unit-tested with a fake LLM, and the Kafka consumer was smoke-tested with a
+  scripted agent ([docs/agent-progress.md](agent-progress.md)); next: live LLM run,
+  RAG search tool (Day 4) and executor for `actions`.
 
 See [docs/roadmap.md](roadmap.md) for the public roadmap and acceptance criteria.

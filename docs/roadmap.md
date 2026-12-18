@@ -45,7 +45,10 @@ story.
 - [x] Diagnosis agent + FastAPI (`/healthz`, `/diagnose`): LangGraph loop over
       MCP tools, structured `Diagnosis`, guardrails
       ([docs/agent-progress.md](agent-progress.md)).
-- [ ] Kafka `incidents` consumer + deterministic `actions` writer.
+- [x] Kafka `incidents` consumer + deterministic `actions` writer (manual commits,
+      retry/re-seek, poison skip; Kafka plumbing smoke-tested with a scripted
+      agent; live LLM path pending).
+- [x] `actions` message contract in [schemas/action.json](../schemas/action.json).
 - [ ] Live LLM verification with a real API model (needs `LLM_API_KEY`/`LLM_MODEL`).
 - [x] Go gRPC tool service code: Prometheus query, K8s read-only
       describe/events/logs, capacity calculator, read-only allowlist, timeouts,
