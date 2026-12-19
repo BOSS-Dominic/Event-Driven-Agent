@@ -1,14 +1,24 @@
-# Grafana Dashboards — EDAP 4-Board Set
+# Grafana Dashboards — EDAP 5-Board Set
 
-_Last verified: 2026-12-18 14:38–14:42 UTC against the kind `aiops` cluster
-(kube-prometheus-stack in namespace `monitoring`, Grafana `13.3.0`)._
+_Last verified: 2026-12-19 11:00–11:10 UTC against the kind `aiops` cluster
+(kube-prometheus-stack in namespace `monitoring`, Grafana `13.3.0`); the
+2026-12-18 sections below remain as the historical acceptance record unless
+superseded by the 2026-12-19 update._
 
-Four dashboards are provisioned as code from `deploy/grafana/dashboards/*.json`
-through ConfigMaps watched by the Grafana sidecar. All four load in the live
-Grafana, and the pipeline, Kafka and HTTP boards show **real non-zero Prometheus
-data** from the host-run EDAP services. The vLLM board is intentionally empty
-("No data") and clearly marked as pending wiring; no mock or synthetic metrics
-were added to any board.
+Five dashboards are provisioned as code from `deploy/grafana/dashboards/*.json`
+through ConfigMaps watched by the Grafana sidecar. All five load in the live
+Grafana and show **real Prometheus data** from the host-run EDAP services, vLLM
+and kafka-exporter: the four core boards plus the Tier 3 Kafka Runtime board.
+The vLLM board is now live (the earlier "pending wiring" state is historical);
+no mock or synthetic metrics were added to any board.
+
+> **2026-12-19 update (supersedes "pending" notes below):** vLLM v0.31 is live on
+> `:18080` and scraped; the vLLM board shows real TTFT/queueing/KV-cache data
+> (`vllm:kv_cache_usage_perc`, not the older `gpu_cache_usage_perc`). The Tool
+> service scrape (`:9104`) and Tier 3 Kafka Runtime board
+> (`edap-kafka-runtime`, kafka-exporter on `:9308`) are live too. The old
+> "broker/JMX pending T3" and "tool-service pending scrape" notes are retained
+> only as history. See [vllm-ttft.md](vllm-ttft.md) and [tier3.md](tier3.md).
 
 ## At a glance
 
@@ -17,7 +27,8 @@ were added to any board.
 | 1 | EDAP - Event Pipeline (overview) | `edap-pipeline` | `deploy/grafana/dashboards/edap-pipeline.json` | `deploy/grafana/edap-pipeline-dashboard.yaml` | [`docs/images/grafana-edap-pipeline.png`](images/grafana-edap-pipeline.png) | **Yes** — live gateway/aggregator/incident/lag data |
 | 2 | EDAP - Kafka & Consumer Lag | `edap-kafka-consumer` | `deploy/grafana/dashboards/edap-kafka-consumer.json` | `deploy/grafana/edap-kafka-consumer-dashboard.yaml` | [`docs/images/grafana-edap-kafka-consumer.png`](images/grafana-edap-kafka-consumer.png) | **Yes** — lag, rates, outcomes, retries/DLQ; broker/JMX pending T3 |
 | 3 | EDAP - HTTP 5xx & API Health | `edap-http-health` | `deploy/grafana/dashboards/edap-http-health.json` | `deploy/grafana/edap-http-health-dashboard.yaml` | [`docs/images/grafana-edap-http-health.png`](images/grafana-edap-http-health.png) | **Yes** — real 5xx load captured; tool-service pending scrape |
-| 4 | EDAP - vLLM Serving (pending wiring) | `edap-vllm-serving` | `deploy/grafana/dashboards/edap-vllm-serving.json` | `deploy/grafana/edap-vllm-serving-dashboard.yaml` | [`docs/images/grafana-edap-vllm-serving.png`](images/grafana-edap-vllm-serving.png) | **No** — pending vLLM wiring; panels show "No data" by design |
+| 4 | EDAP - vLLM Serving | `edap-vllm-serving` | `deploy/grafana/dashboards/edap-vllm-serving.json` | `deploy/grafana/edap-vllm-serving-dashboard.yaml` | [`docs/images/grafana-edap-vllm-serving.png`](images/grafana-edap-vllm-serving.png) | **Yes** — live since 2026-12-19: TTFT P50/P95/P99, queueing, KV cache, tokens from real vLLM at `:18080` |
+| 5 | EDAP - Kafka Runtime (Tier 3) | `edap-kafka-runtime` | `deploy/grafana/dashboards/edap-kafka-runtime.json` | `deploy/grafana/edap-kafka-runtime-dashboard.yaml` | [`docs/images/grafana-edap-kafka-runtime.png`](images/grafana-edap-kafka-runtime.png) | **Yes** — kafka-exporter broker/topic/partition metrics and KEDA `aggregator-k8s` consumer-group lag |
 
 The existing preview board was **extended in place** rather than replaced:
 `edap-pipeline` keeps its UID, file name and title, and its ConfigMap and
@@ -58,11 +69,25 @@ _EDAP - HTTP 5xx & API Health (`edap-http-health`): 100% `/api` 5xx ratio,
 upstream retries and real latency, with the 20% alert threshold drawn on the
 ratio panel. Captured mid-load._
 
-![EDAP - vLLM Serving (pending wiring)](images/grafana-edap-vllm-serving.png)
+![EDAP - vLLM Serving](images/grafana-edap-vllm-serving.png)
 
-_EDAP - vLLM Serving (`edap-vllm-serving`): intentionally "No data"; the intro
-and wiring panels state exactly which standard vLLM metrics are missing and how
-to wire them. `vLLM metric series in Prometheus` shows 0._
+_EDAP - vLLM Serving (`edap-vllm-serving`), recaptured 2026-12-19 11:08 UTC:
+real TTFT P50/P95/P99 and the TTFT-01/TTFT-02 load spikes, requests running vs
+waiting, KV-cache usage peaks ~90%, and real token counters. `vLLM metric
+series in Prometheus` shows 360 series. (The historical 2026-12-18 "pending"
+capture is superseded by this live one.)_
+
+## Board 5 — EDAP - Kafka Runtime (Tier 3)
+
+- **UID:** `edap-kafka-runtime`; tags `edap`, `kafka`, `tier3`.
+- **Source:** `deploy/grafana/dashboards/edap-kafka-runtime.json` → ConfigMap
+  `edap-kafka-runtime-dashboard`.
+- **Data:** kafka-exporter (`danielqsj/kafka-exporter:v1.9.0`, Compose service,
+  host `:9308`, scraped by the `kafka-exporter` job in Prometheus). Panels cover
+  brokers, topics, partitions, under-replicated/offline partitions, consumer
+  groups, per-partition lag and KEDA's `aggregator-k8s` lag/members.
+- **Live evidence and screenshot:** [tier3.md](tier3.md) and
+  `docs/images/grafana-edap-kafka-runtime.png`.
 
 ## Common data sources, selectors and conventions
 
@@ -311,25 +336,24 @@ Text panel "tool-service (:9104) is not scraped yet": documents that
 `edap-go-services` job only targets `:9101`, `:9102`, `:9103`, `:9105`; no
 tool-service panels or mock data are present. See [Gaps](#gaps-and-known-limitations).
 
-## Board 4 — EDAP - vLLM Serving (pending wiring)
+## Board 4 — EDAP - vLLM Serving (live since 2026-12-19)
 
 - **UID:** `edap-vllm-serving`
 - **File / ConfigMap:** `deploy/grafana/dashboards/edap-vllm-serving.json` →
   ConfigMap `edap-vllm-serving-dashboard`
 - **Grafana URL:** `http://127.0.0.1:13000/d/edap-vllm-serving/`
-- **Tags:** `edap`, `vllm`, `pending-wiring`
-- **Purpose:** ready-to-populate vLLM serving view built only from the standard
-  vLLM `/metrics` names collected in `runbooks/vllm/ttft-degradation.md`:
-  TTFT P50/P95/P99, requests running/waiting, GPU KV-cache usage, prompt and
-  generation token counters/throughput. vLLM is not running or scraped yet, so
-  all data panels show **No data**; the board is marked pending at the top, in
-  its title/tags and in a wiring-status section. No mock, seeded or synthetic
-  series were added.
+- **Tags:** `edap`, `vllm`
+- **Purpose:** vLLM serving view using the observed vLLM v0.31 metrics: TTFT
+  P50/P95/P99, requests running/waiting, KV-cache usage, prompt/generation
+  tokens and throughput. It is live: `host.docker.internal:18080` is scraped by
+  the `edap-go-services` job and `vllm:*` series are present. The top text
+  panel documents the runtime, metric-name gotchas, and the measured TTFT
+  probes; no mock, seeded or synthetic series were added.
 
-The top text panel ("Pending vLLM wiring (read first)") states: no vLLM
-endpoint is running or scraped; `edap-go-services` has no vLLM target; the
-missing metric names; and that `VLLMTTFTDegradation` + `ttft-01`/`ttft-02` are
-also pending.
+The historical 2026-12-18 state ("No data", pending wiring) was superseded on
+2026-12-19 when vLLM v0.31.0 started on port 18080; wiring/runtime notes are in
+[vllm-ttft.md](vllm-ttft.md). vLLM v0.31 exposes `vllm:kv_cache_usage_perc`
+(not `gpu_cache_usage_perc`), and `--disable-log-stats` must be off.
 
 ### Row: Live serving (populates once scraped) — 6 stats
 

@@ -71,8 +71,8 @@ def path(d, *, dashed=False, label=None, label_xy=None):
 def legend():
     items = [
         ("done", "Implemented / verified", 32),
-        ("progress", "In progress (Day 3)", 58),
-        ("planned", "Planned (Day 4-5 / T2-T3)", 84),
+        ("progress", "In verification / additional", 58),
+        ("planned", "Planned (Tier 2 / Tier 4)", 84),
     ]
     out = []
     for status, text, y in items:
@@ -101,20 +101,22 @@ def build():
         f'fill="{INK}">EDAP - Event-Driven AIOps Agent Platform</text>',
         f'<text x="40" y="74" font-family="{FONT}" font-size="14" fill="{MUTED}">'
         'Kafka + Go event plane -> Python LangGraph agent -> human-in-the-loop executor. '
-        'Solid = implemented or in progress; dashed = planned.</text>',
+        'Solid = implemented / verified; dashed = planned or additional. Updated 2026-12-19.</text>',
         legend(),
     ]
 
     # Row 1: real alert source and gateway.
     parts += [
         box(40, 130, 180, 82, "kind cluster - real faults",
-            ["faults/01-06 manifests", "real chain verified 12/18"], "done"),
+            ["faults/01-10 + lag/TTFT", "all 16 real-triggered 12/19"], "done"),
         box(250, 130, 180, 82, "kube-state-metrics",
             ["+ node-exporter", "Prometheus targets"], "done"),
         box(460, 130, 150, 82, "Prometheus", ["15s scrape / rules", "evaluation (in kind)"], "done"),
         box(640, 130, 170, 82, "Alertmanager", ["webhook receiver", "route: *Fault alerts"], "done"),
         box(840, 130, 170, 82, "Go gateway :18000", ["POST /webhook", "deterministic event_id"], "done"),
         box(1040, 130, 250, 82, "Kafka raw_events", ["3 partitions - key=fingerprint", "created by kafka-init"], "done"),
+        box(1320, 130, 180, 82, "vLLM :18080 - live",
+            ["Qwen2.5-1.5B", "TTFT + KV metrics"], "done"),
         box(840, 235, 170, 56, "Test payloads", ["scripts/examples"], "done"),
         arrow(220, 171, 250, 171),
         arrow(430, 171, 460, 171),
@@ -135,10 +137,10 @@ def build():
             ["FastAPI /diagnose + LangGraph", "MCP tools + RAG + Diagnosis",
              "guardrails (allowlist, budget,", "approval, evidence; RAG switch)",
              "live DeepSeek + Kafka consumer"], "done"),
-        box(40, 310, 200, 80, "Kafka actions", ["diagnosis + proposal", "requires_approval flag"], "progress"),
-        box(40, 480, 200, 100, "Go executor - Day 5",
-            ["approval state machine", "simulated execution", "idempotent action_id"], "planned"),
-        box(40, 640, 200, 64, "Postgres audit", ["approvals - actions - audit"], "planned"),
+        box(40, 310, 200, 80, "Kafka actions", ["diagnosis + proposal", "requires_approval flag"], "done"),
+        box(40, 480, 200, 100, "Go executor - verified",
+            ["approval state machine", "simulated execution", "idempotent action_id"], "done"),
+        box(40, 640, 200, 64, "Postgres audit", ["approvals - actions - audit"], "done"),
         box(1040, 480, 250, 56, "Kafka dead_letter", ["poison JSON or retries exhausted"], "done"),
         arrow(1165, 212, 1165, 310, label="consume", label_xy=(1176, 265)),
         arrow(1040, 350, 960, 350, label="produce", label_xy=(975, 340)),
@@ -163,7 +165,10 @@ def build():
             ["Prometheus - K8s read-only - capacity", "auth - allowlist - rate limit - audit",
              "live MCP -> gRPC checks pass"], "done"),
         box(1040, 555, 250, 100, "Prometheus / K8s API",
-            ["metrics - pods - nodes - PVCs", "events - logs (read-only)"], "progress"),
+            ["metrics - pods - nodes - PVCs", "events - logs (read-only)"], "done"),
+        box(740, 700, 270, 76, "Evaluation - 192 tasks live",
+            ["16 scenarios x 3 rounds x 4 arms",
+             "RAG-on 100% / RAG-off 95.8-97.9%"], "done"),
         arrow(535, 450, 535, 555, label="MCP client", label_xy=(545, 505)),
         arrow(535, 655, 535, 700, label="search_runbook", label_xy=(545, 682)),
         arrow(690, 605, 740, 605, label="gRPC", label_xy=(700, 595)),
@@ -175,18 +180,20 @@ def build():
         f'<text x="40" y="790" font-family="{FONT}" font-size="16" font-weight="700" '
         f'fill="{INK}">Observability</text>',
         f'<text x="160" y="790" font-family="{FONT}" font-size="12" fill="{MUTED}">'
-        'Prometheus scrapes :9101 gateway / :9102 aggregator / :9103 lag / :9104 tool-service</text>',
-        box(40, 805, 240, 70, "Grafana - pipeline board live",
-            ["EDAP dashboard from real metrics", "4 boards planned (Day 5)"], "progress"),
+        'Prometheus scrapes :9101 gateway / :9102 aggregator / :9103 lag / :9104 tool / :9105 fault-http / :18080 vLLM</text>',
+        box(40, 805, 240, 70, "Grafana - 5 boards live",
+            ["4 core + Kafka runtime (T3)", "provisioned from ConfigMaps"], "done"),
         box(300, 805, 250, 70, "OpenTelemetry + Tempo",
-            ["trace context through Kafka headers", "T2"], "planned"),
+            ["trace context through Kafka headers", "T2 - planned"], "planned"),
         box(570, 805, 300, 70, "Kafka runtime monitoring - T3",
-            ["kafka-exporter/JMX - lag - alerts", "runbook (12/28-29)"], "planned"),
-        box(890, 805, 250, 70, "lag-exporter :9103 (done)",
-            ["edap_consumer_lag", "from the Kafka admin API"], "done"),
+            ["kafka-exporter - lag - alerts", "verified live 12/19"], "done"),
+        box(890, 805, 250, 70, "KEDA + Helm (T3)",
+            ["ScaledObject: 0..3 on lag", "live scale drill 12/19"], "done"),
+        box(1160, 805, 130, 70, "lag-exporter",
+            [":9103 - done"], "done"),
         f'<text x="40" y="912" font-family="{FONT}" font-size="11.5" fill="{MUTED}">'
-        'Verified: 6 fault classes -> incidents; MCP->gRPC->RAG; live agent; Grafana. '
-        'Open: TTFT/lag, executor, 192-run eval, T2/T3.</text>',
+        'Verified 12/19: 8 fault classes / 16 scenarios -> incidents; MCP->gRPC->RAG; live agent; executor + Postgres; '
+        'vLLM TTFT; 192-task eval; 5 Grafana boards; Tier 3 Helm+KEDA+Kafka runtime. Open: Tier 2 (RAGAS, OTel, Makefile/CI, k6, platform alerts), demo/resume.</text>',
     ]
     parts.append("</svg>")
     return "\n".join(parts) + "\n"

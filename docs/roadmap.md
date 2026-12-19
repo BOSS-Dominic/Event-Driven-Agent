@@ -76,22 +76,38 @@ story.
       `AGENT_GUARDRAILS=false` remains available for a guardrail-off check.
 - [x] RAG over real runbooks / benchmark report / architecture docs; citations
       required; live agent cites `runbooks/...#section`.
-- [ ] RAG on/off comparison, top-k tuning (3/5/8), answer-quality and RAGAS
-      subset on the 16 scenarios (needs the 192-run harness).
+- [x] RAG on/off × aggregation on/off 192-task evaluation (16 scenarios × 3
+      rounds × 4 arms, live per-scenario; [docs/eval-results.md](eval-results.md)).
+      RAG-on 100% root-cause, RAG-off 95.8%/97.9%; citation 100% vs 0%; tool
+      exact 81.2% vs 0%; 2,379 LLM calls; negatives: 4/4 expected behaviours.
+      Remaining: top-k tuning (3/5/8) and RAGAS subset (Tier 2).
 - [x] HTTP 5xx real fault service + alert rule (timeout and retry-storm
       variants; real 5xx load; `http_5xx` incident).
-- [ ] Second scenario `capacity_plan`.
+- [x] Second scenario `capacity_plan` ([docs/capacity-plan.md](capacity-plan.md)):
+      real agent + `calculate_capacity` MCP/gRPC tool; KV-cache-bound answer
+      3 replicas (throughput-only 1), current 1 below; cites benchmark/runbook;
+      all 6 checks pass.
 - [x] Go executor: approval state machine, simulated execution, idempotent
       actions, Postgres audit, HTTP approval/audit API ([docs/executor.md](executor.md));
       real action approved+executed, duplicate redelivery ignored; 80 tests incl.
       11 real-Postgres. Remaining: Compose executor image build (host binary verified).
-- [ ] vLLM `/metrics` + TTFT degradation scenario.
-- [ ] All 8 fault classes, 16 ground-truth scenarios: matrix and manifests are
-      present; real chain verified for pod_pending (2), crashloop, oom_killed (2),
-      image_pull_backoff (2), pvc_pending (2) and http_5xx (retry-storm);
-      consumer-lag and TTFT real triggers remain.
-- [ ] 192-run evaluation + RAGAS subset; reliability tests (kill consumer,
-      duplicate delivery, replay); DLQ replay tool.
+- [x] vLLM `/metrics` + TTFT degradation scenarios ([docs/vllm-ttft.md](vllm-ttft.md)):
+      vLLM 0.31.0 serving Qwen2.5-1.5B on :18080, Prometheus target up, observed
+      `vllm:time_to_first_token_seconds_bucket`/`kv_cache_usage_perc`, real
+      `VLLMTTFTDegradation` fires for ttft-01 (queueing) and ttft-02 (KV-cache
+      pressure with unique long prompts); both captured/evaluated live.
+      Note: vLLM was installed from pip in the CUDA worker image (official
+      9 GB image pull was too slow); `--disable-log-stats` must be off for metrics.
+- [x] All 8 fault classes, 16 ground-truth scenarios real-triggered and
+      captured: pod_pending (2), crashloop (2), oom_killed (2), image_pull (2),
+      pvc_pending (2), consumer-lag (2; slow at 1% CPU with 800 unique alerts,
+      and consumer down), http_5xx (2; timeout/retry storm), TTFT (2; queueing /
+      KV-cache pressure). Alert rules fixed for fast crashloops, PVC and lag;
+      evidence: [docs/fault-matrix.md](fault-matrix.md), [docs/eval-results.md](eval-results.md).
+- [x] 192-task live evaluation ([docs/eval-results.md](eval-results.md));
+      negatives 4/4; 384 diagnoses, 2,379 LLM calls.
+- [ ] RAGAS subset; reliability tests (kill consumer, duplicate delivery,
+      replay); DLQ replay tool.
 - [x] Grafana 4-board set provisioned as code ([docs/grafana.md](grafana.md)):
       Event Pipeline, Kafka & Consumer Lag, HTTP 5xx & API Health live with real
       data; vLLM Serving board provisioned with queries but "No data" pending

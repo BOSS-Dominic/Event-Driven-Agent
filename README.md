@@ -8,7 +8,7 @@
 
 ![EDAP architecture](docs/images/architecture.svg)
 
-*Architecture at a glance — green = implemented and verified, blue = Day 3 in progress, dashed = planned. Regenerate with `python scripts/render_architecture.py`.*
+*Architecture at a glance — green = implemented and verified, blue = in verification/additional, dashed = planned (Tier 2/4). Regenerate with `python scripts/render_architecture.py`.*
 
 An event-driven agent orchestration prototype for observability work:
 
@@ -21,11 +21,11 @@ Alertmanager / fault injection
         -> Kafka (actions) -> Go executor (approval + audit)          [Day 5+]
 ```
 
-**No mock data in the final path**: Kubernetes faults are real faults in a kind cluster (verified end-to-end on 2026-12-18), metrics come from Prometheus/kube-state-metrics, and the knowledge base uses real runbooks/benchmark notes. Unit tests use stubs; demo/eval do not.
+**No mock data in the final path**: Kubernetes faults are real faults in a kind cluster, metrics come from Prometheus/kube-state-metrics/vLLM, and the knowledge base uses real runbooks/benchmark notes. Unit tests use stubs; demo/eval do not. All 16 fault scenarios were real-triggered and evaluated live on 2026-12-19 (192 tasks; [docs/eval-results.md](docs/eval-results.md)).
 
 ## Current status
 
-Implemented and verified locally on 2026-12-18 (acceptance records: [day2](docs/day2-acceptance.md), [kind](docs/kind-acceptance.md), [MCP](docs/mcp-acceptance.md), [agent](docs/agent-progress.md), [RAG](docs/rag.md), [fault matrix](docs/fault-matrix.md), [HTTP 5xx](docs/http-5xx-acceptance.md), [executor](docs/executor.md), [Grafana](docs/grafana.md)):
+Implemented and verified locally on 2026-12-18–19 (acceptance records: [day2](docs/day2-acceptance.md), [kind](docs/kind-acceptance.md), [MCP](docs/mcp-acceptance.md), [agent](docs/agent-progress.md), [RAG](docs/rag.md), [fault matrix](docs/fault-matrix.md), [HTTP 5xx](docs/http-5xx-acceptance.md), [executor](docs/executor.md), [Grafana](docs/grafana.md), [vLLM/TTFT](docs/vllm-ttft.md), [evaluation](docs/eval-results.md), [capacity plan](docs/capacity-plan.md)):
 
 - **Go gateway** (`cmd/gateway`): Alertmanager webhook -> deterministic normalized events -> Kafka `raw_events`. Returns 503 when the broker write fails so Alertmanager retries; `event_id` is deterministic on the alert so retries are safe.
 - **Go aggregator** (`cmd/aggregator`): manual offset commit, Redis idempotency per `event_id`, 5-minute fingerprint window suppression, bounded retries with exponential backoff, `dead_letter` topic, incident emission into `incidents`.
@@ -33,17 +33,20 @@ Implemented and verified locally on 2026-12-18 (acceptance records: [day2](docs/
 - **Lag exporter** (`cmd/lag-exporter`): a separate stateless process that polls the Kafka consumer-group lag through the admin API and exposes it on `:9103`. It stays up when the aggregator is down, which is exactly when lag matters most.
 - **Prometheus metrics** on `:9101` (gateway), `:9102` (aggregator) and `:9103` (lag exporter).
 - **Unit tests** for alert parsing, idempotency/window logic, retries, DLQ, Redis markers, the webhook handler and the manual-commit consume loop/commit retries.
-- **Fault matrix + scenario set**: 8 classes × 2 variants = 16 scenarios and 4 negatives in [scenarios/scenarios.yaml](scenarios/scenarios.yaml); 10 real fault manifests plus the `fault-http` service. Real triggers verified for `pod_pending`, `pvc_pending`, `image_pull_backoff`, `crashloop_backoff`, `oom_killed` (two OOM-kill variants) and `http_5xx`; consumer-lag and TTFT triggers are pending. Alert rules, Alertmanager route and Helm values point at the gateway; evidence and rule fixes: [docs/fault-matrix.md](docs/fault-matrix.md).
-- **Real kind alert chain** (verified 2026-12-18, extended): kind v1.37.0 + kube-prometheus-stack + kube-state-metrics; real faults produced firing alerts, which Alertmanager delivered to the gateway and the aggregator turned into the matching incidents in Kafka. Verified classes: `pod_pending` (2 variants), `crashloop_backoff`, `oom_killed` (2), `image_pull_backoff` (2), `pvc_pending` (2), `http_5xx` (retry-storm). Alert-rule fixes found during verification (PVC-blocked pods excluded from Pending, KSM pod label removed from PVC alerts, crashloop 2m lookback + OOM exclusion) are in [docs/fault-matrix.md](docs/fault-matrix.md).
+- **Fault matrix + scenario set**: 8 classes × 2 variants = 16 scenarios and 4 negatives in [scenarios/scenarios.yaml](scenarios/scenarios.yaml); 10 real fault manifests, the `fault-http` service, a CPU-throttled lag burst and real vLLM loads. **All 16 scenarios were real-triggered and captured on 2026-12-19** (`pod_pending` ×2, `crashloop` ×2, `oom_killed` ×2, `image_pull` ×2, `pvc_pending` ×2, consumer-lag ×2, HTTP 5xx ×2, TTFT ×2). Alert rules, Alertmanager route and Helm values point at the gateway; evidence and rule fixes: [docs/fault-matrix.md](docs/fault-matrix.md).
+- **Real kind alert chain** (verified 2026-12-18–19): kind v1.37.0 + kube-prometheus-stack + kube-state-metrics; real faults produced firing alerts, which Alertmanager delivered to the gateway and the aggregator turned into the matching incidents in Kafka. Verified classes: `pod_pending` (2), `crashloop` (2), `oom_killed` (2), `image_pull` (2), `pvc_pending` (2), consumer-lag (slow at 1% CPU + 800-event burst; consumer down), `http_5xx` (timeout 504 and retry storm 500), TTFT (concurrency queueing and KV-cache pressure). Alert-rule fixes (PVC-blocked pods excluded from Pending, KSM pod label removed from PVC alerts, crashloop restart-based rule, lag grouping) are in [docs/fault-matrix.md](docs/fault-matrix.md).
 - **Go gRPC tool service** (`cmd/tool-service`): read-only Prometheus/Kubernetes/capacity tools behind Protobuf; auth, namespace allowlist, rate limiting, timeouts and audit logging interceptors. Unit-tested and exercised against the live kind Prometheus/Kubernetes API.
 - **Python tool layer** (`python/src/edap`): typed gRPC client + FastMCP server exposing six tools: `query_metrics`, `k8s_describe`, `k8s_logs`, `k8s_events`, `search_runbook`, `calculate_capacity`. Live MCP → gRPC checks passed on 2026-12-18 (see [docs/mcp-acceptance.md](docs/mcp-acceptance.md)).
 - **Runbook RAG (Day 4)**: local Chroma index over 10 real runbooks + the vLLM benchmark report + architecture doc (121 chunks, 800/120 heading-aware chunking, ONNX all-MiniLM-L6-v2); `search_runbook` returns `file#section` citations. 20 retrieval tests pass; live DeepSeek runs cited runbook sections. See [docs/rag.md](docs/rag.md).
 - **Diagnosis agent + FastAPI + Kafka consumer + live LLM (Day 3–4)**: LangGraph `agent → tools → finalize` loop over the MCP tools, Pydantic `Diagnosis` with mandatory evidence/severity/suggestion, guardrails (allowlist, step budget, truncation, approval forcing, RAG on/off switch), FastAPI `GET /healthz` / `POST /diagnose`, and a manual-commit `incidents → agent → actions` consumer with deterministic `action_id` and retry/re-seek. Verified live with DeepSeek `deepseek-chat` (prompt `2026-12-18.2`) on real kind incidents, including RAG citations; the consumer produced a real action for a `pvc_pending` incident in 9.9s. 48 Python tests pass (24 unit + 24 live integration). Details: [docs/agent-progress.md](docs/agent-progress.md).
 - **HTTP 5xx fault service**: `cmd/fault-http` (`:9105`) with real `timeout` (504, no retries) and `retry_storm` (500, 4 backend attempts, 3 retries per client request) modes; `KubeHTTP5xxFault` fired on real load and produced an `http_5xx` incident. Evidence: [docs/http-5xx-acceptance.md](docs/http-5xx-acceptance.md).
 - **Go executor + Postgres audit (Day 5)**: consumes `actions`, validates the contract, stores one action state row per `action_id`, enforces `proposed → pending_approval → approved → executed` (or `rejected`/`failed`), and exposes HTTP approval/audit APIs; execution is **simulated only** and idempotent. A real action from the live Python consumer was ingested, approved via the API, simulated-executed, and a duplicate redelivery was ignored with the execution count unchanged; 80 executor tests pass, including 11 against real Compose Postgres 16. The executor image build was not completed (host binary was verified against Compose Kafka/Postgres). Details: [docs/executor.md](docs/executor.md).
-- **Grafana 4-board set** (provisioned from ConfigMaps): Event Pipeline overview, Kafka & Consumer Lag, HTTP 5xx & API Health, and vLLM Serving. The first three show real live data (including a real 5xx load and the lag spike); the vLLM board is intentionally "No data" pending vLLM wiring. Screenshot at the top; inventory, queries and evidence: [docs/grafana.md](docs/grafana.md).
+- **Grafana boards** (provisioned from ConfigMaps): Event Pipeline overview, Kafka & Consumer Lag, HTTP 5xx & API Health, vLLM Serving (now live with real vLLM metrics; see [docs/vllm-ttft.md](docs/vllm-ttft.md)), and the Tier 3 Kafka Runtime board (kafka-exporter broker/consumer-group view; see [docs/tier3.md](docs/tier3.md)). Screenshot at the top; inventory, queries and evidence: [docs/grafana.md](docs/grafana.md).
+- **vLLM + TTFT (Day 5)**: vLLM 0.31.0 serves Qwen2.5-1.5B-Instruct on `:18080` (Prometheus target up); observed `vllm:time_to_first_token_seconds_bucket`, `vllm:num_requests_waiting`, `vllm:kv_cache_usage_perc`; real `VLLMTTFTDegradation` fires for concurrency queueing (TTFT P95 2.42s) and KV-cache pressure with unique long prompts (TTFT P95 ~7s, KV ~91–98%). Details: [docs/vllm-ttft.md](docs/vllm-ttft.md).
+- **192-task evaluation (Day 6)**: 16 real fault scenarios × 3 rounds × 4 arms (RAG on/off × aggregation on/off), live per-scenario so evidence exists during diagnosis; 384 diagnoses, 2,379 LLM calls. RAG-on 100% root-cause under both aggregation settings; RAG-off 95.8%/97.9%; citation 100% vs 0%; tool exact 81.2% vs 0%; aggregation-on cuts LLM calls by 66% (~2.95×) with accuracy preserved; 4/4 negative samples show the expected behaviour. Details: [docs/eval-results.md](docs/eval-results.md).
+- **Capacity planning**: real agent + `calculate_capacity` MCP/gRPC tool on a KV-cache-bound request (30 QPS, 300 tok/req, 20% headroom, 40 GB KV / 16 GB per replica): 3 replicas (throughput-only 1), current 1 below; cites benchmark and runbook; all 6 checks pass ([docs/capacity-plan.md](docs/capacity-plan.md)).
 
-Day 3–5 progress: event chain, tool service/MCP, live agent, RAG, 5xx path, four-board Grafana set and executor approval/audit are verified with real services and the real model; 6 of 8 fault classes have real end-to-end evidence, and 3 of 4 Grafana boards show real data. Next: TTFT/vLLM and consumer-lag triggers, `capacity_plan`, the 16×3×4 evaluation, reliability/replay, and Tier 2/3. The Go module path matches the GitHub repository.
+Status 2026-12-19: event chain, tool service/MCP, live agent, RAG, executor approval/audit, all 8 fault classes, vLLM/TTFT, the 16×3×4 evaluation and capacity planning are verified with real services and the real model; Tier 3 (Helm + KEDA + Kafka runtime monitoring) is in live verification ([docs/tier3.md](docs/tier3.md)). Next: Tier 3 commit, reliability/DLQ replay, RAGAS/top-k and the remaining Tier 2 items, demo/resume materials. The Go module path matches the GitHub repository.
 
 The expanded plan is in [docs/roadmap.md](docs/roadmap.md). In short: the **core full version** (Go gRPC tool service behind MCP, Python LangGraph agent, real Prometheus/K8s tools, guardrails, RAG over real runbooks, Go executor with approval/audit, `capacity_plan`, vLLM metrics, 16×3×4 evaluation, reliability tests, Grafana, demo/resume) is frozen on 2026-12-24; **Tier 2** adds Postgres, Qdrant, RAGAS, OpenTelemetry tracing, Makefile/CI and k6 load tests by 2026-12-27; **Tier 3 prioritizes Helm + KEDA and Kafka runtime monitoring** (committed, 2026-12-28–29). Flink, Spark, Hadoop, Temporal, Kafka EOS/Schema Registry and the Streamlit console are documented as unscheduled Tier 4 candidates. The 16 scenarios / 192 runs count is unchanged.
 
@@ -435,16 +438,17 @@ Lag exporter (`:9103`):
 | `edap_consumer_lag` | `group`, `topic`, `partition` | High watermark minus committed offset |
 | `edap_aggregator_lag_poll_errors_total` | — | Failed lag polls |
 
-### Grafana (4-board set)
+### Grafana (5-board set)
 
-Four dashboards are provisioned from `deploy/grafana/dashboards/*.json` through
+Five dashboards are provisioned from `deploy/grafana/dashboards/*.json` through
 ConfigMaps watched by the Grafana sidecar:
 
 ```bash
 kubectl apply -f deploy/grafana/edap-pipeline-dashboard.yaml \
   -f deploy/grafana/edap-kafka-consumer-dashboard.yaml \
   -f deploy/grafana/edap-http-health-dashboard.yaml \
-  -f deploy/grafana/edap-vllm-serving-dashboard.yaml
+  -f deploy/grafana/edap-vllm-serving-dashboard.yaml \
+  -f deploy/grafana/edap-kafka-runtime-dashboard.yaml
 kubectl -n monitoring port-forward svc/monitoring-grafana 3000:80
 # open http://localhost:3000, login admin / aiops (local Helm values)
 ```
@@ -452,12 +456,13 @@ kubectl -n monitoring port-forward svc/monitoring-grafana 3000:80
 | Board | UID | State |
 |---|---|---|
 | EDAP - Event Pipeline (overview) | `edap-pipeline` | live gateway/aggregator/incident/lag data |
-| EDAP - Kafka & Consumer Lag | `edap-kafka-consumer` | live lag/rates/outcomes; broker/JMX row pending T3 |
-| EDAP - HTTP 5xx & API Health | `edap-http-health` | live during the real 5xx retry-storm load; tool-service scrape pending |
-| EDAP - vLLM Serving (pending wiring) | `edap-vllm-serving` | queries ready; intentionally "No data" until vLLM is scraped |
+| EDAP - Kafka & Consumer Lag | `edap-kafka-consumer` | live lag/rates/outcomes; broker/JMX row now covered by the Tier 3 Kafka Runtime board |
+| EDAP - HTTP 5xx & API Health | `edap-http-health` | live during the real 5xx retry-storm load; tool-service scrape is now up (`:9104`) |
+| EDAP - vLLM Serving | `edap-vllm-serving` | live since 2026-12-19: TTFT, queueing, KV cache, tokens from real vLLM (`:18080`) |
+| EDAP - Kafka Runtime (Tier 3) | `edap-kafka-runtime` | live kafka-exporter broker/topic/consumer-group metrics and KEDA `aggregator-k8s` lag |
 
 The screenshot at the top of this README is the extended Event Pipeline board,
-captured from live data with `scripts/screenshot_boards.py`; all four captures
+captured from live data with `scripts/screenshot_boards.py`; all five captures
 and every PromQL query are in [docs/grafana.md](docs/grafana.md). The queries
 filter by `instance="host.docker.internal:9101|9102|9103|9105"` because the Go
 services expose the shared metric registry.
@@ -565,6 +570,22 @@ Go tests: `go test ./...` (all packages, including `internal/faulthttp`,
 `internal/executor`, `internal/audit`); 80 executor tests pass, 11 of them
 against real Compose Postgres (`EXECUTOR_TEST_POSTGRES_DSN=... go test
 ./internal/executor -run TestPostgres`).
+
+Evaluation and capacity checks (real cluster/services/LLM; not part of unit tests):
+
+```powershell
+# 192-task live evaluation (16 scenarios x 3 rounds x 4 arms)
+.venv\Scripts\python -m eval.live_eval --rounds 3 --concurrency 6
+.venv\Scripts\python -m eval.score
+.venv\Scripts\python -m eval.negatives
+.venv\Scripts\python -m eval.capacity_plan
+```
+
+Final result (2026-12-19): 192 tasks, 384 diagnoses, 2,379 LLM calls; RAG-on
+100% root-cause, RAG-off 95.8%/97.9%; citation 100% vs 0%; tool exact 81.2% vs
+0%; aggregation-on cut LLM calls by 66%; 4/4 negatives showed expected
+behaviour; capacity plan: 3 replicas (KV-bound), all 6 checks pass. Details:
+[docs/eval-results.md](docs/eval-results.md), [docs/capacity-plan.md](docs/capacity-plan.md).
 
 ## Troubleshooting
 

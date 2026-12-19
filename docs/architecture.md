@@ -1,4 +1,4 @@
-# Architecture (Day 2 state)
+# Architecture (updated 2026-12-19)
 
 ## Data flow
 
@@ -163,6 +163,31 @@ All topics are created by the one-shot `kafka-init` Compose service with replica
 - The webhook payload and the Prometheus alerts are the evidence the agent will use.
 - Unit tests may use stubs; demo/eval must use the real cluster and a real LLM API.
 
+## vLLM, evaluation and Tier 3 (2026-12-19)
+
+- **vLLM/TTFT**: vLLM 0.31.0 serves Qwen2.5-1.5B-Instruct on host `:18080`
+  (`edap-vllm:0.31.0`, GPU worker image + pip; see [vllm-ttft.md](vllm-ttft.md)).
+  Prometheus scrapes `host.docker.internal:18080`; `VLLMTTFTDegradation` uses
+  `vllm:time_to_first_token_seconds_bucket` P95 > 0.25s for 15s. `ttft-01`
+  (concurrency queueing: 32 running / 32 waiting) and `ttft-02` (KV-cache
+  pressure with 48 unique 8000-char prompts: KV ~91–98%, 16 waiting) both fired
+  and were captured/evaluated. `--disable-log-stats` must be off or vLLM emits
+  no engine metrics; the KV gauge is `vllm:kv_cache_usage_perc`.
+- **Evaluation**: `eval/live_eval.py` keeps each real fault active while its 12
+  tasks (4 arms × 3 rounds) diagnose it; raw events are replayed through the
+  real aggregator on/off immediately. 192 tasks, 384 diagnoses, 2,379 LLM calls;
+  RAG-on 100% root-cause; RAG-off 95.8%/97.9%; citation 100% vs 0%; aggregation
+  cuts calls ~2.95×. Harness fixes: label filters for same-alertname scenarios,
+  sustained-clear waits for rate alerts, 5-minute window alignment. Details:
+  [eval-results.md](eval-results.md), [eval/README.md](../eval/README.md).
+- **Tier 3**: `deploy/helm/edap` deploys the Go/Python services into kind using
+  the Compose Kafka KIND listener (`host.docker.internal:29093`), Redis/Postgres
+  via host.docker.internal, ServiceMonitors, and a KEDA ScaledObject for the
+  aggregator (0..3 replicas on `aggregator-k8s` lag). Kafka runtime monitoring
+  runs kafka-exporter on `:9308`, scraped by the existing Prometheus, with
+  `alerts/tier3-kafka-runtime.yaml` and a fifth Grafana board. See
+  [tier3.md](tier3.md) for the live evidence and remaining gaps.
+
 ## Next steps (expanded plan)
 
 - **Day 3 (12/19, largely done ahead of schedule):** kind + kube-prometheus-stack +
@@ -174,24 +199,27 @@ All topics are created by the one-shot `kafka-init` Compose service with replica
   ([docs/rag.md](rag.md)); 16 scenarios + 4 negatives defined; real HTTP 5xx service and
   alert verified ([docs/http-5xx-acceptance.md](http-5xx-acceptance.md)); six of eight
   fault classes exercised end-to-end ([docs/fault-matrix.md](fault-matrix.md)).
-- **Day 5 (mostly done):** Go executor approval/audit with Postgres verified
-  ([docs/executor.md](executor.md)); four-board Grafana set live for 3 boards
-  ([docs/grafana.md](grafana.md)); vLLM `/metrics` + TTFT wiring in progress.
-- **Day 6:** `capacity_plan`; Qdrant switchable with Chroma; all 8 fault classes.
-- **Day 7:** 192-run evaluation + RAGAS subset + Kafka reliability tests and replay.
+- **Day 5 (done):** Go executor approval/audit with Postgres verified
+  ([docs/executor.md](executor.md)); five Grafana boards live (vLLM board live
+  since 12/19, Kafka runtime board from Tier 3: [docs/grafana.md](grafana.md));
+  vLLM `/metrics` + TTFT verified ([docs/vllm-ttft.md](vllm-ttft.md)).
+- **Day 6 (done):** `capacity_plan` verified ([docs/capacity-plan.md](capacity-plan.md));
+  all 8 fault classes / 16 scenarios real-triggered; Tier 3 Helm/KEDA/Kafka
+  runtime [docs/tier3.md](tier3.md). Qdrant remains Tier 2.
+- **Day 7 (done):** 192-task live evaluation + 4 negatives ([docs/eval-results.md](eval-results.md)).
+  Remaining: RAGAS subset, reliability tests and DLQ replay, RAGAS/top-k.
 - **Day 8 (12/24):** README/demo/resume/interview material; core freeze.
-- **Tier 2 (by 12/27):** OpenTelemetry + Tempo tracing, Makefile/CI, k6 load tests,
-  platform self-observability/runbooks.
-- **Tier 3 (committed, 12/28–29):** Helm chart + KEDA (scale the aggregator on Kafka
-  lag) and Kafka runtime monitoring (kafka-exporter/JMX, broker and consumer-group
-  metrics, Grafana panels, alert rules, runbook).
+- **Tier 2 (by 12/27):** Qdrant switchable with Chroma, RAGAS, OpenTelemetry +
+  Tempo tracing, Makefile/CI, k6 load tests, platform self-observability/runbooks.
+- **Tier 3 (committed, 12/28–29):** Helm chart + KEDA and Kafka runtime
+  monitoring implemented and verified live on 2026-12-19 (rollout pulled forward).
 - **Tier 4 (unscheduled, documented):** Flink/Spark, Hadoop, Temporal, Schema Registry /
   Connect, Kafka EOS, ClickHouse, OPA, Streamlit console.
-- **Verified 2026-12-18:** real kind faults -> Prometheus -> Alertmanager -> gateway ->
-  incidents for 6 fault classes; live Grafana pipeline dashboard; MCP -> gRPC tool
-  chain; live DeepSeek agent with and without RAG; live consumer -> real action;
-  HTTP 5xx alert -> incident; executor approval/audit on the real action with
-  Postgres; four-board Grafana (3 boards live). Next: TTFT/consumer-lag triggers,
-  capacity scenario, 16×3×4 evaluation, reliability/replay, Tier 2/3.
+- **Verified 2026-12-19:** all 8 fault classes / 16 scenarios real-triggered;
+  vLLM TTFT (queueing + KV-cache pressure); 192-task live evaluation (RAG-on
+  100%, RAG-off 95.8%/97.9%, aggregation −66% LLM calls); 4/4 negatives;
+  capacity planning; Tier 3 Helm + KEDA 0→N→0 scaling + kafka-exporter runtime
+  monitoring; five Grafana boards. Next: Tier 2 (Qdrant, RAGAS, OTel+Tempo,
+  Makefile/CI, k6, platform alerts) and demo/resume material.
 
 See [docs/roadmap.md](roadmap.md) for the public roadmap and acceptance criteria.
