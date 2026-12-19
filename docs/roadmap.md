@@ -124,7 +124,9 @@ story.
 - [ ] RAGAS (faithfulness / context precision) on an evaluation subset, versioned.
 - [ ] OpenTelemetry tracing across Go/Python; W3C traceparent through Kafka
       headers; Tempo/Jaeger + Grafana.
-- [ ] Makefile one-command targets; GitHub Actions CI (Go/Python lint, test, build).
+- [x] Makefile one-command targets (`test`, `lint`, `build`, `up/down`, `eval`,
+      `docs`, `tier3-*`) and GitHub Actions CI (`.github/workflows/ci.yml`:
+      Go vet/test/build, Python ruff + unit tests, YAML/harness syntax).
 - [ ] k6 load test report: throughput, P95, lag, 0 lost events, duplicate action rate 0.
 - [ ] Platform self-observability: lag/DLQ/error-rate alerts, runbooks.
 

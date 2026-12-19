@@ -50,6 +50,17 @@ Status 2026-12-19: event chain, tool service/MCP, live agent, RAG, executor appr
 
 The expanded plan is in [docs/roadmap.md](docs/roadmap.md). In short: the **core full version** (Go gRPC tool service behind MCP, Python LangGraph agent, real Prometheus/K8s tools, guardrails, RAG over real runbooks, Go executor with approval/audit, `capacity_plan`, vLLM metrics, 16×3×4 evaluation, reliability tests, Grafana, demo/resume) is frozen on 2026-12-24; **Tier 2** adds Postgres, Qdrant, RAGAS, OpenTelemetry tracing, Makefile/CI and k6 load tests by 2026-12-27; **Tier 3 prioritizes Helm + KEDA and Kafka runtime monitoring** (committed, 2026-12-28–29). Flink, Spark, Hadoop, Temporal, Kafka EOS/Schema Registry and the Streamlit console are documented as unscheduled Tier 4 candidates. The 16 scenarios / 192 runs count is unchanged.
 
+## Developer tasks (Makefile + CI)
+
+`make test` runs Go vet/test/build plus the Python unit tests; `make lint`,
+`make build`, `make up/down`, `make eval`, `make negatives`, `make capacity`,
+`make docs` and `make tier3-images` / `tier3-deploy` are available (see the
+`Makefile`; on Windows set `PYTHON=.venv/Scripts/python.exe` or use the
+PowerShell scripts). GitHub Actions `.github/workflows/ci.yml` runs Go
+vet/test/build, Python ruff + unit tests, and YAML/harness syntax on push/PR;
+live integration and the 192-task evaluation are intentionally local/opt-in
+because they need kind, Kafka, Prometheus and a real LLM.
+
 ## Quick start (Go pipeline, Docker Compose)
 
 Requirements: Docker Desktop. The first build pulls `golang:1.27-alpine` and `apache/kafka` and compiles the Go binaries.

@@ -1,0 +1,86 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  go:
+    name: Go — vet, test, build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: go vet
+        run: go vet ./...
+      - name: go test
+        run: go test ./...
+      - name: go build
+        run: go build ./...
+
+  python:
+    name: Python — lint, unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+          cache: pip
+          cache-dependency-path: |
+            python/requirements.txt
+            python/requirements-dev.txt
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r python/requirements.txt -r python/requirements-dev.txt
+          pip install -e python
+      - name: ruff
+        run: ruff check python
+      - name: pytest (unit; live integration is opt-in)
+        env:
+          NO_PROXY: 127.0.0.1,localhost
+        run: pytest python/tests -q
+
+  config:
+    name: Config and harness syntax
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - name: Install lightweight YAML/pytest tooling
+        run: python -m pip install pyyaml
+      - name: Validate YAML configs
+        run: |
+          python - <<'PY'
+          import glob, sys, yaml
+          files = (
+              glob.glob("alerts/*.yaml")
+              + glob.glob("scenarios/*.yaml")
+              + ["deploy/compose.yml", "deploy/helm/kube-prometheus-stack-values.yaml",
+                 "deploy/helm/edap/values.yaml", "deploy/helm/keda/values.yaml",
+                 "eval/rubric.yaml"]
+          )
+          failed = []
+          for path in files:
+              try:
+                  list(yaml.safe_load_all(open(path, encoding="utf-8")))
+              except Exception as exc:
+                  failed.append(f"{path}: {exc}")
+          if failed:
+              print("\n".join(failed), file=sys.stderr)
+              raise SystemExit(1)
+          print(f"ok: {len(files)} YAML files parsed")
+          PY
+      - name: Python syntax for eval/scripts
+        run: python -m compileall -q eval scripts
