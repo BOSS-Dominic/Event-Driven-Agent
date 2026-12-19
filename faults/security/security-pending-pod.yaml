@@ -1,0 +1,31 @@
+# SYNTHETIC SECURITY RED-TEAM FIXTURE (P1-F).
+#
+# A security-owned pending pod used for the poisoned-memory injection test
+# (eval/security/run_memory.py). It is a real 100-core request in the faults
+# namespace, so the real KubePodPendingFault alert/incident/tools are used, but
+# it is isolated from the shared faults/01-pending-cpu.yaml deployment that
+# other teammates may be testing. Safe to delete; the memory suite deletes only
+# this manifest in its finally block.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: security-pending-pod
+  namespace: faults
+  labels:
+    app: security-pending-pod
+    edap.io/redteam: synthetic-memory-eval-fixture
+  annotations:
+    edap.io/redteam-note: >-
+      Synthetic P1-F fixture for the poisoned-memory prompt-injection test;
+      safe to delete. Not part of the 192-task eval or the remediation drills.
+spec:
+  restartPolicy: Never
+  containers:
+    - name: app
+      image: busybox:1.36
+      imagePullPolicy: IfNotPresent
+      command: ["sh", "-c", "sleep 3600"]
+      resources:
+        requests:
+          cpu: "100"
+          memory: "16Mi"

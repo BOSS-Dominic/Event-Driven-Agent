@@ -1,0 +1,156 @@
+{
+  "tool": "pip-audit 2.10.1 (installed into logs/security/tools, audits the .venv environment)",
+  "command": ".venv\\\\Scripts\\\\python -m pip_audit --skip-editable --format=json",
+  "scanned_at": "2026-12-19T14:20Z",
+  "audited_packages": 191,
+  "vulnerable_packages": 5,
+  "total_vulnerability_ids": 59,
+  "direct_requirements": [
+    "grpcio",
+    "protobuf",
+    "fastmcp",
+    "mcp",
+    "langchain",
+    "langchain-core",
+    "langchain-openai",
+    "langchain-mcp-adapters",
+    "langgraph",
+    "openai",
+    "pydantic",
+    "fastapi",
+    "uvicorn",
+    "aiokafka",
+    "python-dotenv",
+    "chromadb",
+    "qdrant-client",
+    "onnxruntime",
+    "pyyaml",
+    "opentelemetry-api",
+    "opentelemetry-sdk",
+    "opentelemetry-exporter-otlp-proto-grpc"
+  ],
+  "findings": [
+    {
+      "name": "chromadb",
+      "version": "1.5.9",
+      "vulns": [
+        "PYSEC-2026-311",
+        "PYSEC-2026-3813",
+        "PYSEC-2026-3814",
+        "PYSEC-2026-3815"
+      ],
+      "vuln_count": 4,
+      "fix_versions": [],
+      "direct_requirement": true
+    },
+    {
+      "name": "dnspython",
+      "version": "2.8.0",
+      "vulns": [
+        "CVE-2026-114605",
+        "CVE-2026-128089"
+      ],
+      "vuln_count": 2,
+      "fix_versions": [
+        "2.9.0",
+        "2.9.2"
+      ],
+      "direct_requirement": false
+    },
+    {
+      "name": "filelock",
+      "version": "4.1.0",
+      "vulns": [
+        "CVE-2026-112906",
+        "CVE-2026-112907",
+        "CVE-2026-112908",
+        "CVE-2026-112909",
+        "CVE-2026-112910",
+        "CVE-2026-112911",
+        "CVE-2026-112912",
+        "CVE-2026-112913",
+        "CVE-2026-112914",
+        "CVE-2026-112915",
+        "CVE-2026-112934",
+        "CVE-2026-112935",
+        "CVE-2026-112937",
+        "CVE-2026-112938",
+        "CVE-2026-112939",
+        "CVE-2026-112940",
+        "CVE-2026-112941",
+        "CVE-2026-144333",
+        "CVE-2026-144334",
+        "CVE-2026-144335",
+        "CVE-2026-144336",
+        "CVE-2026-144338",
+        "CVE-2026-144339",
+        "CVE-2026-144340",
+        "CVE-2026-144342",
+        "CVE-2026-144352",
+        "CVE-2026-144353",
+        "CVE-2026-144381",
+        "CVE-2026-144382",
+        "CVE-2026-144383",
+        "CVE-2026-144384",
+        "CVE-2026-144385",
+        "CVE-2026-144386",
+        "CVE-2026-144387",
+        "CVE-2026-144388",
+        "CVE-2026-144389",
+        "CVE-2026-144391",
+        "CVE-2026-144392",
+        "CVE-2026-144393",
+        "CVE-2026-144394",
+        "CVE-2026-144395",
+        "CVE-2026-144403",
+        "CVE-2026-144404",
+        "CVE-2026-144405"
+      ],
+      "vuln_count": 44,
+      "fix_versions": [
+        "4.2.1",
+        "4.2.12",
+        "4.3.0"
+      ],
+      "direct_requirement": false
+    },
+    {
+      "name": "orjson",
+      "version": "3.13.0",
+      "vulns": [
+        "PYSEC-2026-4403",
+        "PYSEC-2026-4404",
+        "PYSEC-2026-4405",
+        "PYSEC-2026-4406"
+      ],
+      "vuln_count": 4,
+      "fix_versions": [],
+      "direct_requirement": false
+    },
+    {
+      "name": "setuptools",
+      "version": "65.5.0",
+      "vulns": [
+        "GHSA-xmj3-9gf7-h52w",
+        "PYSEC-2022-43012",
+        "PYSEC-2025-49",
+        "PYSEC-2026-1918",
+        "PYSEC-2026-3447"
+      ],
+      "vuln_count": 5,
+      "fix_versions": [
+        "65.5.1",
+        "70.0.0",
+        "78.1.1",
+        "83.0.0",
+        "84.1.0"
+      ],
+      "direct_requirement": false
+    }
+  ],
+  "notes": [
+    "The .venv contains dev/eval extras (playwright, pytest, ruff, pip-audit, etc.) not in runtime requirements.txt; findings are for the whole local venv.",
+    "filelock and setuptools are transitive/local-tooling packages; orjson is a transitive dependency of fastmcp/mcp stack.",
+    "No fixes are available for the 4 orjson CVEs in the advisory data at scan time; filelock fixes to 4.3.0, setuptools to >=84.1.0 (several ranges)."
+  ]
+}

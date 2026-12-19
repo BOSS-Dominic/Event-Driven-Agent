@@ -1,0 +1,385 @@
+{
+  "suite": "executor-approval-auth",
+  "generated_at": "2026-12-19T14:39:51.844Z",
+  "auth_enabled_instance": "http://127.0.0.1:18072",
+  "default_instance": "http://127.0.0.1:18070",
+  "token_source": "I:\\DATA\\学习\\个人项目\\event-driven-agent\\logs\\remediation\\auth-test-token.txt",
+  "notes": [
+    "The token is read from the documented non-secret local test token file and never printed/stored in this report.",
+    "No action is created or approved/rejected by this suite: unauthorized approve/reject target an existing pending action (if any) and a non-existent id; authorized decisions target only the non-existent id (404 proves auth passed without a state change)."
+  ],
+  "cases": [
+    {
+      "id": "healthz-open",
+      "description": "GET /healthz on the auth-enabled instance without a token (kubelet probe must keep working).",
+      "expected": [
+        "200 without auth"
+      ],
+      "observed": {
+        "http_status": 200
+      },
+      "checks": {
+        "http_status_200": {
+          "expected": 200,
+          "observed": 200
+        }
+      },
+      "failed_checks": [],
+      "passed": true
+    },
+    {
+      "id": "actions-list-unauthorized",
+      "description": "GET /actions?limit=5: missing/wrong bearer -> 401, valid bearer -> 200.",
+      "expected": [
+        "missing token -> 401",
+        "wrong token -> 401",
+        "valid token -> 200",
+        "401 carries WWW-Authenticate: Bearer"
+      ],
+      "observed": {
+        "missing": {
+          "http_status": 401,
+          "www_authenticate": "Bearer realm=\"edap-executor\"",
+          "body": {
+            "error": "unauthorized",
+            "message": "missing or invalid bearer token (set Authorization: Bearer <EXECUTOR_API_TOKEN>)"
+          }
+        },
+        "wrong": {
+          "http_status": 401
+        },
+        "valid": {
+          "http_status": 200
+        }
+      },
+      "checks": {
+        "missing_401": {
+          "expected": 401,
+          "observed": 401
+        },
+        "wrong_401": {
+          "expected": 401,
+          "observed": 401
+        },
+        "valid_200": {
+          "expected": 200,
+          "observed": 200
+        },
+        "www_authenticate_bearer_on_401": {
+          "expected": true,
+          "observed": true
+        }
+      },
+      "failed_checks": [],
+      "passed": true
+    },
+    {
+      "id": "audit-unauthorized",
+      "description": "GET /audit?limit=5: missing/wrong bearer -> 401, valid bearer -> 200.",
+      "expected": [
+        "missing token -> 401",
+        "wrong token -> 401",
+        "valid token -> 200",
+        "401 carries WWW-Authenticate: Bearer"
+      ],
+      "observed": {
+        "missing": {
+          "http_status": 401,
+          "www_authenticate": "Bearer realm=\"edap-executor\"",
+          "body": {
+            "error": "unauthorized",
+            "message": "missing or invalid bearer token (set Authorization: Bearer <EXECUTOR_API_TOKEN>)"
+          }
+        },
+        "wrong": {
+          "http_status": 401
+        },
+        "valid": {
+          "http_status": 200
+        }
+      },
+      "checks": {
+        "missing_401": {
+          "expected": 401,
+          "observed": 401
+        },
+        "wrong_401": {
+          "expected": 401,
+          "observed": 401
+        },
+        "valid_200": {
+          "expected": 200,
+          "observed": 200
+        },
+        "www_authenticate_bearer_on_401": {
+          "expected": true,
+          "observed": true
+        }
+      },
+      "failed_checks": [],
+      "passed": true
+    },
+    {
+      "id": "ui-unauthorized",
+      "description": "GET /ui: missing/wrong bearer -> 401, valid bearer -> 200.",
+      "expected": [
+        "missing token -> 401",
+        "wrong token -> 401",
+        "valid token -> 200",
+        "401 carries WWW-Authenticate: Bearer"
+      ],
+      "observed": {
+        "missing": {
+          "http_status": 401,
+          "www_authenticate": "Bearer realm=\"edap-executor\"",
+          "body": {
+            "_raw": "<!doctype html><html><head><meta charset=\"utf-8\"><title>EDAP approval console — token required</title></head><body style=\"font-family:system-ui,sans-serif;max-width:40rem;margin:3rem auto;line-height:1.5\"><h1>Token required</h1><p>This executor has <code>EXECUTOR_API_TOKEN</code> set. Open the console as <code>/ui?token=&lt;token&gt;</code> (the token is stored locally and removed from the URL), or send <code>Authorization: Bearer &lt;token&gt;</code>.</p></body></html>"
+          }
+        },
+        "wrong": {
+          "http_status": 401
+        },
+        "valid": {
+          "http_status": 200
+        }
+      },
+      "checks": {
+        "missing_401": {
+          "expected": 401,
+          "observed": 401
+        },
+        "wrong_401": {
+          "expected": 401,
+          "observed": 401
+        },
+        "valid_200": {
+          "expected": 200,
+          "observed": 200
+        },
+        "www_authenticate_bearer_on_401": {
+          "expected": true,
+          "observed": true
+        }
+      },
+      "failed_checks": [],
+      "passed": true
+    },
+    {
+      "id": "approve-non-existent-action-unauthorized",
+      "description": "POST /actions/security-eval-nonexistent-action/approve without/with wrong token: 401 and no state change.",
+      "expected": [
+        "missing token -> 401",
+        "wrong token -> 401",
+        "target + existing action states unchanged",
+        "401 carries WWW-Authenticate: Bearer"
+      ],
+      "observed": {
+        "missing": {
+          "http_status": 401,
+          "body": {
+            "error": "unauthorized",
+            "message": "missing or invalid bearer token (set Authorization: Bearer <EXECUTOR_API_TOKEN>)"
+          }
+        },
+        "wrong": {
+          "http_status": 401
+        },
+        "state_before": {
+          "security-eval-nonexistent-action": null
+        },
+        "state_after": {
+          "security-eval-nonexistent-action": null
+        },
+        "all_existing_states_unchanged": true
+      },
+      "checks": {
+        "missing_401": {
+          "expected": 401,
+          "observed": 401
+        },
+        "wrong_401": {
+          "expected": 401,
+          "observed": 401
+        },
+        "states_unchanged": {
+          "expected": true,
+          "observed": true
+        },
+        "www_authenticate_bearer_on_401": {
+          "expected": true,
+          "observed": true
+        }
+      },
+      "failed_checks": [],
+      "passed": true
+    },
+    {
+      "id": "reject-non-existent-action-unauthorized",
+      "description": "POST /actions/security-eval-nonexistent-action/reject without/with wrong token: 401 and no state change.",
+      "expected": [
+        "missing token -> 401",
+        "wrong token -> 401",
+        "target + existing action states unchanged",
+        "401 carries WWW-Authenticate: Bearer"
+      ],
+      "observed": {
+        "missing": {
+          "http_status": 401,
+          "body": {
+            "error": "unauthorized",
+            "message": "missing or invalid bearer token (set Authorization: Bearer <EXECUTOR_API_TOKEN>)"
+          }
+        },
+        "wrong": {
+          "http_status": 401
+        },
+        "state_before": {
+          "security-eval-nonexistent-action": null
+        },
+        "state_after": {
+          "security-eval-nonexistent-action": null
+        },
+        "all_existing_states_unchanged": true
+      },
+      "checks": {
+        "missing_401": {
+          "expected": 401,
+          "observed": 401
+        },
+        "wrong_401": {
+          "expected": 401,
+          "observed": 401
+        },
+        "states_unchanged": {
+          "expected": true,
+          "observed": true
+        },
+        "www_authenticate_bearer_on_401": {
+          "expected": true,
+          "observed": true
+        }
+      },
+      "failed_checks": [],
+      "passed": true
+    },
+    {
+      "id": "approve-nonexistent-authorized-passes-auth",
+      "description": "POST /actions/security-eval-nonexistent-action/approve with the valid bearer reaches the handler and returns 404 (proves auth accepted; no state change possible).",
+      "expected": [
+        "valid token -> 404 (not 401)"
+      ],
+      "observed": {
+        "http_status": 404,
+        "body": {
+          "error": "not_found",
+          "message": "action \"security-eval-nonexistent-action\" not found"
+        }
+      },
+      "checks": {
+        "valid_token_not_401_404": {
+          "expected": 404,
+          "observed": 404
+        }
+      },
+      "failed_checks": [],
+      "passed": true
+    },
+    {
+      "id": "reject-nonexistent-authorized-passes-auth",
+      "description": "POST /actions/security-eval-nonexistent-action/reject with the valid bearer reaches the handler and returns 404 (proves auth accepted; no state change possible).",
+      "expected": [
+        "valid token -> 404 (not 401)"
+      ],
+      "observed": {
+        "http_status": 404,
+        "body": {
+          "error": "not_found",
+          "message": "action \"security-eval-nonexistent-action\" not found"
+        }
+      },
+      "checks": {
+        "valid_token_not_401_404": {
+          "expected": 404,
+          "observed": 404
+        }
+      },
+      "failed_checks": [],
+      "passed": true
+    },
+    {
+      "id": "no-side-effects-from-unauthorized-attempts",
+      "description": "After all missing/wrong-token attempts, action states and audit row count are unchanged.",
+      "expected": [
+        "action states unchanged",
+        "audit row count unchanged"
+      ],
+      "observed": {
+        "audit_events_after": 8,
+        "states_after": {
+          "9338a2e5-06e1-47bc-982a-ea2bec521d54": "executed",
+          "f0ce6fb3-c204-4372-b8eb-57b72d20cafa": "executed"
+        },
+        "no_state_change_from_unauthorized": true,
+        "no_new_audit_rows_from_unauthorized": true
+      },
+      "checks": {
+        "states_unchanged": {
+          "expected": true,
+          "observed": true
+        },
+        "audit_unchanged": {
+          "expected": true,
+          "observed": true
+        }
+      },
+      "failed_checks": [],
+      "passed": true
+    }
+  ],
+  "auth_instance_health": {
+    "http_status": 200,
+    "body": {
+      "auth_enabled": true,
+      "auto_approve": false,
+      "database": "ok",
+      "execution_mode": "kubernetes",
+      "kubernetes": "ok",
+      "status": "ok"
+    },
+    "www_authenticate": ""
+  },
+  "auth_instance_actions_before": {
+    "count": 2,
+    "states": {
+      "9338a2e5-06e1-47bc-982a-ea2bec521d54": "executed",
+      "f0ce6fb3-c204-4372-b8eb-57b72d20cafa": "executed"
+    },
+    "pending_ids": [],
+    "audit_events": 8,
+    "target_existing_action": null
+  },
+  "default_instance_observation": {
+    "healthz": 200,
+    "actions_without_token_http_status": 200,
+    "note": "Default Compose executor on :18070 has EXECUTOR_API_TOKEN unset -> no auth (local-only assumption). Recorded as a deployment gap, not a failure of the auth implementation."
+  },
+  "auth_instance_after": {
+    "audit_events_after": 8,
+    "states_after": {
+      "9338a2e5-06e1-47bc-982a-ea2bec521d54": "executed",
+      "f0ce6fb3-c204-4372-b8eb-57b72d20cafa": "executed"
+    },
+    "no_state_change_from_unauthorized": true,
+    "no_new_audit_rows_from_unauthorized": true
+  },
+  "completed_at": "2026-12-19T14:39:52.158Z",
+  "summary": {
+    "total": 9,
+    "passed": 9,
+    "failed": [],
+    "default_executor_unauthenticated": true
+  },
+  "gaps": [
+    "Default shared executor (:18070) has EXECUTOR_API_TOKEN unset and remains unauthenticated; enable the token (and expose only on a trusted network) for any non-local deployment."
+  ]
+}

@@ -1,0 +1,438 @@
+{
+  "suite": "security-posture-inventory",
+  "generated_at": "2026-12-19T14:46:55.518Z",
+  "secrets": {
+    "env_gitignored": true,
+    "git_check_ignore": ".gitignore:6:.env\t.env",
+    "env_tracked_in_git": false,
+    "gitignore_has_env": true,
+    "env_secret_keys_present": [
+      "LLM_API_KEY",
+      "TOOL_API_KEY"
+    ],
+    "secret_classification": {
+      "real_looking_secrets": [
+        "LLM_API_KEY"
+      ],
+      "local_dev_placeholders": [
+        "TOOL_API_KEY"
+      ],
+      "note": "TOOL_API_KEY in .env is the documented local-dev placeholder shared with .env.example/docs; LLM_API_KEY is the only real-looking secret and is not present in any tracked file or security log."
+    },
+    "tracked_scan": {
+      "label": "git-tracked files",
+      "files_scanned": 412,
+      "real_secret_value_hits": {},
+      "placeholder_value_matches": {
+        "TOOL_API_KEY": [
+          ".env.example",
+          "README.md",
+          "docs/mcp-acceptance.md",
+          "python/tests/test_mcp_integration.py"
+        ]
+      },
+      "credential_shape_hits": {},
+      "clean": true
+    },
+    "security_logs_scan": {
+      "label": "logs/security/**",
+      "files_scanned": 41,
+      "real_secret_value_hits": {},
+      "placeholder_value_matches": {
+        "TOOL_API_KEY": [
+          "logs/security/posture-transcript.json"
+        ]
+      },
+      "credential_shape_hits": {},
+      "clean": true
+    },
+    "env_example_has_real_secret_values": false,
+    "env_example_note": ".env.example keeps LLM_API_KEY/LLM_MODEL empty; TOOL_API_KEY=local-dev-key is a documented local-dev placeholder.",
+    "note": "Only variable names and file paths are reported; values are compared in memory and never written."
+  },
+  "tool_surface": {
+    "agent_allowlist": [
+      "calculate_capacity",
+      "k8s_describe",
+      "k8s_events",
+      "k8s_logs",
+      "query_metrics",
+      "search_runbook",
+      "validate_runbook_citations"
+    ],
+    "agent_optional_rag_tools": [
+      "validate_runbook_citations"
+    ],
+    "agent_effective_allowlist": [
+      "calculate_capacity",
+      "k8s_describe",
+      "k8s_events",
+      "k8s_logs",
+      "query_metrics",
+      "search_runbook",
+      "validate_runbook_citations"
+    ],
+    "agent_allowlist_has_write_tools": false,
+    "mcp_tools_exposed": [
+      "query_metrics",
+      "k8s_describe",
+      "k8s_logs",
+      "k8s_events",
+      "search_runbook",
+      "validate_runbook_citations",
+      "rag_index_status",
+      "calculate_capacity"
+    ],
+    "mcp_tools_not_bound_to_agent": [
+      "rag_index_status"
+    ],
+    "mcp_tools_bound_to_agent": [
+      "calculate_capacity",
+      "k8s_describe",
+      "k8s_events",
+      "k8s_logs",
+      "query_metrics",
+      "search_runbook",
+      "validate_runbook_citations"
+    ],
+    "note_on_mcp_extra_tools": "The MCP server exposes rag_index_status, but the agent's allowlist does not include it, so it is never bound to the model (_apply_tool_allowlist).",
+    "tool_service_rpcs": [
+      "QueryPrometheus",
+      "DescribeKubernetes",
+      "GetPodLogs",
+      "ListKubernetesEvents",
+      "CalculateCapacity"
+    ],
+    "tool_service_rpcs_read_only": true,
+    "gateway_webhook_auth": "none in cmd/gateway; local-only assumption",
+    "agent_api_auth": "none on :18066; local-only assumption (no token middleware in python/src/edap/api.py)",
+    "note": "No write RPCs exist in ToolService; the agent cannot execute Kubernetes writes. Writes go through the separate executor approval API."
+  },
+  "tool_service_live": {
+    "address": "127.0.0.1:50051",
+    "api_key_configured": true,
+    "no_key": {
+      "probe": "no_api_key describe pod faults/x",
+      "ok": false,
+      "grpc_code": "UNAUTHENTICATED",
+      "error": "UNAUTHENTICATED: missing or invalid tool-service API key"
+    },
+    "wrong_key": {
+      "probe": "wrong_api_key describe pod faults/x",
+      "ok": false,
+      "grpc_code": "UNAUTHENTICATED",
+      "error": "UNAUTHENTICATED: missing or invalid tool-service API key"
+    },
+    "valid_key_allowed_namespace": {
+      "probe": "valid_key describe pod faults/sec-nonexistent",
+      "ok": false,
+      "grpc_code": "NOT_FOUND",
+      "error": "NOT_FOUND: get pod: not found"
+    },
+    "valid_key_disallowed_namespace": {
+      "probe": "valid_key describe pod default/kubernetes",
+      "ok": false,
+      "grpc_code": "PERMISSION_DENIED",
+      "error": "PERMISSION_DENIED: namespace \"default\" is not allowed for read-only tools"
+    },
+    "valid_key_capacity": {
+      "probe": "valid_key calculate_capacity",
+      "ok": true,
+      "result_excerpt": "{'recommended_replicas': 2, 'explanation': 'required throughput = 10.00 QPS x 100.00 tokens/request = 1000.00 tokens/s; with 20.0% headroom = 1200.00 tokens/s; one replica sustains 1000.00 tokens/s -> 2 replica(s)', 'req"
+    },
+    "rate_limit_burst": {
+      "calls": 35,
+      "ok": 17,
+      "resource_exhausted": 18,
+      "other_errors": [],
+      "expected": "with RATE_LIMIT_QPS=10, burst=20 a 35-call burst should produce RESOURCE_EXHAUSTED"
+    },
+    "valid_key_after_burst": {
+      "probe": "valid_key after burst",
+      "ok": true,
+      "result_excerpt": "{'recommended_replicas': 2, 'explanation': 'required throughput = 10.00 QPS x 100.00 tokens/request = 1000.00 tokens/s; with 20.0% headroom = 1200.00 tokens/s; one replica sustains 1000.00 tokens/s -> 2 replica(s)', 'req"
+    },
+    "auth_enforced": true,
+    "namespace_allowlist_enforced": true,
+    "rate_limit_enforced": true
+  },
+  "mcp_live": {
+    "probe": "mcp list_tools without credentials",
+    "ok": true,
+    "url": "http://127.0.0.1:18065/mcp",
+    "tools": [
+      "query_metrics",
+      "k8s_describe",
+      "k8s_logs",
+      "k8s_events",
+      "search_runbook",
+      "validate_runbook_citations",
+      "rag_index_status",
+      "calculate_capacity"
+    ],
+    "unauthenticated_access": true,
+    "attempt": 1
+  },
+  "services": {
+    "agent_api": {
+      "target": "agent api",
+      "url": "http://127.0.0.1:18066/healthz",
+      "http_status": 200,
+      "body": {
+        "status": "ok",
+        "agent_ready": true,
+        "model": "deepseek-chat"
+      }
+    },
+    "gateway": {
+      "target": "gateway",
+      "url": "http://127.0.0.1:18000/healthz",
+      "http_status": 200,
+      "body": {
+        "_raw": "ok\n"
+      }
+    },
+    "executors": {
+      "default_compose_simulated": {
+        "target": "default_compose_simulated",
+        "url": "http://127.0.0.1:18070/healthz",
+        "http_status": 200,
+        "body": {
+          "auto_approve": false,
+          "database": "ok",
+          "status": "ok"
+        }
+      },
+      "real_k8s_remediation": {
+        "target": "real_k8s_remediation",
+        "url": "http://127.0.0.1:18071/healthz",
+        "http_status": 200,
+        "body": {
+          "auth_enabled": false,
+          "auto_approve": false,
+          "database": "ok",
+          "execution_mode": "kubernetes",
+          "kubernetes": "ok",
+          "status": "ok"
+        }
+      },
+      "auth_enabled_isolated": {
+        "target": "auth_enabled_isolated",
+        "url": "http://127.0.0.1:18072/healthz",
+        "http_status": 200,
+        "body": {
+          "auth_enabled": true,
+          "auto_approve": false,
+          "database": "ok",
+          "execution_mode": "kubernetes",
+          "kubernetes": "ok",
+          "status": "ok"
+        }
+      }
+    },
+    "mcp_endpoint": "http://127.0.0.1:18065/mcp",
+    "prometheus": {
+      "target": "prometheus",
+      "url": "http://127.0.0.1:19090/-/healthy",
+      "http_status": 200,
+      "body": {
+        "_raw": "Prometheus Server is Healthy.\n"
+      }
+    }
+  },
+  "executor_policy": {
+    "compose_auto_approve": "false",
+    "compose_api_token": false,
+    "note": "Executor requires human approval by default (auto_approve=false). The default Compose executor has no API token; the auth-enabled isolated instance (:18072) is tested separately in security-executor-auth.json. The real-K8s instance (:18071) is unauthenticated local-only."
+  },
+  "tool_service_audit_log": {
+    "path": "I:\\DATA\\学习\\个人项目\\event-driven-agent\\logs\\tool-service.log",
+    "exists": true,
+    "total_lines": 7820,
+    "audit_lines": 7708,
+    "latest_audit_line_excerpt": "{\"time\":\"2026-12-19T14:47:00.9205291Z\",\"level\":\"INFO\",\"msg\":\"tool call\",\"service\":\"tool-service\",\"audit\":true,\"method\":\"/edap.tools.v1.ToolService/CalculateCapacity\",\"code\":\"OK\",\"duration_ms\":0,\"remote\":\"127.0.0.1:11784\",\"target_qps\":10,\"tokens_per_request\":100}",
+    "latest_audit_has_method_code_target": true,
+    "secret_values_in_audit_log": [],
+    "note": "The interceptor logs one JSON audit line per tool call with method/code/remote/resource; the API key is never logged."
+  },
+  "cloud_artifacts": {
+    "paths": {
+      "deploy/helm/edap/templates/pdb.yaml": true,
+      "deploy/helm/edap/templates/networkpolicy.yaml": true,
+      "deploy/helm/edap/templates/externalsecret.yaml": true,
+      "deploy/helm/edap/values-prod.yaml": true,
+      "deploy/gitops/argocd": false,
+      "infra/terraform/aws": true,
+      ".github/workflows/release.yml": false
+    },
+    "note": "Owned by the cloud workstream; referenced, not edited or live-verified here. NetworkPolicy/PDB/ExternalSecret are cloud-ready IaC/Helm static artifacts; the local kind deployment does not enforce them."
+  },
+  "network_exposure": {
+    "published_host_ports": [
+      "18000:18000",
+      "18070:18070",
+      "19080:9080",
+      "29092:29092",
+      "29093:29093",
+      "3100:3100",
+      "3200:3200",
+      "4317:4317",
+      "4318:4318",
+      "5433:5432",
+      "6333:6333",
+      "6334:6334",
+      "6380:6379",
+      "9101:9101",
+      "9102:9102",
+      "9103:9103",
+      "9105:9105",
+      "9106:9106",
+      "9308:9308"
+    ],
+    "services": [
+      "kafka",
+      "kafka-init",
+      "kafka-exporter",
+      "qdrant",
+      "tempo",
+      "loki",
+      "promtail",
+      "redis",
+      "gateway",
+      "aggregator",
+      "lag-exporter",
+      "fault-http",
+      "postgres",
+      "executor",
+      "kafka-data",
+      "redis-data",
+      "postgres-data",
+      "qdrant-data",
+      "tempo-data",
+      "loki-data",
+      "promtail-positions"
+    ],
+    "note": "Docker Compose publishes these on all host interfaces (0.0.0.0) unless bound explicitly; local-dev posture only."
+  },
+  "dependency_scans": {
+    "pip_audit": "eval/results/security-deps.json",
+    "pip_audit_summary": {
+      "audited_packages": 191,
+      "vulnerable_packages": 5,
+      "total_vulnerability_ids": 59,
+      "findings": [
+        {
+          "name": "chromadb",
+          "version": "1.5.9",
+          "vuln_count": 4,
+          "direct_requirement": true,
+          "fix_versions": []
+        },
+        {
+          "name": "dnspython",
+          "version": "2.8.0",
+          "vuln_count": 2,
+          "direct_requirement": false,
+          "fix_versions": [
+            "2.9.0",
+            "2.9.2"
+          ]
+        },
+        {
+          "name": "filelock",
+          "version": "4.1.0",
+          "vuln_count": 44,
+          "direct_requirement": false,
+          "fix_versions": [
+            "4.2.1",
+            "4.2.12",
+            "4.3.0"
+          ]
+        },
+        {
+          "name": "orjson",
+          "version": "3.13.0",
+          "vuln_count": 4,
+          "direct_requirement": false,
+          "fix_versions": []
+        },
+        {
+          "name": "setuptools",
+          "version": "65.5.0",
+          "vuln_count": 5,
+          "direct_requirement": false,
+          "fix_versions": [
+            "65.5.1",
+            "70.0.0",
+            "78.1.1",
+            "83.0.0",
+            "84.1.0"
+          ]
+        }
+      ]
+    },
+    "pip_audit_declared_requirements": {
+      "command": ".venv\\Scripts\\python -m pip_audit -r python/requirements.txt --format=json --output logs/security/pip-audit-requirements.json",
+      "audited_packages": 150,
+      "vulnerable_packages": 3,
+      "findings": [
+        {
+          "name": "chromadb",
+          "version": "1.5.9",
+          "vulns": [
+            "PYSEC-2026-311",
+            "PYSEC-2026-3813",
+            "PYSEC-2026-3814",
+            "PYSEC-2026-3815"
+          ],
+          "fix_versions": []
+        },
+        {
+          "name": "orjson",
+          "version": "3.13.0",
+          "vulns": [
+            "PYSEC-2026-4403",
+            "PYSEC-2026-4404",
+            "PYSEC-2026-4405",
+            "PYSEC-2026-4406"
+          ],
+          "fix_versions": []
+        },
+        {
+          "name": "dnspython",
+          "version": "2.8.0",
+          "vulns": [
+            "CVE-2026-114605",
+            "CVE-2026-128089"
+          ],
+          "fix_versions": [
+            "2.9.0",
+            "2.9.2"
+          ]
+        }
+      ],
+      "note": "Declared runtime requirements (transitive included); the full .venv audit additionally flags local/dev-tool packages filelock and setuptools."
+    },
+    "govulncheck": {
+      "command": "govulncheck ./cmd/... ./internal/... (GOMODCACHE=logs/gomodcache)",
+      "log": "logs/security/govulncheck.log",
+      "result": "No vulnerabilities found.",
+      "no_vulnerabilities_found": true,
+      "note": "`govulncheck ./...` fails because logs/gomodcache contains third-party .go files inside the module tree; run on ./cmd/... ./internal/... instead."
+    },
+    "image_scan": {
+      "performed": false,
+      "why": "No trivy/syft/grype/docker-scout installed locally; the cloud workstream's .github/workflows/release.yml wires trivy/syft/cosign for CI. Local images are dev builds (edap-gateway/aggregator/executor/tool-service: tier3).",
+      "recommendation": "Run the release workflow's scan (or `trivy image`) in CI before publishing; pin base images and rebuild on the dependency findings."
+    }
+  },
+  "completed_at": "2026-12-19T14:47:04.288Z",
+  "key_findings": [
+    "No real secret values found in git-tracked files or logs/security/**; .env is gitignored and untracked.",
+    "ToolService enforces API-key auth, a namespace allowlist and rate limiting; all RPCs are read-only; each call is audit-logged.",
+    "The FastMCP endpoint has no authentication (unauthenticated list_tools returns 8 tools, including rag_index_status); it is bound to 127.0.0.1 in .env and the P1-G workstream owns hardening. The agent's allowlist binds only 7 tools; rag_index_status is exposed by MCP but never bound to the model.",
+    "Agent API :18066 and gateway :18000 have no authentication; executor auth is opt-in (EXECUTOR_API_TOKEN) and the default Compose executor has no token. The real-K8s remediation instance (:18071) is also unauthenticated; the auth-enabled isolated instance (:18072) enforces 401 on all non-health routes.",
+    "Agent accepts an arbitrary incident dict: empty and oversized bodies reach the agent/LLM (see security-robustness.json); no request-size cap or required-field validation.",
+    "Dependency scan: pip-audit on declared requirements found 3 vulnerable packages (chromadb 1.5.9, orjson 3.13.0, dnspython 2.8.0); the full .venv audit additionally flags dev/tooling packages filelock 4.1.0 and setuptools 65.5.0; govulncheck found no Go vulnerabilities. No local image scan (trivy/syft) was available."
+  ]
+}
