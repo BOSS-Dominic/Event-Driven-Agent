@@ -6,20 +6,35 @@
 
 *Live Grafana dashboard of the EDAP event pipeline — real Prometheus scrapes of the Go services (`:9101`/`:9102`/`:9103`) after real Kubernetes faults were delivered through Alertmanager. The board definition is in [deploy/grafana/dashboards/edap-pipeline.json](deploy/grafana/dashboards/edap-pipeline.json).*
 
+## Results at a glance — 192 live tasks
+
+16 real fault scenarios × 3 rounds × 4 arms (RAG on/off × aggregation on/off); each fault stayed active while its 12 tasks ran. 384 diagnoses, 2,379 LLM calls, 4/4 negatives. Full table, method and error analysis: [docs/eval-results.md](docs/eval-results.md).
+
+| Arm | Root-cause accuracy | Tool-set exact | Citation hit | Avg LLM calls/task | LLM calls (total) |
+|---|---:|---:|---:|---:|---:|
+| aggregation ON + RAG ON | **100%** | **81.2%** | **100%** | 6.35 | 305 |
+| aggregation ON + RAG OFF | 97.9% | 0% | 0% | 6.21 | 298 |
+| aggregation OFF + RAG ON | **100%** | **81.2%** | **100%** | 18.92 | 908 |
+| aggregation OFF + RAG OFF | 95.8% | 0% | 0% | 18.08 | 868 |
+
+**Read:** RAG gives 100% root-cause accuracy and runbook citations on every task; aggregation-on cuts LLM calls by 66% (~2.95×) at equal or better accuracy. Main remaining failures are 3 RAG-off misses (`lag-01` slow consumer ×2, `http5xx-02` retry storm ×1). `tool_exact=0` for RAG-off is mechanical (the expected core tool set includes `search_runbook`); mean tool recall is 51–55% vs 94.3%.
+
 ![EDAP architecture](docs/images/architecture.svg)
 
 *Architecture at a glance — green = implemented and verified, blue = in verification/additional, dashed = planned (Tier 2/4). Regenerate with `python scripts/render_architecture.py`.*
 
-An event-driven agent orchestration prototype for observability work:
+An event-driven AIOps agent platform for real incident triage and operations:
 
 ```
-Alertmanager / fault injection
+Alertmanager / real faults (kind, HTTP 5xx, Kafka lag, vLLM TTFT)
         -> Kafka (raw_events)
         -> Go gateway -> Go aggregator (idempotency, 5-minute window dedupe, retry, DLQ)
         -> Kafka (incidents)
-        -> Python LangGraph agent (RAG + MCP tools + guardrails)      [Day 3+]
-        -> Kafka (actions) -> Go executor (approval + audit)          [Day 5+]
+        -> Python LangGraph agent (RAG + MCP/gRPC read-only tools + guardrails)
+        -> Kafka (actions) -> Go executor (approval state machine + Postgres audit)
 ```
+
+**Demo and interviews:** [docs/demo.md](docs/demo.md) (90-second and 5-minute script), [docs/resume.md](docs/resume.md) (role-specific bullets + interview Q&A).
 
 **No mock data in the final path**: Kubernetes faults are real faults in a kind cluster, metrics come from Prometheus/kube-state-metrics/vLLM, and the knowledge base uses real runbooks/benchmark notes. Unit tests use stubs; demo/eval do not. All 16 fault scenarios were real-triggered and evaluated live on 2026-12-19 (192 tasks; [docs/eval-results.md](docs/eval-results.md)).
 
@@ -42,6 +57,7 @@ Implemented and verified locally on 2026-12-18–19 (acceptance records: [day2](
 - **HTTP 5xx fault service**: `cmd/fault-http` (`:9105`) with real `timeout` (504, no retries) and `retry_storm` (500, 4 backend attempts, 3 retries per client request) modes; `KubeHTTP5xxFault` fired on real load and produced an `http_5xx` incident. Evidence: [docs/http-5xx-acceptance.md](docs/http-5xx-acceptance.md).
 - **Go executor + Postgres audit (Day 5)**: consumes `actions`, validates the contract, stores one action state row per `action_id`, enforces `proposed → pending_approval → approved → executed` (or `rejected`/`failed`), and exposes HTTP approval/audit APIs; execution is **simulated only** and idempotent. A real action from the live Python consumer was ingested, approved via the API, simulated-executed, and a duplicate redelivery was ignored with the execution count unchanged; 80 executor tests pass, including 11 against real Compose Postgres 16. The executor image build was not completed (host binary was verified against Compose Kafka/Postgres). Details: [docs/executor.md](docs/executor.md).
 - **Grafana boards** (provisioned from ConfigMaps): Event Pipeline overview, Kafka & Consumer Lag, HTTP 5xx & API Health, vLLM Serving (now live with real vLLM metrics; see [docs/vllm-ttft.md](docs/vllm-ttft.md)), and the Tier 3 Kafka Runtime board (kafka-exporter broker/consumer-group view; see [docs/tier3.md](docs/tier3.md)). Screenshot at the top; inventory, queries and evidence: [docs/grafana.md](docs/grafana.md).
+- **Alert routing note (Tier 3):** the main fault chain (`Kube*Fault`, `VLLMTTFTDegradation`, `KubeHTTP5xxFault`, `KubeKafkaConsumerLagFault`) is routed by Alertmanager to the gateway and creates incidents. Tier 3 Kafka runtime alerts (`KafkaExporterDown`, `KafkaConsumerGroupLagHigh`, ...) deliberately route to the `null` receiver, so they fire in Prometheus/Alertmanager and are verified via the API/board but do not create agent incidents; extending the webhook matcher is a one-line follow-up. This keeps the tested fault chain unchanged.
 - **vLLM + TTFT (Day 5)**: vLLM 0.31.0 serves Qwen2.5-1.5B-Instruct on `:18080` (Prometheus target up); observed `vllm:time_to_first_token_seconds_bucket`, `vllm:num_requests_waiting`, `vllm:kv_cache_usage_perc`; real `VLLMTTFTDegradation` fires for concurrency queueing (TTFT P95 2.42s) and KV-cache pressure with unique long prompts (TTFT P95 ~7s, KV ~91–98%). Details: [docs/vllm-ttft.md](docs/vllm-ttft.md).
 - **192-task evaluation (Day 6)**: 16 real fault scenarios × 3 rounds × 4 arms (RAG on/off × aggregation on/off), live per-scenario so evidence exists during diagnosis; 384 diagnoses, 2,379 LLM calls. RAG-on 100% root-cause under both aggregation settings; RAG-off 95.8%/97.9%; citation 100% vs 0%; tool exact 81.2% vs 0%; aggregation-on cuts LLM calls by 66% (~2.95×) with accuracy preserved; 4/4 negative samples show the expected behaviour. Details: [docs/eval-results.md](docs/eval-results.md).
 - **Capacity planning**: real agent + `calculate_capacity` MCP/gRPC tool on a KV-cache-bound request (30 QPS, 300 tok/req, 20% headroom, 40 GB KV / 16 GB per replica): 3 replicas (throughput-only 1), current 1 below; cites benchmark and runbook; all 6 checks pass ([docs/capacity-plan.md](docs/capacity-plan.md)).
