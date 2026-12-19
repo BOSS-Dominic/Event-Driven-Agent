@@ -1,0 +1,213 @@
+{
+  "generated_at": "2026-12-19T14:53:46Z",
+  "prometheus": "http://127.0.0.1:19090",
+  "py_rule_groups": {
+    "edap-slo-recording": {
+      "loaded": true,
+      "file": "/etc/prometheus/rules/prometheus-monitoring-kube-prometheus-prometheus-rulefiles-0/monitoring-slo-rules-69c0398d-7f6f-4225-bb1a-63eb08d5a693.yaml",
+      "interval": 15,
+      "count": 66,
+      "bad_health": [],
+      "last_errors": {},
+      "states": {}
+    },
+    "edap-slo": {
+      "loaded": true,
+      "file": "/etc/prometheus/rules/prometheus-monitoring-kube-prometheus-prometheus-rulefiles-0/monitoring-slo-rules-69c0398d-7f6f-4225-bb1a-63eb08d5a693.yaml",
+      "interval": 15,
+      "count": 12,
+      "bad_health": [],
+      "last_errors": {},
+      "states": {
+        "SLOGatewayWebhookAvailabilityFastBurn": "inactive",
+        "SLOGatewayWebhookAvailabilitySlowBurn": "inactive",
+        "SLOAggregatorSettleHealthFastBurn": "inactive",
+        "SLOAggregatorSettleHealthSlowBurn": "inactive",
+        "SLOKafkaBrokerAvailabilityFastBurn": "inactive",
+        "SLOKafkaBrokerAvailabilitySlowBurn": "inactive",
+        "SLOConsumerPresenceFastBurn": "inactive",
+        "SLOConsumerPresenceSlowBurn": "inactive",
+        "SLOConsumerLagFreshnessFastBurn": "inactive",
+        "SLOConsumerLagFreshnessSlowBurn": "inactive",
+        "SLODependencyScrapeAvailabilityFastBurn": "inactive",
+        "SLODependencyScrapeAvailabilitySlowBurn": "inactive"
+      }
+    }
+  },
+  "expected_alert_names": [
+    "SLOGatewayWebhookAvailabilityFastBurn",
+    "SLOGatewayWebhookAvailabilitySlowBurn",
+    "SLOAggregatorSettleHealthFastBurn",
+    "SLOAggregatorSettleHealthSlowBurn",
+    "SLOKafkaBrokerAvailabilityFastBurn",
+    "SLOKafkaBrokerAvailabilitySlowBurn",
+    "SLOConsumerPresenceFastBurn",
+    "SLOConsumerPresenceSlowBurn",
+    "SLOConsumerLagFreshnessFastBurn",
+    "SLOConsumerLagFreshnessSlowBurn",
+    "SLODependencyScrapeAvailabilityFastBurn",
+    "SLODependencyScrapeAvailabilitySlowBurn"
+  ],
+  "missing_alert_names": [],
+  "slo": [
+    {
+      "n": 1,
+      "id": "gateway-webhook-availability",
+      "title": "Gateway webhook availability",
+      "target": 0.995,
+      "target_pct": 99.5,
+      "window": "7d",
+      "component": "gateway",
+      "sli": "good = accepted (HTTP 202, all events produced); bad = produce_error (503) + internal_error (500). bad_request (400/413, malformed payload) is excluded from both sides: it is a client error, not availability. Host Compose gateway only (job edap-go-services, Alertmanager's target); kind gateway does not receive webhook traffic.",
+      "ratios": {
+        "5m": null,
+        "30m": 1.0,
+        "1h": 1.0,
+        "6h": 1.0,
+        "7d": 1.0
+      },
+      "burn": {
+        "5m": null,
+        "30m": 0.0,
+        "1h": 0.0,
+        "6h": 0.0,
+        "7d": 0.0
+      },
+      "error_budget_remaining": 1.0,
+      "status": "within-budget"
+    },
+    {
+      "n": 2,
+      "id": "aggregator-settle-health",
+      "title": "Aggregator settle health",
+      "target": 0.995,
+      "target_pct": 99.5,
+      "window": "7d",
+      "component": "aggregator",
+      "sli": "good = records settled without a dead letter: outcome processed + suppressed (below aggregation threshold) + duplicate (idempotency hit). bad = dead_letter (poison record, attempts=0, or retry exhaustion). retries that later succeed count as settled; retries are not counted as failures.",
+      "ratios": {
+        "5m": null,
+        "30m": 0.826093,
+        "1h": 0.87097,
+        "6h": 0.999816,
+        "7d": 0.999828
+      },
+      "burn": {
+        "5m": null,
+        "30m": 34.781411,
+        "1h": 25.805983,
+        "6h": 0.03684,
+        "7d": 0.034346
+      },
+      "error_budget_remaining": 0.965654,
+      "status": "within-budget"
+    },
+    {
+      "n": 3,
+      "id": "kafka-broker-availability",
+      "title": "Kafka broker availability",
+      "target": 0.995,
+      "target_pct": 99.5,
+      "window": "7d",
+      "component": "kafka",
+      "sli": "good = at least one active broker reported by kafka-exporter (min(kafka_brokers) > 0; 1 for the single-node KRaft Compose broker). If kafka-exporter is unscraped the SLI is absent (unknown, not silently good); KafkaExporterDown pages that case.",
+      "ratios": {
+        "5m": 1.0,
+        "30m": 1.0,
+        "1h": 1.0,
+        "6h": 1.0,
+        "7d": 1.0
+      },
+      "burn": {
+        "5m": 0.0,
+        "30m": 0.0,
+        "1h": 0.0,
+        "6h": 0.0,
+        "7d": 0.0
+      },
+      "error_budget_remaining": 1.0,
+      "status": "within-budget"
+    },
+    {
+      "n": 4,
+      "id": "consumer-presence",
+      "title": "Consumer presence",
+      "target": 0.99,
+      "target_pct": 99.0,
+      "window": "7d",
+      "component": "consumers",
+      "sli": "good = expected consumer groups with at least one active member, out of 3: aggregator (host Compose aggregator), agent-k8s (Python agent consumer), executor. aggregator-k8s is excluded (KEDA scales it to zero at idle); legacy agent/eval groups are ignored. 2 members of executor still count as one present group.",
+      "ratios": {
+        "5m": 1.0,
+        "30m": 1.0,
+        "1h": 1.0,
+        "6h": 1.0,
+        "7d": 1.0
+      },
+      "burn": {
+        "5m": 0.0,
+        "30m": 0.0,
+        "1h": 0.0,
+        "6h": 0.0,
+        "7d": 0.0
+      },
+      "error_budget_remaining": 1.0,
+      "status": "within-budget"
+    },
+    {
+      "n": 5,
+      "id": "consumer-lag-freshness",
+      "title": "Consumer lag freshness",
+      "target": 0.99,
+      "target_pct": 99.0,
+      "window": "7d",
+      "component": "consumers",
+      "sli": "good = total lag across the 3 expected groups (aggregator, agent-k8s, executor) is <= 100 for the sample; bad = > 100. 100 is the existing KubeKafkaConsumerLagFault threshold. aggregator-k8s and legacy/eval groups are excluded. If kafka-exporter is unscraped the SLI is absent (unknown).",
+      "ratios": {
+        "5m": 1.0,
+        "30m": 1.0,
+        "1h": 1.0,
+        "6h": 1.0,
+        "7d": 1.0
+      },
+      "burn": {
+        "5m": 0.0,
+        "30m": 0.0,
+        "1h": 0.0,
+        "6h": 0.0,
+        "7d": 0.0
+      },
+      "error_budget_remaining": 1.0,
+      "status": "within-budget"
+    },
+    {
+      "n": 6,
+      "id": "dependency-scrape-availability",
+      "title": "Dependency scrape availability (tool-service / vLLM)",
+      "target": 0.995,
+      "target_pct": 99.5,
+      "window": "7d",
+      "component": "dependencies",
+      "sli": "good = expected scrape targets reporting up, out of 3: host tool-service (:9104), kind tool-service ServiceMonitor (job edap-tool-service), vLLM (:18080). A target that is down or absent counts as unavailable (fixed denominator 3). kafka-exporter and lag-exporter scrape health is owned by KafkaExporterDown / PlatformLagExporterDown, not this SLO.",
+      "ratios": {
+        "5m": 1.0,
+        "30m": 1.0,
+        "1h": 1.0,
+        "6h": 0.878125,
+        "7d": 0.794533
+      },
+      "burn": {
+        "5m": 0.0,
+        "30m": 0.0,
+        "1h": 0.0,
+        "6h": 24.375,
+        "7d": 41.093474
+      },
+      "error_budget_remaining": -40.093474,
+      "status": "over-budget"
+    }
+  ],
+  "firing_slo_alerts": [],
+  "problems": [],
+  "ok": true
+}

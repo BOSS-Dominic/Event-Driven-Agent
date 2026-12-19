@@ -122,6 +122,45 @@ services:
       - tempo-data:/var/tempo
     restart: unless-stopped
 
+  # P1 observability: centralized logs. Loki single-binary (chunks + TSDB index
+  # on the `loki-data` volume, 168h retention) on host :3100. Promtail (below)
+  # discovers all `edap-*` Docker containers through the Docker socket and
+  # pushes their logs to Loki; Grafana reaches Loki through the sidecar-
+  # provisioned `loki` datasource (deploy/grafana/loki-datasource.yaml,
+  # http://host.docker.internal:3100). Queries/evidence: docs/logs.md.
+  # Images were pulled on 2026-12-19 via docker.1ms.run and retagged
+  # grafana/loki:3.5.1 and grafana/promtail:3.5.1. The images are distroless
+  # (no shell), so there is no Compose healthcheck; verify /ready instead.
+  loki:
+    image: grafana/loki:3.5.1
+    container_name: edap-loki
+    command: ["-config.file=/etc/loki/local-config.yaml"]
+    ports:
+      - "3100:3100"
+    volumes:
+      - ./loki/loki-config.yaml:/etc/loki/local-config.yaml:ro
+      - loki-data:/loki
+    restart: unless-stopped
+
+  # P1 observability: Docker log shipper for edap-* containers. Needs the
+  # Docker socket (read-only) to discover containers and read their logs; its
+  # own HTTP endpoint is published on host :19080 (/ready, /targets) for
+  # verification. 9080 on the host is already taken by unrelated local
+  # processes (two other services in this workspace bind it), hence 19080.
+  promtail:
+    image: grafana/promtail:3.5.1
+    container_name: edap-promtail
+    command: ["-config.file=/etc/promtail/config.yml"]
+    ports:
+      - "19080:9080"
+    volumes:
+      - ./loki/promtail-config.yaml:/etc/promtail/config.yml:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - promtail-positions:/positions
+    depends_on:
+      - loki
+    restart: unless-stopped
+
   redis:
     image: redis:7-alpine
     container_name: edap-redis
@@ -304,3 +343,6 @@ volumes:
   postgres-data:
   qdrant-data:
   tempo-data:
+  # P1 observability: Loki chunks/TSDB index and Promtail's read positions.
+  loki-data:
+  promtail-positions:

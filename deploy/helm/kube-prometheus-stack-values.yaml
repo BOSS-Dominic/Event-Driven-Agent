@@ -80,20 +80,44 @@ alertmanager:
     global:
       resolve_timeout: 5m
     route:
-      # Default receiver drops the chart's noisy demo/infra alerts; only the
-      # EDAP fault rules are forwarded to the gateway.
+      # Default receiver drops the chart's noisy demo/infra alerts. Two routes
+      # sit above it:
+      #   1) *Fault alerts -> the gateway webhook at :18000 (the incident chain,
+      #      unchanged since Tier 1/2; this block must stay byte-identical).
+      #   2) Platform*/Kafka*/SLO* alerts -> the local paging sink at :19095
+      #      (scripts/alert_sink.py -> logs/paging/alerts.jsonl). P1 observability:
+      #      these fire in Prometheus and page the sink but never create incidents.
+      # Everything else still falls through to the root 'null' receiver.
       receiver: 'null'
       group_by: ['alertname', 'namespace', 'pod']
       group_wait: 0s
       group_interval: 1m
       repeat_interval: 1h
       routes:
+        # 1) Fault chain (UNCHANGED): the 8 *Fault alert names -> gateway
+        #    webhook, which normalizes them into raw_events/incidents.
         - receiver: webhook
           matchers:
             - alertname=~"KubePodPendingFault|KubePodCrashLoopFault|KubePodImagePullFault|KubePodOOMKilledFault|KubePVCPendingFault|KubeKafkaConsumerLagFault|KubeHTTP5xxFault|VLLMTTFTDegradation"
+        # 2) Paging (P1): Platform*, Kafka*, SLO* -> local paging sink. Disjoint
+        #    from route 1: *Fault names start with Kube/VLLM, so the fault chain
+        #    keeps going to the gateway. Platform*/Kafka*/SLO* never reach the
+        #    gateway and never create incidents.
+        - receiver: paging
+          matchers:
+            - alertname=~"Platform.*|Kafka.*|SLO.*"
     receivers:
       - name: 'null'
       - name: webhook
         webhook_configs:
           - url: 'http://host.docker.internal:18000/webhook'
+            send_resolved: true
+      # P1 paging sink: local webhook receiver (scripts/alert_sink.py), bound on
+      # 0.0.0.0:19095 and reached from the Alertmanager pod via
+      # host.docker.internal. send_resolved: true so the sink records resolution
+      # notifications too. Swap this URL for a real pager integration to page a
+      # human/on-call; the route matchers stay the same.
+      - name: paging
+        webhook_configs:
+          - url: 'http://host.docker.internal:19095/webhook'
             send_resolved: true

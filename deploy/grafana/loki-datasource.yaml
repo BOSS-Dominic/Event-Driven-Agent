@@ -1,0 +1,43 @@
+# Grafana Loki datasource for the kind `monitoring` Grafana (port-forward :13000).
+#
+# Same additive pattern as deploy/grafana/tempo-datasource.yaml: the
+# kube-prometheus-stack Grafana sidecar watches ConfigMaps labelled
+# `grafana_datasource: "1"` in the monitoring namespace and merges the
+# datasource YAML into /etc/grafana/provisioning/datasources. The Helm-managed
+# Prometheus/Alertmanager datasource ConfigMap is not modified.
+#
+# Loki runs in Docker Compose (deploy/compose.yml, container edap-loki) on host
+# port 3100; the Grafana pod reaches it through host.docker.internal:3100.
+# Logs are shipped by Promtail (edap-promtail) from every `edap-*` container;
+# see deploy/loki/promtail-config.yaml and docs/logs.md.
+#
+# No derivedFields for traces: the Go/Python services do not emit a trace_id
+# field in their log lines (verified: `{job="edap-docker"} |~ "trace_id|traceId|traceparent"`
+# returns 0 streams), so a Tempo derived field would never match. Logs can be
+# correlated with Tempo traces by service + timestamp; see docs/logs.md.
+#
+# Apply with:  kubectl apply -f deploy/grafana/loki-datasource.yaml
+# Verify with: curl -s -u admin:aiops http://127.0.0.1:13000/api/datasources/uid/loki
+#              python scripts/logs_verify.py
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: edap-loki-datasource
+  namespace: monitoring
+  labels:
+    grafana_datasource: "1"
+    app.kubernetes.io/part-of: edap
+data:
+  edap-loki-datasource.yaml: |
+    apiVersion: 1
+    datasources:
+      - name: Loki
+        type: loki
+        uid: loki
+        access: proxy
+        url: http://host.docker.internal:3100
+        isDefault: false
+        editable: true
+        jsonData:
+          maxLines: 1000
+          timeout: 60

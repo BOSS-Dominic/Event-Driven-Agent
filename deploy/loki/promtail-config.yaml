@@ -1,0 +1,73 @@
+# Promtail config for the EDAP Compose stack (P1 observability).
+#
+# Discovers every running `edap-*` Docker container through the Docker socket
+# (docker_sd_configs) and ships its stdout/stderr to Loki at
+# http://loki:3100/loki/api/v1/push.  This covers the Compose-created services
+# (gateway, aggregator, lag-exporter, executor, fault-http, kafka, redis,
+# postgres, qdrant, tempo, kafka-exporter) plus the non-Compose `edap-vllm`
+# container; Loki and Promtail drop their own logs to avoid a feedback loop.
+#
+# Labels attached to every line (verified with /loki/api/v1/labels):
+#   job=edap-docker                 constant
+#   env=local                       constant
+#   container=<docker name>         e.g. edap-gateway-1, edap-aggregator-1
+#   service=<derived from name>     gateway, aggregator, lag-exporter, executor,
+#                                   fault-http, kafka, kafka-exporter, redis,
+#                                   postgres, qdrant, tempo, vllm
+#   compose_project=<raw label>     edap; edap-vllm is a container from another
+#                                   local Compose project (task_queue_project)
+#                                   that was named edap-vllm, so it is picked up
+#                                   by the name filter and keeps its raw label
+#   service_name=<raw label>        auto-added by Promtail from the Docker
+#                                   compose service label (for edap-vllm:
+#                                   worker-fast-gpu); prefer the derived
+#                                   `service` label for queries
+# The Go services log JSON lines: time, level, msg, service, plus event fields
+# (event_id, type, fingerprint, incident_id, action_id, ...).  The logs do NOT
+# contain a trace_id field today, so there is no Tempo derived field; see
+# docs/logs.md for the (time-based) trace correlation story.
+server:
+  http_listen_port: 9080
+  grpc_listen_port: 0
+
+positions:
+  filename: /positions/positions.yaml
+
+clients:
+  - url: http://loki:3100/loki/api/v1/push
+    batchwait: 1s
+    batchsize: 1048576
+
+scrape_configs:
+  - job_name: edap-compose-docker
+    docker_sd_configs:
+      - host: unix:///var/run/docker.sock
+        refresh_interval: 10s
+        filters:
+          # Docker name filter is a regex matched against the container name;
+          # every EDAP container is named edap-*.
+          - name: name
+            values: ["edap-"]
+    relabel_configs:
+      - source_labels: ["__meta_docker_container_name"]
+        regex: "/(.*)"
+        target_label: "container"
+      # Derive a clean service name from the container name:
+      #   /edap-gateway-1        -> gateway
+      #   /edap-lag-exporter-1   -> lag-exporter
+      #   /edap-kafka-exporter   -> kafka-exporter
+      #   /edap-vllm             -> vllm
+      - source_labels: ["__meta_docker_container_name"]
+        regex: "/edap-(.+?)(-\\d+)?$"
+        target_label: "service"
+        replacement: "$1"
+      - source_labels: ["__meta_docker_container_label_com_docker_compose_project"]
+        target_label: "compose_project"
+      # Do not ship the log pipeline's own logs.
+      - source_labels: ["__meta_docker_container_name"]
+        regex: "/(edap-loki|edap-promtail).*"
+        action: "drop"
+      - target_label: "job"
+        replacement: "edap-docker"
+      - target_label: "env"
+        replacement: "local"

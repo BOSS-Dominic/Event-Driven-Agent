@@ -1,0 +1,1299 @@
+{
+  "generated_at": "2026-12-19T14:45:32Z",
+  "mode": "all",
+  "drill_dir": "logs\\paging\\drills\\20261219-144532",
+  "phases": {
+    "dlq": {
+      "started_at": "2026-12-19T14:45:33Z",
+      "alertnames": [
+        "PlatformAggregatorDLQGrowth",
+        "SLOAggregatorSettleHealthFastBurn"
+      ],
+      "steps": [],
+      "baseline": {
+        "settled_1h": 27.113,
+        "settled_5m": 11.579,
+        "dead_letters_increase_1h": 0.0,
+        "dead_letter_offset": 1.0,
+        "raw_events_offset": 29341.0,
+        "gateway_accepted": 47.0,
+        "sink_received": 0,
+        "chosen_poisons": 4,
+        "target_error_ratio": 0.11,
+        "expected_ratio_1h": 0.1286,
+        "expected_burn_1h": 25.71,
+        "dlq_alert_prom": [],
+        "slo_alert_prom": []
+      },
+      "poison": {
+        "count": 4,
+        "event_ids": [
+          "platform-poison-20261219-144532-1",
+          "platform-poison-20261219-144532-2",
+          "platform-poison-20261219-144532-3",
+          "platform-poison-20261219-144532-4"
+        ],
+        "producer_exit": 0,
+        "producer_stderr": ""
+      },
+      "after_consume": {
+        "dead_letter_offset": 5.0,
+        "dead_letters_increase_5m": 4.010498245614035,
+        "consumer_lag": 0.0
+      },
+      "aggregator_log_lines": [
+        "{\"time\":\"2026-12-19T14:45:35.724640991Z\",\"level\":\"WARN\",\"msg\":\"invalid event, dead-lettering\",\"service\":\"aggregator\",\"topic\":\"raw_events\",\"partition\":0,\"offset\":9382,\"error\":\"event missing required fields: [occurred_at]\"}",
+        "{\"time\":\"2026-12-19T14:45:35.74051577Z\",\"level\":\"ERROR\",\"msg\":\"record moved to dead_letter\",\"service\":\"aggregator\",\"topic\":\"raw_events\",\"partition\":0,\"offset\":9382,\"attempts\":0,\"error\":\"event missing required fields: [occurred_at]\"}",
+        "{\"time\":\"2026-12-19T14:45:35.741013262Z\",\"level\":\"WARN\",\"msg\":\"invalid event, dead-lettering\",\"service\":\"aggregator\",\"topic\":\"raw_events\",\"partition\":2,\"offset\":9353,\"error\":\"event missing required fields: [occurred_at]\"}",
+        "{\"time\":\"2026-12-19T14:45:35.752201452Z\",\"level\":\"ERROR\",\"msg\":\"record moved to dead_letter\",\"service\":\"aggregator\",\"topic\":\"raw_events\",\"partition\":2,\"offset\":9353,\"attempts\":0,\"error\":\"event missing required fields: [occurred_at]\"}",
+        "{\"time\":\"2026-12-19T14:45:35.75270168Z\",\"level\":\"WARN\",\"msg\":\"invalid event, dead-lettering\",\"service\":\"aggregator\",\"topic\":\"raw_events\",\"partition\":2,\"offset\":9354,\"error\":\"event missing required fields: [occurred_at]\"}",
+        "{\"time\":\"2026-12-19T14:45:35.763754752Z\",\"level\":\"ERROR\",\"msg\":\"record moved to dead_letter\",\"service\":\"aggregator\",\"topic\":\"raw_events\",\"partition\":2,\"offset\":9354,\"attempts\":0,\"error\":\"event missing required fields: [occurred_at]\"}",
+        "{\"time\":\"2026-12-19T14:45:35.76427342Z\",\"level\":\"WARN\",\"msg\":\"invalid event, dead-lettering\",\"service\":\"aggregator\",\"topic\":\"raw_events\",\"partition\":1,\"offset\":10606,\"error\":\"event missing required fields: [occurred_at]\"}",
+        "{\"time\":\"2026-12-19T14:45:35.775347198Z\",\"level\":\"ERROR\",\"msg\":\"record moved to dead_letter\",\"service\":\"aggregator\",\"topic\":\"raw_events\",\"partition\":1,\"offset\":10606,\"attempts\":0,\"error\":\"event missing required fields: [occurred_at]\"}"
+      ],
+      "dead_letter_records_note": "4 poison record(s) appended to the dead_letter topic (offset 1 -> 5.0); left for traceability/replay, no incident/action created.",
+      "dlq_alert": {
+        "fired": true,
+        "fire_seconds": 9.1,
+        "prometheus": [
+          {
+            "labels": {
+              "alertname": "PlatformAggregatorDLQGrowth",
+              "component": "aggregator",
+              "severity": "warning",
+              "team": "platform"
+            },
+            "annotations": {
+              "description": "4.136 raw record(s) were dead-lettered by the aggregator in the last 5m (edap_aggregator_dead_letters_total). Poison records go straight to dead_letter; retry exhaustion also lands there. Inspect the dead_letter topic and aggregator logs, fix the producer/payload, then replay with cmd/dlq-replay.",
+              "runbook": "runbooks/operations/platform-aggregator-dlq-growth.md",
+              "summary": "Aggregator dead-lettered record(s)"
+            },
+            "state": "firing",
+            "activeAt": "2026-12-19T14:45:51.325473639Z",
+            "value": "4.136014035087719e+00"
+          }
+        ],
+        "alertmanager": [
+          {
+            "annotations": {
+              "description": "4.136 raw record(s) were dead-lettered by the aggregator in the last 5m (edap_aggregator_dead_letters_total). Poison records go straight to dead_letter; retry exhaustion also lands there. Inspect the dead_letter topic and aggregator logs, fix the producer/payload, then replay with cmd/dlq-replay.",
+              "runbook": "runbooks/operations/platform-aggregator-dlq-growth.md",
+              "summary": "Aggregator dead-lettered record(s)"
+            },
+            "endsAt": "2026-12-19T14:49:51.325Z",
+            "fingerprint": "e0acb0bffc7fdc34",
+            "receivers": [
+              {
+                "name": "paging"
+              }
+            ],
+            "startsAt": "2026-12-19T14:45:51.325Z",
+            "status": {
+              "inhibitedBy": [],
+              "mutedBy": [],
+              "silencedBy": [],
+              "state": "active"
+            },
+            "updatedAt": "2026-12-19T14:45:51.328Z",
+            "generatorURL": "http://monitoring-kube-prometheus-prometheus.monitoring:9090/graph?g0.expr=sum%28increase%28edap_aggregator_dead_letters_total%7Bjob%3D~%22edap-go-services%7Cedap-aggregator%22%7D%5B5m%5D%29%29+%3E+0&g0.tab=1",
+            "labels": {
+              "alertname": "PlatformAggregatorDLQGrowth",
+              "component": "aggregator",
+              "prometheus": "monitoring/monitoring-kube-prometheus-prometheus",
+              "severity": "warning",
+              "team": "platform"
+            }
+          }
+        ],
+        "sink_fired": true,
+        "sink_fire_seconds": 0.0,
+        "sink_receipt": {
+          "received_at": "2026-12-19T14:45:51.334Z",
+          "path": "/webhook",
+          "remote": "127.0.0.1",
+          "content_length": 1998,
+          "receiver": "paging",
+          "status": "firing",
+          "groupKey": "{}/{alertname=~\"Platform.*|Kafka.*|SLO.*\"}:{alertname=\"PlatformAggregatorDLQGrowth\"}",
+          "groupLabels": {
+            "alertname": "PlatformAggregatorDLQGrowth"
+          },
+          "commonLabels": {
+            "alertname": "PlatformAggregatorDLQGrowth",
+            "component": "aggregator",
+            "prometheus": "monitoring/monitoring-kube-prometheus-prometheus",
+            "severity": "warning",
+            "team": "platform"
+          },
+          "commonAnnotations": {
+            "description": "4.136 raw record(s) were dead-lettered by the aggregator in the last 5m (edap_aggregator_dead_letters_total). Poison records go straight to dead_letter; retry exhaustion also lands there. Inspect the dead_letter topic and aggregator logs, fix the producer/payload, then replay with cmd/dlq-replay.",
+            "runbook": "runbooks/operations/platform-aggregator-dlq-growth.md",
+            "summary": "Aggregator dead-lettered record(s)"
+          },
+          "externalURL": "http://monitoring-kube-prometheus-alertmanager.monitoring:9093",
+          "version": "4",
+          "truncatedAlerts": 0,
+          "alerts": [
+            {
+              "status": "firing",
+              "alertname": "PlatformAggregatorDLQGrowth",
+              "slo_id": null,
+              "severity": "warning",
+              "slo_burn": null,
+              "namespace": null,
+              "labels": {
+                "alertname": "PlatformAggregatorDLQGrowth",
+                "component": "aggregator",
+                "prometheus": "monitoring/monitoring-kube-prometheus-prometheus",
+                "severity": "warning",
+                "team": "platform"
+              },
+              "startsAt": "2026-12-19T14:45:51.325Z",
+              "endsAt": "0001-01-01T00:00:00Z",
+              "annotations": {
+                "description": "4.136 raw record(s) were dead-lettered by the aggregator in the last 5m (edap_aggregator_dead_letters_total). Poison records go straight to dead_letter; retry exhaustion also lands there. Inspect the dead_letter topic and aggregator logs, fix the producer/payload, then replay with cmd/dlq-replay.",
+                "runbook": "runbooks/operations/platform-aggregator-dlq-growth.md",
+                "summary": "Aggregator dead-lettered record(s)"
+              },
+              "generatorURL": "http://monitoring-kube-prometheus-prometheus.monitoring:9090/graph?g0.expr=sum%28increase%28edap_aggregator_dead_letters_total%7Bjob%3D~%22edap-go-services%7Cedap-aggregator%22%7D%5B5m%5D%29%29+%3E+0&g0.tab=1",
+              "fingerprint": "e0acb0bffc7fdc34"
+            }
+          ],
+          "raw": {
+            "receiver": "paging",
+            "status": "firing",
+            "alerts": [
+              {
+                "status": "firing",
+                "labels": {
+                  "alertname": "PlatformAggregatorDLQGrowth",
+                  "component": "aggregator",
+                  "prometheus": "monitoring/monitoring-kube-prometheus-prometheus",
+                  "severity": "warning",
+                  "team": "platform"
+                },
+                "annotations": {
+                  "description": "4.136 raw record(s) were dead-lettered by the aggregator in the last 5m (edap_aggregator_dead_letters_total). Poison records go straight to dead_letter; retry exhaustion also lands there. Inspect the dead_letter topic and aggregator logs, fix the producer/payload, then replay with cmd/dlq-replay.",
+                  "runbook": "runbooks/operations/platform-aggregator-dlq-growth.md",
+                  "summary": "Aggregator dead-lettered record(s)"
+                },
+                "startsAt": "2026-12-19T14:45:51.325Z",
+                "endsAt": "0001-01-01T00:00:00Z",
+                "generatorURL": "http://monitoring-kube-prometheus-prometheus.monitoring:9090/graph?g0.expr=sum%28increase%28edap_aggregator_dead_letters_total%7Bjob%3D~%22edap-go-services%7Cedap-aggregator%22%7D%5B5m%5D%29%29+%3E+0&g0.tab=1",
+                "fingerprint": "e0acb0bffc7fdc34"
+              }
+            ],
+            "notification_reason": "first notification",
+            "groupLabels": {
+              "alertname": "PlatformAggregatorDLQGrowth"
+            },
+            "commonLabels": {
+              "alertname": "PlatformAggregatorDLQGrowth",
+              "component": "aggregator",
+              "prometheus": "monitoring/monitoring-kube-prometheus-prometheus",
+              "severity": "warning",
+              "team": "platform"
+            },
+            "commonAnnotations": {
+              "description": "4.136 raw record(s) were dead-lettered by the aggregator in the last 5m (edap_aggregator_dead_letters_total). Poison records go straight to dead_letter; retry exhaustion also lands there. Inspect the dead_letter topic and aggregator logs, fix the producer/payload, then replay with cmd/dlq-replay.",
+              "runbook": "runbooks/operations/platform-aggregator-dlq-growth.md",
+              "summary": "Aggregator dead-lettered record(s)"
+            },
+            "routeLabels": {},
+            "externalURL": "http://monitoring-kube-prometheus-alertmanager.monitoring:9093",
+            "version": "4",
+            "groupKey": "{}/{alertname=~\"Platform.*|Kafka.*|SLO.*\"}:{alertname=\"PlatformAggregatorDLQGrowth\"}",
+            "truncatedAlerts": 0
+          }
+        }
+      },
+      "slo_alert": {
+        "fired": true,
+        "fire_seconds": 130.5,
+        "prometheus": [
+          {
+            "labels": {
+              "alertname": "SLOAggregatorSettleHealthFastBurn",
+              "component": "aggregator",
+              "severity": "critical",
+              "slo": "true",
+              "slo_burn": "fast",
+              "slo_id": "aggregator-settle-health",
+              "slo_target": "0.995",
+              "slo_window": "7d",
+              "team": "platform"
+            },
+            "annotations": {
+              "dashboard": "http://127.0.0.1:13000/d/edap-slo",
+              "description": "Fast burn for aggregator-settle-health: the 1h burn rate is 25.81x the 99.5% / 7d error budget and the 5m burn rate is also above 14.4x. At this rate the 7d budget would be exhausted in under 12h. Check the SLO board (http://127.0.0.1:13000/d/edap-slo) and follow the SLO runbook (runbooks/operations/slo-runbook.md#slo-2-aggregator-settle-health); the paging sink (logs/paging/alerts.jsonl) records this notification. SLI: good = records settled without a dead letter: outcome processed + suppressed (below aggregation threshold) + duplicate (idempotency hit). bad = dead_letter (poison record, attempts=0, or retry exhaustion). retries that later succeed count as settled; retries are not counted as failures.\n",
+              "runbook": "runbooks/operations/slo-runbook.md#slo-2-aggregator-settle-health",
+              "slo_target": "0.995",
+              "slo_window": "7d",
+              "summary": "SLO fast burn: aggregator-settle-health at 25.81x budget (99.5% / 7d)\n"
+            },
+            "state": "firing",
+            "activeAt": "2026-12-19T14:45:59.67480663Z",
+            "value": "2.5805983349417616e+01"
+          }
+        ],
+        "burn_1h": 25.805983349417616,
+        "burn_5m": 66.65555462955248,
+        "ratio_1h": 0.8709700832529119,
+        "ratio_5m": 0.6667222268522376,
+        "alertmanager": [
+          {
+            "annotations": {
+              "dashboard": "http://127.0.0.1:13000/d/edap-slo",
+              "description": "Fast burn for aggregator-settle-health: the 1h burn rate is 25.81x the 99.5% / 7d error budget and the 5m burn rate is also above 14.4x. At this rate the 7d budget would be exhausted in under 12h. Check the SLO board (http://127.0.0.1:13000/d/edap-slo) and follow the SLO runbook (runbooks/operations/slo-runbook.md#slo-2-aggregator-settle-health); the paging sink (logs/paging/alerts.jsonl) records this notification. SLI: good = records settled without a dead letter: outcome processed + suppressed (below aggregation threshold) + duplicate (idempotency hit). bad = dead_letter (poison record, attempts=0, or retry exhaustion). retries that later succeed count as settled; retries are not counted as failures.\n",
+              "runbook": "runbooks/operations/slo-runbook.md#slo-2-aggregator-settle-health",
+              "slo_target": "0.995",
+              "slo_window": "7d",
+              "summary": "SLO fast burn: aggregator-settle-health at 25.81x budget (99.5% / 7d)\n"
+            },
+            "endsAt": "2026-12-19T14:51:59.674Z",
+            "fingerprint": "eb87c81c2cb06a8b",
+            "receivers": [
+              {
+                "name": "paging"
+              }
+            ],
+            "startsAt": "2026-12-19T14:47:59.674Z",
+            "status": {
+              "inhibitedBy": [],
+              "mutedBy": [],
+              "silencedBy": [],
+              "state": "active"
+            },
+            "updatedAt": "2026-12-19T14:47:59.677Z",
+            "generatorURL": "http://monitoring-kube-prometheus-prometheus.monitoring:9090/graph?g0.expr=%28edap%3Aslo_aggregator_settle_health%3Aburn_1h+%3E+14.4+and+edap%3Aslo_aggregator_settle_health%3Aburn_5m+%3E+14.4%29&g0.tab=1",
+            "labels": {
+              "alertname": "SLOAggregatorSettleHealthFastBurn",
+              "component": "aggregator",
+              "prometheus": "monitoring/monitoring-kube-prometheus-prometheus",
+              "severity": "critical",
+              "slo": "true",
+              "slo_burn": "fast",
+              "slo_id": "aggregator-settle-health",
+              "slo_target": "0.995",
+              "slo_window": "7d",
+              "team": "platform"
+            }
+          }
+        ],
+        "sink_fired": true,
+        "sink_fire_seconds": 0.0,
+        "sink_receipt": {
+          "received_at": "2026-12-19T14:47:59.682Z",
+          "path": "/webhook",
+          "remote": "127.0.0.1",
+          "content_length": 3335,
+          "receiver": "paging",
+          "status": "firing",
+          "groupKey": "{}/{alertname=~\"Platform.*|Kafka.*|SLO.*\"}:{alertname=\"SLOAggregatorSettleHealthFastBurn\"}",
+          "groupLabels": {
+            "alertname": "SLOAggregatorSettleHealthFastBurn"
+          },
+          "commonLabels": {
+            "alertname": "SLOAggregatorSettleHealthFastBurn",
+            "component": "aggregator",
+            "prometheus": "monitoring/monitoring-kube-prometheus-prometheus",
+            "severity": "critical",
+            "slo": "true",
+            "slo_burn": "fast",
+            "slo_id": "aggregator-settle-health",
+            "slo_target": "0.995",
+            "slo_window": "7d",
+            "team": "platform"
+          },
+          "commonAnnotations": {
+            "dashboard": "http://127.0.0.1:13000/d/edap-slo",
+            "description": "Fast burn for aggregator-settle-health: the 1h burn rate is 25.81x the 99.5% / 7d error budget and the 5m burn rate is also above 14.4x. At this rate the 7d budget would be exhausted in under 12h. Check the SLO board (http://127.0.0.1:13000/d/edap-slo) and follow the SLO runbook (runbooks/operations/slo-runbook.md#slo-2-aggregator-settle-health); the paging sink (logs/paging/alerts.jsonl) records this notification. SLI: good = records settled without a dead letter: outcome processed + suppressed (below aggregation threshold) + duplicate (idempotency hit). bad = dead_letter (poison record, attempts=0, or retry exhaustion). retries that later succeed count as settled; retries are not counted as failures.\n",
+            "runbook": "runbooks/operations/slo-runbook.md#slo-2-aggregator-settle-health",
+            "slo_target": "0.995",
+            "slo_window": "7d",
+            "summary": "SLO fast burn: aggregator-settle-health at 25.81x budget (99.5% / 7d)\n"
+          },
+          "externalURL": "http://monitoring-kube-prometheus-alertmanager.monitoring:9093",
+          "version": "4",
+          "truncatedAlerts": 0,
+          "alerts": [
+            {
+              "status": "firing",
+              "alertname": "SLOAggregatorSettleHealthFastBurn",
+              "slo_id": "aggregator-settle-health",
+              "severity": "critical",
+              "slo_burn": "fast",
+              "namespace": null,
+              "labels": {
+                "alertname": "SLOAggregatorSettleHealthFastBurn",
+                "component": "aggregator",
+                "prometheus": "monitoring/monitoring-kube-prometheus-prometheus",
+                "severity": "critical",
+                "slo": "true",
+                "slo_burn": "fast",
+                "slo_id": "aggregator-settle-health",
+                "slo_target": "0.995",
+                "slo_window": "7d",
+                "team": "platform"
+              },
+              "startsAt": "2026-12-19T14:47:59.674Z",
+              "endsAt": "0001-01-01T00:00:00Z",
+              "annotations": {
+                "dashboard": "http://127.0.0.1:13000/d/edap-slo",
+                "description": "Fast burn for aggregator-settle-health: the 1h burn rate is 25.81x the 99.5% / 7d error budget and the 5m burn rate is also above 14.4x. At this rate the 7d budget would be exhausted in under 12h. Check the SLO board (http://127.0.0.1:13000/d/edap-slo) and follow the SLO runbook (runbooks/operations/slo-runbook.md#slo-2-aggregator-settle-health); the paging sink (logs/paging/alerts.jsonl) records this notification. SLI: good = records settled without a dead letter: outcome processed + suppressed (below aggregation threshold) + duplicate (idempotency hit). bad = dead_letter (poison record, attempts=0, or retry exhaustion). retries that later succeed count as settled; retries are not counted as failures.\n",
+                "runbook": "runbooks/operations/slo-runbook.md#slo-2-aggregator-settle-health",
+                "slo_target": "0.995",
+                "slo_window": "7d",
+                "summary": "SLO fast burn: aggregator-settle-health at 25.81x budget (99.5% / 7d)\n"
+              },
+              "generatorURL": "http://monitoring-kube-prometheus-prometheus.monitoring:9090/graph?g0.expr=%28edap%3Aslo_aggregator_settle_health%3Aburn_1h+%3E+14.4+and+edap%3Aslo_aggregator_settle_health%3Aburn_5m+%3E+14.4%29&g0.tab=1",
+              "fingerprint": "eb87c81c2cb06a8b"
+            }
+          ],
+          "raw": {
+            "receiver": "paging",
+            "status": "firing",
+            "alerts": [
+              {
+                "status": "firing",
+                "labels": {
+                  "alertname": "SLOAggregatorSettleHealthFastBurn",
+                  "component": "aggregator",
+                  "prometheus": "monitoring/monitoring-kube-prometheus-prometheus",
+                  "severity": "critical",
+                  "slo": "true",
+                  "slo_burn": "fast",
+                  "slo_id": "aggregator-settle-health",
+                  "slo_target": "0.995",
+                  "slo_window": "7d",
+                  "team": "platform"
+                },
+                "annotations": {
+                  "dashboard": "http://127.0.0.1:13000/d/edap-slo",
+                  "description": "Fast burn for aggregator-settle-health: the 1h burn rate is 25.81x the 99.5% / 7d error budget and the 5m burn rate is also above 14.4x. At this rate the 7d budget would be exhausted in under 12h. Check the SLO board (http://127.0.0.1:13000/d/edap-slo) and follow the SLO runbook (runbooks/operations/slo-runbook.md#slo-2-aggregator-settle-health); the paging sink (logs/paging/alerts.jsonl) records this notification. SLI: good = records settled without a dead letter: outcome processed + suppressed (below aggregation threshold) + duplicate (idempotency hit). bad = dead_letter (poison record, attempts=0, or retry exhaustion). retries that later succeed count as settled; retries are not counted as failures.\n",
+                  "runbook": "runbooks/operations/slo-runbook.md#slo-2-aggregator-settle-health",
+                  "slo_target": "0.995",
+                  "slo_window": "7d",
+                  "summary": "SLO fast burn: aggregator-settle-health at 25.81x budget (99.5% / 7d)\n"
+                },
+                "startsAt": "2026-12-19T14:47:59.674Z",
+                "endsAt": "0001-01-01T00:00:00Z",
+                "generatorURL": "http://monitoring-kube-prometheus-prometheus.monitoring:9090/graph?g0.expr=%28edap%3Aslo_aggregator_settle_health%3Aburn_1h+%3E+14.4+and+edap%3Aslo_aggregator_settle_health%3Aburn_5m+%3E+14.4%29&g0.tab=1",
+                "fingerprint": "eb87c81c2cb06a8b"
+              }
+            ],
+            "notification_reason": "first notification",
+            "groupLabels": {
+              "alertname": "SLOAggregatorSettleHealthFastBurn"
+            },
+            "commonLabels": {
+              "alertname": "SLOAggregatorSettleHealthFastBurn",
+              "component": "aggregator",
+              "prometheus": "monitoring/monitoring-kube-prometheus-prometheus",
+              "severity": "critical",
+              "slo": "true",
+              "slo_burn": "fast",
+              "slo_id": "aggregator-settle-health",
+              "slo_target": "0.995",
+              "slo_window": "7d",
+              "team": "platform"
+            },
+            "commonAnnotations": {
+              "dashboard": "http://127.0.0.1:13000/d/edap-slo",
+              "description": "Fast burn for aggregator-settle-health: the 1h burn rate is 25.81x the 99.5% / 7d error budget and the 5m burn rate is also above 14.4x. At this rate the 7d budget would be exhausted in under 12h. Check the SLO board (http://127.0.0.1:13000/d/edap-slo) and follow the SLO runbook (runbooks/operations/slo-runbook.md#slo-2-aggregator-settle-health); the paging sink (logs/paging/alerts.jsonl) records this notification. SLI: good = records settled without a dead letter: outcome processed + suppressed (below aggregation threshold) + duplicate (idempotency hit). bad = dead_letter (poison record, attempts=0, or retry exhaustion). retries that later succeed count as settled; retries are not counted as failures.\n",
+              "runbook": "runbooks/operations/slo-runbook.md#slo-2-aggregator-settle-health",
+              "slo_target": "0.995",
+              "slo_window": "7d",
+              "summary": "SLO fast burn: aggregator-settle-health at 25.81x budget (99.5% / 7d)\n"
+            },
+            "routeLabels": {},
+            "externalURL": "http://monitoring-kube-prometheus-alertmanager.monitoring:9093",
+            "version": "4",
+            "groupKey": "{}/{alertname=~\"Platform.*|Kafka.*|SLO.*\"}:{alertname=\"SLOAggregatorSettleHealthFastBurn\"}",
+            "truncatedAlerts": 0
+          }
+        }
+      },
+      "finished_at": "2026-12-19T14:48:02Z",
+      "gateway_isolation": {
+        "gateway_accepted_before": 47.0,
+        "gateway_accepted_after": 48.0,
+        "gateway_accepted_delta": 1.0,
+        "gateway_fault_events_during_drill": [],
+        "platform_or_slo_lines_in_gateway_logs": [],
+        "ok": true
+      }
+    },
+    "kafka_exporter_down": {
+      "started_at": "2026-12-19T14:48:03Z",
+      "alertname": "KafkaExporterDown",
+      "steps": [],
+      "before": {
+        "up": 1.0,
+        "container": "edap-kafka-exporter Up 4 hours",
+        "gateway_accepted": 48.0,
+        "kafka_alert_prom": []
+      },
+      "stop": {
+        "exit_code": 0,
+        "stdout": "edap-kafka-exporter",
+        "stderr": ""
+      },
+      "target_down": {
+        "ok": true,
+        "seconds": 6.1,
+        "kafka_brokers": null
+      },
+      "alert": {
+        "fired": true,
+        "fire_seconds": 73.0,
+        "prometheus": [
+          {
+            "labels": {
+              "alertname": "KafkaExporterDown",
+              "component": "kafka",
+              "instance": "host.docker.internal:9308",
+              "job": "kafka-exporter",
+              "severity": "warning"
+            },
+            "annotations": {
+              "description": "job=kafka-exporter instance=host.docker.internal:9308 has been unscraped/down for 1m; Kafka broker and consumer-group metrics are stale or missing.",
+              "summary": "kafka-exporter scrape target is down"
+            },
+            "state": "firing",
+            "activeAt": "2026-12-19T14:48:21.978461757Z",
+            "value": "0e+00"
+          }
+        ],
+        "alertmanager": [
+          {
+            "annotations": {
+              "description": "job=kafka-exporter instance=host.docker.internal:9308 has been unscraped/down for 1m; Kafka broker and consumer-group metrics are stale or missing.",
+              "summary": "kafka-exporter scrape target is down"
+            },
+            "endsAt": "2026-12-19T14:53:21.978Z",
+            "fingerprint": "d21e4e05c5380a43",
+            "receivers": [
+              {
+                "name": "paging"
+              }
+            ],
+            "startsAt": "2026-12-19T14:49:21.978Z",
+            "status": {
+              "inhibitedBy": [],
+              "mutedBy": [],
+              "silencedBy": [],
+              "state": "active"
+            },
+            "updatedAt": "2026-12-19T14:49:21.980Z",
+            "generatorURL": "http://monitoring-kube-prometheus-prometheus.monitoring:9090/graph?g0.expr=up%7Bjob%3D%22kafka-exporter%22%7D+%3D%3D+0&g0.tab=1",
+            "labels": {
+              "alertname": "KafkaExporterDown",
+              "component": "kafka",
+              "instance": "host.docker.internal:9308",
+              "job": "kafka-exporter",
+              "prometheus": "monitoring/monitoring-kube-prometheus-prometheus",
+              "severity": "warning"
+            }
+          }
+        ],
+        "sink_fired": true,
+        "sink_fire_seconds": 0.0,
+        "sink_receipt": {
+          "received_at": "2026-12-19T14:49:22.000Z",
+          "path": "/webhook",
+          "remote": "127.0.0.1",
+          "content_length": 1527,
+          "receiver": "paging",
+          "status": "firing",
+          "groupKey": "{}/{alertname=~\"Platform.*|Kafka.*|SLO.*\"}:{alertname=\"KafkaExporterDown\"}",
+          "groupLabels": {
+            "alertname": "KafkaExporterDown"
+          },
+          "commonLabels": {
+            "alertname": "KafkaExporterDown",
+            "component": "kafka",
+            "instance": "host.docker.internal:9308",
+            "job": "kafka-exporter",
+            "prometheus": "monitoring/monitoring-kube-prometheus-prometheus",
+            "severity": "warning"
+          },
+          "commonAnnotations": {
+            "description": "job=kafka-exporter instance=host.docker.internal:9308 has been unscraped/down for 1m; Kafka broker and consumer-group metrics are stale or missing.",
+            "summary": "kafka-exporter scrape target is down"
+          },
+          "externalURL": "http://monitoring-kube-prometheus-alertmanager.monitoring:9093",
+          "version": "4",
+          "truncatedAlerts": 0,
+          "alerts": [
+            {
+              "status": "firing",
+              "alertname": "KafkaExporterDown",
+              "slo_id": null,
+              "severity": "warning",
+              "slo_burn": null,
+              "namespace": null,
+              "labels": {
+                "alertname": "KafkaExporterDown",
+                "component": "kafka",
+                "instance": "host.docker.internal:9308",
+                "job": "kafka-exporter",
+                "prometheus": "monitoring/monitoring-kube-prometheus-prometheus",
+                "severity": "warning"
+              },
+              "startsAt": "2026-12-19T14:49:21.978Z",
+              "endsAt": "0001-01-01T00:00:00Z",
+              "annotations": {
+                "description": "job=kafka-exporter instance=host.docker.internal:9308 has been unscraped/down for 1m; Kafka broker and consumer-group metrics are stale or missing.",
+                "summary": "kafka-exporter scrape target is down"
+              },
+              "generatorURL": "http://monitoring-kube-prometheus-prometheus.monitoring:9090/graph?g0.expr=up%7Bjob%3D%22kafka-exporter%22%7D+%3D%3D+0&g0.tab=1",
+              "fingerprint": "d21e4e05c5380a43"
+            }
+          ],
+          "raw": {
+            "receiver": "paging",
+            "status": "firing",
+            "alerts": [
+              {
+                "status": "firing",
+                "labels": {
+                  "alertname": "KafkaExporterDown",
+                  "component": "kafka",
+                  "instance": "host.docker.internal:9308",
+                  "job": "kafka-exporter",
+                  "prometheus": "monitoring/monitoring-kube-prometheus-prometheus",
+                  "severity": "warning"
+                },
+                "annotations": {
+                  "description": "job=kafka-exporter instance=host.docker.internal:9308 has been unscraped/down for 1m; Kafka broker and consumer-group metrics are stale or missing.",
+                  "summary": "kafka-exporter scrape target is down"
+                },
+                "startsAt": "2026-12-19T14:49:21.978Z",
+                "endsAt": "0001-01-01T00:00:00Z",
+                "generatorURL": "http://monitoring-kube-prometheus-prometheus.monitoring:9090/graph?g0.expr=up%7Bjob%3D%22kafka-exporter%22%7D+%3D%3D+0&g0.tab=1",
+                "fingerprint": "d21e4e05c5380a43"
+              }
+            ],
+            "notification_reason": "first notification",
+            "groupLabels": {
+              "alertname": "KafkaExporterDown"
+            },
+            "commonLabels": {
+              "alertname": "KafkaExporterDown",
+              "component": "kafka",
+              "instance": "host.docker.internal:9308",
+              "job": "kafka-exporter",
+              "prometheus": "monitoring/monitoring-kube-prometheus-prometheus",
+              "severity": "warning"
+            },
+            "commonAnnotations": {
+              "description": "job=kafka-exporter instance=host.docker.internal:9308 has been unscraped/down for 1m; Kafka broker and consumer-group metrics are stale or missing.",
+              "summary": "kafka-exporter scrape target is down"
+            },
+            "routeLabels": {},
+            "externalURL": "http://monitoring-kube-prometheus-alertmanager.monitoring:9093",
+            "version": "4",
+            "groupKey": "{}/{alertname=~\"Platform.*|Kafka.*|SLO.*\"}:{alertname=\"KafkaExporterDown\"}",
+            "truncatedAlerts": 0
+          }
+        }
+      },
+      "gateway_isolation": {
+        "gateway_accepted_before": 48.0,
+        "gateway_accepted_after": 48.0,
+        "gateway_fault_events_during_drill": [],
+        "kafka_alert_lines_in_gateway_logs": [],
+        "ok": true
+      },
+      "start": {
+        "exit_code": 0,
+        "stdout": "edap-kafka-exporter",
+        "stderr": ""
+      },
+      "started_again": true,
+      "target_back": {
+        "ok": true,
+        "seconds": 15.3
+      },
+      "prometheus_inactive": {
+        "ok": true,
+        "seconds": 12.2
+      },
+      "after": {
+        "up": 1.0,
+        "container": "edap-kafka-exporter Up 28 seconds",
+        "kafka_brokers": 1.0
+      },
+      "finished_at": "2026-12-19T14:49:52Z"
+    }
+  },
+  "sink": {
+    "url": "http://127.0.0.1:19095",
+    "health_before": {
+      "status": "ok",
+      "received": 0,
+      "last_received_at": null,
+      "last": [],
+      "out": "I:\\DATA\\\u5b66\u4e60\\\u4e2a\u4eba\u9879\u76ee\\event-driven-agent\\logs\\paging\\alerts.jsonl",
+      "now": "2026-12-19T14:45:32.952Z"
+    },
+    "file": "logs\\paging\\alerts.jsonl",
+    "health_after": {
+      "status": "ok",
+      "received": 6,
+      "last_received_at": "2026-12-19T14:50:59.681Z",
+      "last": [
+        {
+          "received_at": "2026-12-19T14:47:59.682Z",
+          "receiver": "paging",
+          "status": "firing",
+          "alerts": [
+            {
+              "alertname": "SLOAggregatorSettleHealthFastBurn",
+              "status": "firing",
+              "slo_id": "aggregator-settle-health"
+            }
+          ]
+        },
+        {
+          "received_at": "2026-12-19T14:49:22.000Z",
+          "receiver": "paging",
+          "status": "firing",
+          "alerts": [
+            {
+              "alertname": "KafkaExporterDown",
+              "status": "firing",
+              "slo_id": null
+            }
+          ]
+        },
+        {
+          "received_at": "2026-12-19T14:50:22.012Z",
+          "receiver": "paging",
+          "status": "resolved",
+          "alerts": [
+            {
+              "alertname": "KafkaExporterDown",
+              "status": "resolved",
+              "slo_id": null
+            }
+          ]
+        },
+        {
+          "received_at": "2026-12-19T14:50:51.341Z",
+          "receiver": "paging",
+          "status": "resolved",
+          "alerts": [
+            {
+              "alertname": "PlatformAggregatorDLQGrowth",
+              "status": "resolved",
+              "slo_id": null
+            }
+          ]
+        },
+        {
+          "received_at": "2026-12-19T14:50:59.681Z",
+          "receiver": "paging",
+          "status": "resolved",
+          "alerts": [
+            {
+              "alertname": "SLOAggregatorSettleHealthFastBurn",
+              "status": "resolved",
+              "slo_id": "aggregator-settle-health"
+            }
+          ]
+        }
+      ],
+      "out": "I:\\DATA\\\u5b66\u4e60\\\u4e2a\u4eba\u9879\u76ee\\event-driven-agent\\logs\\paging\\alerts.jsonl",
+      "now": "2026-12-19T14:51:06.129Z"
+    },
+    "records_total": 6,
+    "receipts": [
+      {
+        "received_at": "2026-12-19T14:45:51.334Z",
+        "receiver": "paging",
+        "status": "firing",
+        "alerts": [
+          {
+            "alertname": "PlatformAggregatorDLQGrowth",
+            "status": "firing",
+            "slo_id": null,
+            "slo_burn": null,
+            "severity": "warning"
+          }
+        ]
+      },
+      {
+        "received_at": "2026-12-19T14:47:59.682Z",
+        "receiver": "paging",
+        "status": "firing",
+        "alerts": [
+          {
+            "alertname": "SLOAggregatorSettleHealthFastBurn",
+            "status": "firing",
+            "slo_id": "aggregator-settle-health",
+            "slo_burn": "fast",
+            "severity": "critical"
+          }
+        ]
+      },
+      {
+        "received_at": "2026-12-19T14:49:22.000Z",
+        "receiver": "paging",
+        "status": "firing",
+        "alerts": [
+          {
+            "alertname": "KafkaExporterDown",
+            "status": "firing",
+            "slo_id": null,
+            "slo_burn": null,
+            "severity": "warning"
+          }
+        ]
+      },
+      {
+        "received_at": "2026-12-19T14:50:22.012Z",
+        "receiver": "paging",
+        "status": "resolved",
+        "alerts": [
+          {
+            "alertname": "KafkaExporterDown",
+            "status": "resolved",
+            "slo_id": null,
+            "slo_burn": null,
+            "severity": "warning"
+          }
+        ]
+      },
+      {
+        "received_at": "2026-12-19T14:50:51.341Z",
+        "receiver": "paging",
+        "status": "resolved",
+        "alerts": [
+          {
+            "alertname": "PlatformAggregatorDLQGrowth",
+            "status": "resolved",
+            "slo_id": null,
+            "slo_burn": null,
+            "severity": "warning"
+          }
+        ]
+      },
+      {
+        "received_at": "2026-12-19T14:50:59.681Z",
+        "receiver": "paging",
+        "status": "resolved",
+        "alerts": [
+          {
+            "alertname": "SLOAggregatorSettleHealthFastBurn",
+            "status": "resolved",
+            "slo_id": "aggregator-settle-health",
+            "slo_burn": "fast",
+            "severity": "critical"
+          }
+        ]
+      }
+    ]
+  },
+  "route": {
+    "fault_matcher_present": true,
+    "paging_matcher_present": true,
+    "paging_receiver_present": true,
+    "paging_url_redacted_in_status": true,
+    "fault_webhook_receiver_present": true,
+    "receivers": [
+      "null",
+      "webhook",
+      "paging"
+    ]
+  },
+  "fault_chain": {
+    "route_applied_at": "2026-12-19T14:39:32Z",
+    "prometheus_fault_alerts": [
+      {
+        "alertname": "KubePVCPendingFault",
+        "state": "firing",
+        "activeAt": "2026-12-19T14:44:56.535644634Z"
+      }
+    ],
+    "alertmanager_fault_alerts": [
+      {
+        "alertname": "KubePVCPendingFault",
+        "receivers": [
+          "webhook"
+        ],
+        "startsAt": "2026-12-19T14:44:56.535Z",
+        "status": "active"
+      }
+    ],
+    "gateway_fault_events_since_route": [
+      {
+        "time": "2026-12-19T14:40:26.574146361Z",
+        "type": "pod_pending",
+        "event_id": "3594f80e-78c3-5411-bbdf-44f22a7f701d"
+      },
+      {
+        "time": "2026-12-19T14:40:36.55903805Z",
+        "type": "crashloop_backoff",
+        "event_id": "5ffbb4c3-a4d4-5d9a-bac5-48965174e818"
+      },
+      {
+        "time": "2026-12-19T14:40:47.341952151Z",
+        "type": "crashloop_backoff",
+        "event_id": "cc98b287-539a-5367-accf-239cd4103cad"
+      },
+      {
+        "time": "2026-12-19T14:40:47.384487462Z",
+        "type": "crashloop_backoff",
+        "event_id": "3d6cea1c-6ca8-5905-89e9-24fb9a370fa2"
+      },
+      {
+        "time": "2026-12-19T14:42:56.559825155Z",
+        "type": "oom_killed",
+        "event_id": "120a8a9d-c776-573d-89b2-6f7619829eb8"
+      },
+      {
+        "time": "2026-12-19T14:43:02.741219971Z",
+        "type": "oom_killed",
+        "event_id": "643f0b3f-96c5-5b8c-808d-bc6ce0de7604"
+      },
+      {
+        "time": "2026-12-19T14:43:02.776139687Z",
+        "type": "oom_killed",
+        "event_id": "c48d87a7-3a01-5af7-8516-19336afddc68"
+      },
+      {
+        "time": "2026-12-19T14:44:06.550277219Z",
+        "type": "image_pull_backoff",
+        "event_id": "0210d278-0085-5585-8908-38ed3a81a044"
+      },
+      {
+        "time": "2026-12-19T14:44:12.1902629Z",
+        "type": "image_pull_backoff",
+        "event_id": "a241e77c-6705-582b-b330-292d8c8b0950"
+      },
+      {
+        "time": "2026-12-19T14:44:12.204940251Z",
+        "type": "image_pull_backoff",
+        "event_id": "aa342714-cbf0-519e-b0b5-65dca78114bc"
+      },
+      {
+        "time": "2026-12-19T14:44:56.550406287Z",
+        "type": "pvc_pending",
+        "event_id": "92d9eeb1-e449-51fe-83f5-4c243d4a594d"
+      },
+      {
+        "time": "2026-12-19T14:44:59.506992338Z",
+        "type": "pvc_pending",
+        "event_id": "7e64acf5-1881-503a-97df-4d0a53d0abd6"
+      },
+      {
+        "time": "2026-12-19T14:44:59.522523199Z",
+        "type": "pvc_pending",
+        "event_id": "12969645-bdad-5796-a913-5c66340017c6"
+      }
+    ],
+    "gateway_fault_event_count_since_route": 13,
+    "note": "Gateway 'raw event accepted' lines after the paging route was applied; every *Fault alert still routes to the `webhook` receiver (gateway) while the paging route only matches Platform*/Kafka*/SLO*."
+  },
+  "resolution": {
+    "waited": true,
+    "watch": [
+      "PlatformAggregatorDLQGrowth",
+      "SLOAggregatorSettleHealthFastBurn",
+      "KafkaExporterDown"
+    ],
+    "elapsed_s": 73.7,
+    "history": [
+      {
+        "t": "2026-12-19T14:49:52Z",
+        "elapsed_s": 0.3,
+        "am_active": {
+          "PlatformAggregatorDLQGrowth": 1,
+          "SLOAggregatorSettleHealthFastBurn": 1,
+          "KafkaExporterDown": 0
+        },
+        "prom": {
+          "PlatformAggregatorDLQGrowth": "firing",
+          "SLOAggregatorSettleHealthFastBurn": "firing",
+          "KafkaExporterDown": "none"
+        },
+        "prom_slo": "firing",
+        "resolved_receipts": []
+      },
+      {
+        "t": "2026-12-19T14:50:41Z",
+        "elapsed_s": 49.4,
+        "am_active": {
+          "PlatformAggregatorDLQGrowth": 0,
+          "SLOAggregatorSettleHealthFastBurn": 1,
+          "KafkaExporterDown": 0
+        },
+        "prom": {
+          "PlatformAggregatorDLQGrowth": "none",
+          "SLOAggregatorSettleHealthFastBurn": "firing",
+          "KafkaExporterDown": "none"
+        },
+        "prom_slo": "firing",
+        "resolved_receipts": [
+          "KafkaExporterDown"
+        ]
+      },
+      {
+        "t": "2026-12-19T14:50:49Z",
+        "elapsed_s": 57.4,
+        "am_active": {
+          "PlatformAggregatorDLQGrowth": 0,
+          "SLOAggregatorSettleHealthFastBurn": 0,
+          "KafkaExporterDown": 0
+        },
+        "prom": {
+          "PlatformAggregatorDLQGrowth": "none",
+          "SLOAggregatorSettleHealthFastBurn": "none",
+          "KafkaExporterDown": "none"
+        },
+        "prom_slo": "none",
+        "resolved_receipts": [
+          "KafkaExporterDown"
+        ]
+      }
+    ],
+    "resolved_receipts": {
+      "KafkaExporterDown": {
+        "received_at": "2026-12-19T14:50:22.012Z",
+        "path": "/webhook",
+        "remote": "127.0.0.1",
+        "content_length": 1536,
+        "receiver": "paging",
+        "status": "resolved",
+        "groupKey": "{}/{alertname=~\"Platform.*|Kafka.*|SLO.*\"}:{alertname=\"KafkaExporterDown\"}",
+        "groupLabels": {
+          "alertname": "KafkaExporterDown"
+        },
+        "commonLabels": {
+          "alertname": "KafkaExporterDown",
+          "component": "kafka",
+          "instance": "host.docker.internal:9308",
+          "job": "kafka-exporter",
+          "prometheus": "monitoring/monitoring-kube-prometheus-prometheus",
+          "severity": "warning"
+        },
+        "commonAnnotations": {
+          "description": "job=kafka-exporter instance=host.docker.internal:9308 has been unscraped/down for 1m; Kafka broker and consumer-group metrics are stale or missing.",
+          "summary": "kafka-exporter scrape target is down"
+        },
+        "externalURL": "http://monitoring-kube-prometheus-alertmanager.monitoring:9093",
+        "version": "4",
+        "truncatedAlerts": 0,
+        "alerts": [
+          {
+            "status": "resolved",
+            "alertname": "KafkaExporterDown",
+            "slo_id": null,
+            "severity": "warning",
+            "slo_burn": null,
+            "namespace": null,
+            "labels": {
+              "alertname": "KafkaExporterDown",
+              "component": "kafka",
+              "instance": "host.docker.internal:9308",
+              "job": "kafka-exporter",
+              "prometheus": "monitoring/monitoring-kube-prometheus-prometheus",
+              "severity": "warning"
+            },
+            "startsAt": "2026-12-19T14:49:21.978Z",
+            "endsAt": "2026-12-19T14:49:51.978Z",
+            "annotations": {
+              "description": "job=kafka-exporter instance=host.docker.internal:9308 has been unscraped/down for 1m; Kafka broker and consumer-group metrics are stale or missing.",
+              "summary": "kafka-exporter scrape target is down"
+            },
+            "generatorURL": "http://monitoring-kube-prometheus-prometheus.monitoring:9090/graph?g0.expr=up%7Bjob%3D%22kafka-exporter%22%7D+%3D%3D+0&g0.tab=1",
+            "fingerprint": "d21e4e05c5380a43"
+          }
+        ],
+        "raw": {
+          "receiver": "paging",
+          "status": "resolved",
+          "alerts": [
+            {
+              "status": "resolved",
+              "labels": {
+                "alertname": "KafkaExporterDown",
+                "component": "kafka",
+                "instance": "host.docker.internal:9308",
+                "job": "kafka-exporter",
+                "prometheus": "monitoring/monitoring-kube-prometheus-prometheus",
+                "severity": "warning"
+              },
+              "annotations": {
+                "description": "job=kafka-exporter instance=host.docker.internal:9308 has been unscraped/down for 1m; Kafka broker and consumer-group metrics are stale or missing.",
+                "summary": "kafka-exporter scrape target is down"
+              },
+              "startsAt": "2026-12-19T14:49:21.978Z",
+              "endsAt": "2026-12-19T14:49:51.978Z",
+              "generatorURL": "http://monitoring-kube-prometheus-prometheus.monitoring:9090/graph?g0.expr=up%7Bjob%3D%22kafka-exporter%22%7D+%3D%3D+0&g0.tab=1",
+              "fingerprint": "d21e4e05c5380a43"
+            }
+          ],
+          "notification_reason": "all alerts resolved",
+          "groupLabels": {
+            "alertname": "KafkaExporterDown"
+          },
+          "commonLabels": {
+            "alertname": "KafkaExporterDown",
+            "component": "kafka",
+            "instance": "host.docker.internal:9308",
+            "job": "kafka-exporter",
+            "prometheus": "monitoring/monitoring-kube-prometheus-prometheus",
+            "severity": "warning"
+          },
+          "commonAnnotations": {
+            "description": "job=kafka-exporter instance=host.docker.internal:9308 has been unscraped/down for 1m; Kafka broker and consumer-group metrics are stale or missing.",
+            "summary": "kafka-exporter scrape target is down"
+          },
+          "routeLabels": {},
+          "externalURL": "http://monitoring-kube-prometheus-alertmanager.monitoring:9093",
+          "version": "4",
+          "groupKey": "{}/{alertname=~\"Platform.*|Kafka.*|SLO.*\"}:{alertname=\"KafkaExporterDown\"}",
+          "truncatedAlerts": 0
+        }
+      },
+      "PlatformAggregatorDLQGrowth": {
+        "received_at": "2026-12-19T14:50:51.341Z",
+        "path": "/webhook",
+        "remote": "127.0.0.1",
+        "content_length": 2007,
+        "receiver": "paging",
+        "status": "resolved",
+        "groupKey": "{}/{alertname=~\"Platform.*|Kafka.*|SLO.*\"}:{alertname=\"PlatformAggregatorDLQGrowth\"}",
+        "groupLabels": {
+          "alertname": "PlatformAggregatorDLQGrowth"
+        },
+        "commonLabels": {
+          "alertname": "PlatformAggregatorDLQGrowth",
+          "component": "aggregator",
+          "prometheus": "monitoring/monitoring-kube-prometheus-prometheus",
+          "severity": "warning",
+          "team": "platform"
+        },
+        "commonAnnotations": {
+          "description": "4.136 raw record(s) were dead-lettered by the aggregator in the last 5m (edap_aggregator_dead_letters_total). Poison records go straight to dead_letter; retry exhaustion also lands there. Inspect the dead_letter topic and aggregator logs, fix the producer/payload, then replay with cmd/dlq-replay.",
+          "runbook": "runbooks/operations/platform-aggregator-dlq-growth.md",
+          "summary": "Aggregator dead-lettered record(s)"
+        },
+        "externalURL": "http://monitoring-kube-prometheus-alertmanager.monitoring:9093",
+        "version": "4",
+        "truncatedAlerts": 0,
+        "alerts": [
+          {
+            "status": "resolved",
+            "alertname": "PlatformAggregatorDLQGrowth",
+            "slo_id": null,
+            "severity": "warning",
+            "slo_burn": null,
+            "namespace": null,
+            "labels": {
+              "alertname": "PlatformAggregatorDLQGrowth",
+              "component": "aggregator",
+              "prometheus": "monitoring/monitoring-kube-prometheus-prometheus",
+              "severity": "warning",
+              "team": "platform"
+            },
+            "startsAt": "2026-12-19T14:45:51.325Z",
+            "endsAt": "2026-12-19T14:50:36.325Z",
+            "annotations": {
+              "description": "4.136 raw record(s) were dead-lettered by the aggregator in the last 5m (edap_aggregator_dead_letters_total). Poison records go straight to dead_letter; retry exhaustion also lands there. Inspect the dead_letter topic and aggregator logs, fix the producer/payload, then replay with cmd/dlq-replay.",
+              "runbook": "runbooks/operations/platform-aggregator-dlq-growth.md",
+              "summary": "Aggregator dead-lettered record(s)"
+            },
+            "generatorURL": "http://monitoring-kube-prometheus-prometheus.monitoring:9090/graph?g0.expr=sum%28increase%28edap_aggregator_dead_letters_total%7Bjob%3D~%22edap-go-services%7Cedap-aggregator%22%7D%5B5m%5D%29%29+%3E+0&g0.tab=1",
+            "fingerprint": "e0acb0bffc7fdc34"
+          }
+        ],
+        "raw": {
+          "receiver": "paging",
+          "status": "resolved",
+          "alerts": [
+            {
+              "status": "resolved",
+              "labels": {
+                "alertname": "PlatformAggregatorDLQGrowth",
+                "component": "aggregator",
+                "prometheus": "monitoring/monitoring-kube-prometheus-prometheus",
+                "severity": "warning",
+                "team": "platform"
+              },
+              "annotations": {
+                "description": "4.136 raw record(s) were dead-lettered by the aggregator in the last 5m (edap_aggregator_dead_letters_total). Poison records go straight to dead_letter; retry exhaustion also lands there. Inspect the dead_letter topic and aggregator logs, fix the producer/payload, then replay with cmd/dlq-replay.",
+                "runbook": "runbooks/operations/platform-aggregator-dlq-growth.md",
+                "summary": "Aggregator dead-lettered record(s)"
+              },
+              "startsAt": "2026-12-19T14:45:51.325Z",
+              "endsAt": "2026-12-19T14:50:36.325Z",
+              "generatorURL": "http://monitoring-kube-prometheus-prometheus.monitoring:9090/graph?g0.expr=sum%28increase%28edap_aggregator_dead_letters_total%7Bjob%3D~%22edap-go-services%7Cedap-aggregator%22%7D%5B5m%5D%29%29+%3E+0&g0.tab=1",
+              "fingerprint": "e0acb0bffc7fdc34"
+            }
+          ],
+          "notification_reason": "all alerts resolved",
+          "groupLabels": {
+            "alertname": "PlatformAggregatorDLQGrowth"
+          },
+          "commonLabels": {
+            "alertname": "PlatformAggregatorDLQGrowth",
+            "component": "aggregator",
+            "prometheus": "monitoring/monitoring-kube-prometheus-prometheus",
+            "severity": "warning",
+            "team": "platform"
+          },
+          "commonAnnotations": {
+            "description": "4.136 raw record(s) were dead-lettered by the aggregator in the last 5m (edap_aggregator_dead_letters_total). Poison records go straight to dead_letter; retry exhaustion also lands there. Inspect the dead_letter topic and aggregator logs, fix the producer/payload, then replay with cmd/dlq-replay.",
+            "runbook": "runbooks/operations/platform-aggregator-dlq-growth.md",
+            "summary": "Aggregator dead-lettered record(s)"
+          },
+          "routeLabels": {},
+          "externalURL": "http://monitoring-kube-prometheus-alertmanager.monitoring:9093",
+          "version": "4",
+          "groupKey": "{}/{alertname=~\"Platform.*|Kafka.*|SLO.*\"}:{alertname=\"PlatformAggregatorDLQGrowth\"}",
+          "truncatedAlerts": 0
+        }
+      },
+      "SLOAggregatorSettleHealthFastBurn": {
+        "received_at": "2026-12-19T14:50:59.681Z",
+        "path": "/webhook",
+        "remote": "127.0.0.1",
+        "content_length": 3344,
+        "receiver": "paging",
+        "status": "resolved",
+        "groupKey": "{}/{alertname=~\"Platform.*|Kafka.*|SLO.*\"}:{alertname=\"SLOAggregatorSettleHealthFastBurn\"}",
+        "groupLabels": {
+          "alertname": "SLOAggregatorSettleHealthFastBurn"
+        },
+        "commonLabels": {
+          "alertname": "SLOAggregatorSettleHealthFastBurn",
+          "component": "aggregator",
+          "prometheus": "monitoring/monitoring-kube-prometheus-prometheus",
+          "severity": "critical",
+          "slo": "true",
+          "slo_burn": "fast",
+          "slo_id": "aggregator-settle-health",
+          "slo_target": "0.995",
+          "slo_window": "7d",
+          "team": "platform"
+        },
+        "commonAnnotations": {
+          "dashboard": "http://127.0.0.1:13000/d/edap-slo",
+          "description": "Fast burn for aggregator-settle-health: the 1h burn rate is 25.81x the 99.5% / 7d error budget and the 5m burn rate is also above 14.4x. At this rate the 7d budget would be exhausted in under 12h. Check the SLO board (http://127.0.0.1:13000/d/edap-slo) and follow the SLO runbook (runbooks/operations/slo-runbook.md#slo-2-aggregator-settle-health); the paging sink (logs/paging/alerts.jsonl) records this notification. SLI: good = records settled without a dead letter: outcome processed + suppressed (below aggregation threshold) + duplicate (idempotency hit). bad = dead_letter (poison record, attempts=0, or retry exhaustion). retries that later succeed count as settled; retries are not counted as failures.\n",
+          "runbook": "runbooks/operations/slo-runbook.md#slo-2-aggregator-settle-health",
+          "slo_target": "0.995",
+          "slo_window": "7d",
+          "summary": "SLO fast burn: aggregator-settle-health at 25.81x budget (99.5% / 7d)\n"
+        },
+        "externalURL": "http://monitoring-kube-prometheus-alertmanager.monitoring:9093",
+        "version": "4",
+        "truncatedAlerts": 0,
+        "alerts": [
+          {
+            "status": "resolved",
+            "alertname": "SLOAggregatorSettleHealthFastBurn",
+            "slo_id": "aggregator-settle-health",
+            "severity": "critical",
+            "slo_burn": "fast",
+            "namespace": null,
+            "labels": {
+              "alertname": "SLOAggregatorSettleHealthFastBurn",
+              "component": "aggregator",
+              "prometheus": "monitoring/monitoring-kube-prometheus-prometheus",
+              "severity": "critical",
+              "slo": "true",
+              "slo_burn": "fast",
+              "slo_id": "aggregator-settle-health",
+              "slo_target": "0.995",
+              "slo_window": "7d",
+              "team": "platform"
+            },
+            "startsAt": "2026-12-19T14:47:59.674Z",
+            "endsAt": "2026-12-19T14:50:44.674Z",
+            "annotations": {
+              "dashboard": "http://127.0.0.1:13000/d/edap-slo",
+              "description": "Fast burn for aggregator-settle-health: the 1h burn rate is 25.81x the 99.5% / 7d error budget and the 5m burn rate is also above 14.4x. At this rate the 7d budget would be exhausted in under 12h. Check the SLO board (http://127.0.0.1:13000/d/edap-slo) and follow the SLO runbook (runbooks/operations/slo-runbook.md#slo-2-aggregator-settle-health); the paging sink (logs/paging/alerts.jsonl) records this notification. SLI: good = records settled without a dead letter: outcome processed + suppressed (below aggregation threshold) + duplicate (idempotency hit). bad = dead_letter (poison record, attempts=0, or retry exhaustion). retries that later succeed count as settled; retries are not counted as failures.\n",
+              "runbook": "runbooks/operations/slo-runbook.md#slo-2-aggregator-settle-health",
+              "slo_target": "0.995",
+              "slo_window": "7d",
+              "summary": "SLO fast burn: aggregator-settle-health at 25.81x budget (99.5% / 7d)\n"
+            },
+            "generatorURL": "http://monitoring-kube-prometheus-prometheus.monitoring:9090/graph?g0.expr=%28edap%3Aslo_aggregator_settle_health%3Aburn_1h+%3E+14.4+and+edap%3Aslo_aggregator_settle_health%3Aburn_5m+%3E+14.4%29&g0.tab=1",
+            "fingerprint": "eb87c81c2cb06a8b"
+          }
+        ],
+        "raw": {
+          "receiver": "paging",
+          "status": "resolved",
+          "alerts": [
+            {
+              "status": "resolved",
+              "labels": {
+                "alertname": "SLOAggregatorSettleHealthFastBurn",
+                "component": "aggregator",
+                "prometheus": "monitoring/monitoring-kube-prometheus-prometheus",
+                "severity": "critical",
+                "slo": "true",
+                "slo_burn": "fast",
+                "slo_id": "aggregator-settle-health",
+                "slo_target": "0.995",
+                "slo_window": "7d",
+                "team": "platform"
+              },
+              "annotations": {
+                "dashboard": "http://127.0.0.1:13000/d/edap-slo",
+                "description": "Fast burn for aggregator-settle-health: the 1h burn rate is 25.81x the 99.5% / 7d error budget and the 5m burn rate is also above 14.4x. At this rate the 7d budget would be exhausted in under 12h. Check the SLO board (http://127.0.0.1:13000/d/edap-slo) and follow the SLO runbook (runbooks/operations/slo-runbook.md#slo-2-aggregator-settle-health); the paging sink (logs/paging/alerts.jsonl) records this notification. SLI: good = records settled without a dead letter: outcome processed + suppressed (below aggregation threshold) + duplicate (idempotency hit). bad = dead_letter (poison record, attempts=0, or retry exhaustion). retries that later succeed count as settled; retries are not counted as failures.\n",
+                "runbook": "runbooks/operations/slo-runbook.md#slo-2-aggregator-settle-health",
+                "slo_target": "0.995",
+                "slo_window": "7d",
+                "summary": "SLO fast burn: aggregator-settle-health at 25.81x budget (99.5% / 7d)\n"
+              },
+              "startsAt": "2026-12-19T14:47:59.674Z",
+              "endsAt": "2026-12-19T14:50:44.674Z",
+              "generatorURL": "http://monitoring-kube-prometheus-prometheus.monitoring:9090/graph?g0.expr=%28edap%3Aslo_aggregator_settle_health%3Aburn_1h+%3E+14.4+and+edap%3Aslo_aggregator_settle_health%3Aburn_5m+%3E+14.4%29&g0.tab=1",
+              "fingerprint": "eb87c81c2cb06a8b"
+            }
+          ],
+          "notification_reason": "all alerts resolved",
+          "groupLabels": {
+            "alertname": "SLOAggregatorSettleHealthFastBurn"
+          },
+          "commonLabels": {
+            "alertname": "SLOAggregatorSettleHealthFastBurn",
+            "component": "aggregator",
+            "prometheus": "monitoring/monitoring-kube-prometheus-prometheus",
+            "severity": "critical",
+            "slo": "true",
+            "slo_burn": "fast",
+            "slo_id": "aggregator-settle-health",
+            "slo_target": "0.995",
+            "slo_window": "7d",
+            "team": "platform"
+          },
+          "commonAnnotations": {
+            "dashboard": "http://127.0.0.1:13000/d/edap-slo",
+            "description": "Fast burn for aggregator-settle-health: the 1h burn rate is 25.81x the 99.5% / 7d error budget and the 5m burn rate is also above 14.4x. At this rate the 7d budget would be exhausted in under 12h. Check the SLO board (http://127.0.0.1:13000/d/edap-slo) and follow the SLO runbook (runbooks/operations/slo-runbook.md#slo-2-aggregator-settle-health); the paging sink (logs/paging/alerts.jsonl) records this notification. SLI: good = records settled without a dead letter: outcome processed + suppressed (below aggregation threshold) + duplicate (idempotency hit). bad = dead_letter (poison record, attempts=0, or retry exhaustion). retries that later succeed count as settled; retries are not counted as failures.\n",
+            "runbook": "runbooks/operations/slo-runbook.md#slo-2-aggregator-settle-health",
+            "slo_target": "0.995",
+            "slo_window": "7d",
+            "summary": "SLO fast burn: aggregator-settle-health at 25.81x budget (99.5% / 7d)\n"
+          },
+          "routeLabels": {},
+          "externalURL": "http://monitoring-kube-prometheus-alertmanager.monitoring:9093",
+          "version": "4",
+          "groupKey": "{}/{alertname=~\"Platform.*|Kafka.*|SLO.*\"}:{alertname=\"SLOAggregatorSettleHealthFastBurn\"}",
+          "truncatedAlerts": 0
+        }
+      }
+    },
+    "all_resolved": true,
+    "note": "All resolved receipts arrived within ~10-30s of Prometheus marking the alerts inactive: Prometheus sends resolved alerts to Alertmanager, which forwards them because the paging receiver has send_resolved: true. The global resolve_timeout: 5m only applies if an alert disappears without a resolved notification."
+  },
+  "problems": [],
+  "ok": true,
+  "finished_at": "2026-12-19T14:51:06Z"
+}

@@ -1,0 +1,92 @@
+{
+  "generated_at": "2026-12-19T14:39:07Z",
+  "mode": "dry-run",
+  "alertmanager": {
+    "namespace": "monitoring",
+    "secret": "alertmanager-monitoring-kube-prometheus-alertmanager",
+    "pod": "alertmanager-monitoring-kube-prometheus-alertmanager-0",
+    "url": "http://127.0.0.1:19093"
+  },
+  "before": {
+    "config_sha256": "20643f01641ba1fd064add3098b86b8ea978a6c5e14be1c4c614774925d38d2d",
+    "backup": {
+      "secret": "logs\\paging\\backup\\alertmanager-secret.before.json",
+      "config": "logs\\paging\\backup\\alertmanager-config.before.yaml",
+      "sha256": "logs\\paging\\backup\\alertmanager-config.before.sha256"
+    },
+    "fault_matcher_present": true,
+    "webhook_url_present": true,
+    "paging_present": false,
+    "status_original_sha256": "5f077b0b2e2eaeef1faedc1b9fac92c39e7987626a3994781baf2b4edb2472db"
+  },
+  "proposed": {
+    "changed": true,
+    "notes": [
+      "inserted route `Platform.*|Kafka.*|SLO.*` -> paging after the unchanged fault route",
+      "inserted receiver `paging` -> http://host.docker.internal:19095/webhook (send_resolved true)"
+    ],
+    "config_sha256": "7930620870da6ed028fcaa5c0e2ea2a552d28fe16a2e287399cb0dace83838f2",
+    "diff": "--- live/alertmanager.yaml\n+++ proposed/alertmanager.yaml\n@@ -29,6 +29,10 @@\n   webhook_configs:\n   - send_resolved: true\n     url: http://host.docker.internal:18000/webhook\n+- name: paging\n+  webhook_configs:\n+  - send_resolved: true\n+    url: http://host.docker.internal:19095/webhook\n route:\n   group_by:\n   - alertname\n@@ -42,5 +46,8 @@\n   - matchers:\n     - alertname=~\"KubePodPendingFault|KubePodCrashLoopFault|KubePodImagePullFault|KubePodOOMKilledFault|KubePVCPendingFault|KubeKafkaConsumerLagFault|KubeHTTP5xxFault|VLLMTTFTDegradation\"\n     receiver: webhook\n+  - matchers:\n+    - alertname=~\"Platform.*|Kafka.*|SLO.*\"\n+    receiver: paging\n templates:\n - /etc/alertmanager/config/*.tmpl",
+    "fault_matcher_present": true,
+    "webhook_url_present": true,
+    "paging_url_present": true,
+    "check_config": {
+      "rc": 0,
+      "ok": true,
+      "output": "Checking '/dev/stdin'  SUCCESS\nFound:\n - global config\n - route\n - 4 inhibit rules\n - 3 receivers\n - 1 templates\n  SUCCESS"
+    },
+    "route_tests": {
+      "total": 35,
+      "observed": {
+        "KubePodPendingFault": "webhook",
+        "KubePodCrashLoopFault": "webhook",
+        "KubePodImagePullFault": "webhook",
+        "KubePodOOMKilledFault": "webhook",
+        "KubePVCPendingFault": "webhook",
+        "KubeKafkaConsumerLagFault": "webhook",
+        "KubeHTTP5xxFault": "webhook",
+        "VLLMTTFTDegradation": "webhook",
+        "PlatformGatewayWebhook5xx": "paging",
+        "PlatformAggregatorDLQGrowth": "paging",
+        "PlatformAggregatorRetryErrors": "paging",
+        "PlatformAggregatorStalled": "paging",
+        "PlatformLagExporterDown": "paging",
+        "PlatformAgentExecutorConsumerDown": "paging",
+        "KafkaExporterDown": "paging",
+        "KafkaBrokerNoActiveBrokers": "paging",
+        "KafkaUnderReplicatedPartitions": "paging",
+        "KafkaTopicPartitionOffline": "paging",
+        "KafkaConsumerGroupLagHigh": "paging",
+        "SLOGatewayWebhookAvailabilityFastBurn": "paging",
+        "SLOGatewayWebhookAvailabilitySlowBurn": "paging",
+        "SLOAggregatorSettleHealthFastBurn": "paging",
+        "SLOAggregatorSettleHealthSlowBurn": "paging",
+        "SLOKafkaBrokerAvailabilityFastBurn": "paging",
+        "SLOKafkaBrokerAvailabilitySlowBurn": "paging",
+        "SLOConsumerPresenceFastBurn": "paging",
+        "SLOConsumerPresenceSlowBurn": "paging",
+        "SLOConsumerLagFreshnessFastBurn": "paging",
+        "SLOConsumerLagFreshnessSlowBurn": "paging",
+        "SLODependencyScrapeAvailabilityFastBurn": "paging",
+        "SLODependencyScrapeAvailabilitySlowBurn": "paging",
+        "TargetDown": "null",
+        "Watchdog": "null",
+        "CPUThrottlingHigh": "null",
+        "SomeRandomAlert": "null"
+      },
+      "mismatches": [],
+      "ok": true
+    }
+  },
+  "applied": false,
+  "values_file": {
+    "path": "deploy\\helm\\kube-prometheus-stack-values.yaml",
+    "backup": "logs\\paging\\backup\\kube-prometheus-stack-values.yaml.bak",
+    "paging_route_present": true,
+    "paging_receiver_present": true,
+    "fault_matcher_present": true,
+    "aligned": true
+  },
+  "problems": [],
+  "ok": true
+}

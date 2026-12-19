@@ -1,0 +1,486 @@
+{
+  "generated_at": "2026-12-19T14:53:51Z",
+  "loki": {
+    "url": "http://127.0.0.1:3100",
+    "ready": {
+      "status": 200,
+      "body": "ready"
+    },
+    "labels": [
+      "__stream_shard__",
+      "compose_project",
+      "container",
+      "env",
+      "job",
+      "service",
+      "service_name"
+    ],
+    "label_values": {
+      "compose_project": [
+        "edap",
+        "task_queue_project"
+      ],
+      "container": [
+        "edap-aggregator-1",
+        "edap-executor-1",
+        "edap-gateway-1",
+        "edap-kafka",
+        "edap-kafka-exporter",
+        "edap-lag-exporter-1",
+        "edap-postgres",
+        "edap-qdrant",
+        "edap-redis",
+        "edap-tempo",
+        "edap-vllm"
+      ],
+      "env": [
+        "local"
+      ],
+      "job": [
+        "edap-docker"
+      ],
+      "service": [
+        "aggregator",
+        "executor",
+        "gateway",
+        "kafka",
+        "kafka-exporter",
+        "lag-exporter",
+        "postgres",
+        "qdrant",
+        "redis",
+        "tempo",
+        "vllm"
+      ],
+      "service_name": [
+        "aggregator",
+        "executor",
+        "gateway",
+        "kafka",
+        "kafka-exporter",
+        "lag-exporter",
+        "postgres",
+        "qdrant",
+        "redis",
+        "tempo",
+        "unknown_service",
+        "vllm"
+      ]
+    },
+    "queries": [
+      {
+        "query": "{job=\"edap-docker\", service=\"gateway\"} |= \"raw event accepted\"",
+        "http_status": 200,
+        "streams": 1,
+        "lines": 5,
+        "samples": [
+          {
+            "stream": {
+              "compose_project": "edap",
+              "container": "edap-gateway-1",
+              "service": "gateway"
+            },
+            "ts": "1797691499522687116",
+            "line": "{\"time\":\"2026-12-19T14:44:59.522523199Z\",\"level\":\"INFO\",\"msg\":\"raw event accepted\",\"service\":\"gateway\",\"event_id\":\"12969645-bdad-5796-a913-5c66340017c6\",\"type\":\"pvc_pending\",\"fingerprint\":\"alertname=KubePVCPendingFault;namespace=faults;persistentvolumeclaim=pvc-pending-no-class;prometheus=monitoring/monitoring-kube-prometheus-prometheus;severity=warning\"}"
+          },
+          {
+            "stream": {
+              "compose_project": "edap",
+              "container": "edap-gateway-1",
+              "service": "gateway"
+            },
+            "ts": "1797691499507192850",
+            "line": "{\"time\":\"2026-12-19T14:44:59.506992338Z\",\"level\":\"INFO\",\"msg\":\"raw event accepted\",\"service\":\"gateway\",\"event_id\":\"7e64acf5-1881-503a-97df-4d0a53d0abd6\",\"type\":\"pvc_pending\",\"fingerprint\":\"alertname=KubePVCPendingFault;namespace=faults;persistentvolumeclaim=pvc-pending-no-class;prometheus=monitoring/monitoring-kube-prometheus-prometheus;severity=warning\"}"
+          }
+        ],
+        "metric": [],
+        "id": "gateway-accepted",
+        "expect_min_lines": 1
+      },
+      {
+        "query": "{job=\"edap-docker\", service=\"aggregator\"} |= \"incident produced\"",
+        "http_status": 200,
+        "streams": 1,
+        "lines": 5,
+        "samples": [
+          {
+            "stream": {
+              "compose_project": "edap",
+              "container": "edap-aggregator-1",
+              "service": "aggregator"
+            },
+            "ts": "1797691496563124796",
+            "line": "{\"time\":\"2026-12-19T14:44:56.562884058Z\",\"level\":\"INFO\",\"msg\":\"incident produced\",\"service\":\"aggregator\",\"incident_id\":\"f3f71f47-e3e8-503d-bef4-c9f26a7f9d34\",\"fingerprint\":\"alertname=KubePVCPendingFault;namespace=faults;persistentvolumeclaim=pvc-pending-no-class;prometheus=monitoring/monitoring-kube-prometheus-prometheus;severity=warning\",\"type\":\"pvc_pending\",\"window_start\":\"2026-12-19T14:40:00Z\"}"
+          },
+          {
+            "stream": {
+              "compose_project": "edap",
+              "container": "edap-aggregator-1",
+              "service": "aggregator"
+            },
+            "ts": "1797691446563567274",
+            "line": "{\"time\":\"2026-12-19T14:44:06.563399964Z\",\"level\":\"INFO\",\"msg\":\"incident produced\",\"service\":\"aggregator\",\"incident_id\":\"723ad8d2-a33f-5e97-8934-f03b0119f1b7\",\"fingerprint\":\"alertname=KubePodImagePullFault;container=app;endpoint=http;instance=10.244.1.6:8080;job=kube-state-metrics;namespace=faults;pod=imagepull-bad-tag-b489fb48b-cqb8q;prometheus=monitoring/monitoring-kube-prometheus-prometheus;reas"
+          }
+        ],
+        "metric": [],
+        "id": "aggregator-incident",
+        "expect_min_lines": 1
+      },
+      {
+        "query": "{job=\"edap-docker\", service=\"executor\"} |~ \"action|executor started\"",
+        "http_status": 200,
+        "streams": 1,
+        "lines": 5,
+        "samples": [
+          {
+            "stream": {
+              "compose_project": "edap",
+              "container": "edap-executor-1",
+              "service": "executor"
+            },
+            "ts": "1797691193878467685",
+            "line": "{\"time\":\"2026-12-19T14:39:53.878265935Z\",\"level\":\"INFO\",\"msg\":\"duplicate action delivery ignored\",\"service\":\"executor\",\"action_id\":\"b419a731-7dd4-5fbe-967c-87fab76b765b\",\"state\":\"pending_approval\",\"topic\":\"actions\",\"partition\":2,\"offset\":26}"
+          },
+          {
+            "stream": {
+              "compose_project": "edap",
+              "container": "edap-executor-1",
+              "service": "executor"
+            },
+            "ts": "1797691185303657032",
+            "line": "{\"time\":\"2026-12-19T14:39:45.303504136Z\",\"level\":\"INFO\",\"msg\":\"action recorded, awaiting approval\",\"service\":\"executor\",\"action_id\":\"b419a731-7dd4-5fbe-967c-87fab76b765b\",\"incident_id\":\"f54d86c9-988b-57f6-92c1-31db74fc73db\",\"requires_approval\":true,\"topic\":\"actions\",\"partition\":2,\"offset\":25}"
+          }
+        ],
+        "metric": [],
+        "id": "executor-action",
+        "expect_min_lines": 1
+      },
+      {
+        "query": "{job=\"edap-docker\", service=\"aggregator\"} |~ \"dead-lettering|record moved to dead_letter\"",
+        "http_status": 200,
+        "streams": 2,
+        "lines": 5,
+        "samples": [
+          {
+            "stream": {
+              "compose_project": "edap",
+              "container": "edap-aggregator-1",
+              "service": "aggregator"
+            },
+            "ts": "1797691535764378575",
+            "line": "{\"time\":\"2026-12-19T14:45:35.76427342Z\",\"level\":\"WARN\",\"msg\":\"invalid event, dead-lettering\",\"service\":\"aggregator\",\"topic\":\"raw_events\",\"partition\":1,\"offset\":10606,\"error\":\"event missing required fields: [occurred_at]\"}"
+          },
+          {
+            "stream": {
+              "compose_project": "edap",
+              "container": "edap-aggregator-1",
+              "service": "aggregator"
+            },
+            "ts": "1797691535752808717",
+            "line": "{\"time\":\"2026-12-19T14:45:35.75270168Z\",\"level\":\"WARN\",\"msg\":\"invalid event, dead-lettering\",\"service\":\"aggregator\",\"topic\":\"raw_events\",\"partition\":2,\"offset\":9354,\"error\":\"event missing required fields: [occurred_at]\"}"
+          }
+        ],
+        "metric": [],
+        "id": "aggregator-deadletter",
+        "expect_min_lines": 0
+      },
+      {
+        "query": "{job=\"edap-docker\", service=\"gateway\"} | json | level=\"ERROR\"",
+        "http_status": 200,
+        "streams": 0,
+        "lines": 0,
+        "samples": [],
+        "metric": [],
+        "id": "gateway-error",
+        "expect_min_lines": 0
+      },
+      {
+        "query": "sum by (service) (count_over_time({job=\"edap-docker\"}[5m]))",
+        "http_status": 200,
+        "streams": 11,
+        "lines": 0,
+        "samples": [],
+        "metric": [
+          {
+            "labels": {
+              "service": "aggregator"
+            },
+            "ts": 1797691626,
+            "value": "11"
+          },
+          {
+            "labels": {
+              "service": "aggregator"
+            },
+            "ts": 1797691712,
+            "value": "10"
+          },
+          {
+            "labels": {
+              "service": "aggregator"
+            },
+            "ts": 1797691798,
+            "value": "8"
+          },
+          {
+            "labels": {
+              "service": "executor"
+            },
+            "ts": 1797691282,
+            "value": "8"
+          },
+          {
+            "labels": {
+              "service": "executor"
+            },
+            "ts": 1797691368,
+            "value": "5"
+          },
+          {
+            "labels": {
+              "service": "executor"
+            },
+            "ts": 1797691454,
+            "value": "4"
+          },
+          {
+            "labels": {
+              "service": "gateway"
+            },
+            "ts": 1797691626,
+            "value": "9"
+          },
+          {
+            "labels": {
+              "service": "gateway"
+            },
+            "ts": 1797691712,
+            "value": "6"
+          },
+          {
+            "labels": {
+              "service": "gateway"
+            },
+            "ts": 1797691798,
+            "value": "2"
+          },
+          {
+            "labels": {
+              "service": "kafka"
+            },
+            "ts": 1797691626,
+            "value": "76"
+          },
+          {
+            "labels": {
+              "service": "kafka"
+            },
+            "ts": 1797691712,
+            "value": "55"
+          },
+          {
+            "labels": {
+              "service": "kafka"
+            },
+            "ts": 1797691798,
+            "value": "17"
+          },
+          {
+            "labels": {
+              "service": "kafka-exporter"
+            },
+            "ts": 1797691884,
+            "value": "16"
+          },
+          {
+            "labels": {
+              "service": "kafka-exporter"
+            },
+            "ts": 1797691970,
+            "value": "16"
+          },
+          {
+            "labels": {
+              "service": "kafka-exporter"
+            },
+            "ts": 1797692056,
+            "value": "19"
+          },
+          {
+            "labels": {
+              "service": "lag-exporter"
+            },
+            "ts": 1797682080,
+            "value": "2"
+          },
+          {
+            "labels": {
+              "service": "lag-exporter"
+            },
+            "ts": 1797682166,
+            "value": "2"
+          },
+          {
+            "labels": {
+              "service": "lag-exporter"
+            },
+            "ts": 1797682252,
+            "value": "1"
+          },
+          {
+            "labels": {
+              "service": "postgres"
+            },
+            "ts": 1797691798,
+            "value": "2"
+          },
+          {
+            "labels": {
+              "service": "postgres"
+            },
+            "ts": 1797691884,
+            "value": "2"
+          },
+          {
+            "labels": {
+              "service": "postgres"
+            },
+            "ts": 1797691970,
+            "value": "1"
+          },
+          {
+            "labels": {
+              "service": "qdrant"
+            },
+            "ts": 1797691282,
+            "value": "1581"
+          },
+          {
+            "labels": {
+              "service": "qdrant"
+            },
+            "ts": 1797691368,
+            "value": "1207"
+          },
+          {
+            "labels": {
+              "service": "qdrant"
+            },
+            "ts": 1797691454,
+            "value": "1205"
+          },
+          {
+            "labels": {
+              "service": "redis"
+            },
+            "ts": 1797690078,
+            "value": "5"
+          },
+          {
+            "labels": {
+              "service": "redis"
+            },
+            "ts": 1797690164,
+            "value": "5"
+          },
+          {
+            "labels": {
+              "service": "redis"
+            },
+            "ts": 1797690250,
+            "value": "5"
+          },
+          {
+            "labels": {
+              "service": "tempo"
+            },
+            "ts": 1797691884,
+            "value": "32"
+          },
+          {
+            "labels": {
+              "service": "tempo"
+            },
+            "ts": 1797691970,
+            "value": "32"
+          },
+          {
+            "labels": {
+              "service": "tempo"
+            },
+            "ts": 1797692056,
+            "value": "30"
+          },
+          {
+            "labels": {
+              "service": "vllm"
+            },
+            "ts": 1797691884,
+            "value": "20"
+          },
+          {
+            "labels": {
+              "service": "vllm"
+            },
+            "ts": 1797691970,
+            "value": "20"
+          },
+          {
+            "labels": {
+              "service": "vllm"
+            },
+            "ts": 1797692056,
+            "value": "18"
+          }
+        ],
+        "id": "all-service-counts-5m",
+        "expect_min_lines": 0
+      },
+      {
+        "query": "{job=\"edap-docker\"} |~ \"trace_id|traceId|traceparent\"",
+        "http_status": 200,
+        "streams": 0,
+        "lines": 0,
+        "samples": [],
+        "metric": [],
+        "id": "trace-id-probe",
+        "expect_min_lines": 0
+      }
+    ]
+  },
+  "promtail": {
+    "url": "http://127.0.0.1:19080",
+    "ready": {
+      "status": 200,
+      "body": "Ready"
+    }
+  },
+  "grafana": {
+    "url": "http://127.0.0.1:13000",
+    "datasource": {
+      "uid": "loki",
+      "name": "Loki",
+      "type": "loki",
+      "url": "http://host.docker.internal:3100",
+      "access": "proxy",
+      "readOnly": false
+    },
+    "proxy_query": {
+      "http_status": 200,
+      "streams": 1,
+      "lines": 3,
+      "samples": [
+        {
+          "ts": "1797691499522687116",
+          "line": "{\"time\":\"2026-12-19T14:44:59.522523199Z\",\"level\":\"INFO\",\"msg\":\"raw event accepted\",\"service\":\"gateway\",\"event_id\":\"12969645-bdad-5796-a913-5c66340017c6\",\"type\":\"pvc_pending\",\"fingerprint\":\"alertname=KubePVCPendingFault;namespace=faults;persistentvolumeclaim=pvc-pending-no-class;prometheus=monitoring"
+        },
+        {
+          "ts": "1797691499507192850",
+          "line": "{\"time\":\"2026-12-19T14:44:59.506992338Z\",\"level\":\"INFO\",\"msg\":\"raw event accepted\",\"service\":\"gateway\",\"event_id\":\"7e64acf5-1881-503a-97df-4d0a53d0abd6\",\"type\":\"pvc_pending\",\"fingerprint\":\"alertname=KubePVCPendingFault;namespace=faults;persistentvolumeclaim=pvc-pending-no-class;prometheus=monitoring"
+        }
+      ]
+    }
+  },
+  "problems": [],
+  "ok": true
+}

@@ -1,0 +1,60 @@
+# Loki single-binary config for the EDAP Compose stack (P1 observability).
+#
+# Runs in Docker Compose as `edap-loki` (grafana/loki:3.5.1, host port 3100).
+# Stores chunks + TSDB index on the `loki-data` named volume (filesystem object
+# store, in-memory ring, replication factor 1) -- the same single-node,
+# local-dev shape as the Tempo config in deploy/tempo/tempo.yaml.
+# Promtail (deploy/loki/promtail-config.yaml) pushes the Docker container logs
+# of every `edap-*` container over the Compose network.
+#
+# Verify from the host:  curl -s http://127.0.0.1:3100/ready
+# Labels API:            curl -s http://127.0.0.1:3100/loki/api/v1/labels
+# Retention:             168h (7 days); compactor retention is enabled, so old
+#                        chunks are deleted on the 10m compaction interval.
+# The image is distroless (no shell/wget), so there is no Compose healthcheck;
+# use /ready or `docker logs edap-loki`.
+auth_enabled: false
+
+server:
+  http_listen_port: 3100
+  grpc_listen_port: 9096
+  log_level: info
+
+common:
+  instance_addr: 127.0.0.1
+  path_prefix: /loki
+  storage:
+    filesystem:
+      chunks_directory: /loki/chunks
+      rules_directory: /loki/rules
+  replication_factor: 1
+  ring:
+    kvstore:
+      store: inmemory
+
+schema_config:
+  configs:
+    - from: 2024-01-01
+      store: tsdb
+      object_store: filesystem
+      schema: v13
+      index:
+        prefix: index_
+        period: 24h
+
+limits_config:
+  retention_period: 168h
+  allow_structured_metadata: true
+  volume_enabled: true
+  ingestion_rate_mb: 16
+  ingestion_burst_size_mb: 32
+
+compactor:
+  working_directory: /loki/compactor
+  compaction_interval: 10m
+  retention_enabled: true
+  retention_delete_delay: 2h
+  delete_request_store: filesystem
+
+analytics:
+  reporting_enabled: false
