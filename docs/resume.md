@@ -65,6 +65,26 @@ Alertmanager, Grafana, Helm, KEDA, kind, Docker Compose.
   concurrency queueing (P95 2.42 s) and KV-cache pressure (KV 91–98%, P95 ~7 s)
   with unique long prompts ([vllm-ttft.md](vllm-ttft.md)).
 
+### Reliability / data platform engineer
+
+- Built a **real-Kafka reliability suite** (`scripts/reliability/`, 331/331 checks):
+  120-event mid-stream hard kill/restart with **0 lost events, 0 duplicate
+  incidents, 120/120 incidents** (~22 s recovery from the 30 s session timeout);
+  duplicate `event_id`/fingerprint semantics (processed 2 / duplicate 2 /
+  suppressed 2); committed-offset replay (0 extra incidents); poison→DLQ→replay.
+- Built **`cmd/dlq-replay`**: dry-run, `--limit`, repair/normalise malformed
+  payloads, requeue with a new event_id and provenance (`_replay`), verified
+  across 3 fingerprints × 3 windows; 18 Go tests.
+- Ran a **k6 v1.8.3** load test: 300 events/30 s at 10 req/s → 300/300 HTTP 202,
+  p95 18.9 ms, **0 lost events**, 6 incidents → 6 actions, **duplicate action
+  rate 0**, lag 0 at peak ([loadtest.md](loadtest.md)).
+- Added **platform self-observability**: 6 PrometheusRule alerts + 6 runbooks;
+  `PlatformAggregatorDLQGrowth` and `PlatformLagExporterDown` fired/resolved
+  live; non-overlapping with fault/Tier 3 rules ([platform-observability.md](platform-observability.md)).
+- Added **Qdrant** as a switchable RAG backend (33/33 top-5 citation parity with
+  Chroma, 214 points) and real **RAGAS 0.4.4** subset (faithfulness 0.8337,
+  context recall 0.9167) plus top-k tuning ([ragas.md](ragas.md), [rag.md](rag.md)).
+
 ### Backend / platform engineer
 
 - Implemented a **Go action executor** with an approval state machine
@@ -146,3 +166,8 @@ Alertmanager, Grafana, Helm, KEDA, kind, Docker Compose.
 | TTFT probes | P95 2.42 s (queueing), P95 ~7 s / KV 91–98% (cache pressure) |
 | Grafana | 5 boards, real data, screenshots under `docs/images/` |
 | Executor | 80 tests incl. 11 Postgres; real action approved+executed, duplicate ignored |
+| Reliability | 331/331 checks; 120-event kill/restart: 0 lost, 0 dup, 120 incidents; 18 Go tests |
+| k6 | 300 events/30 s, 300×202, p95 18.9 ms, 0 lost, duplicate action rate 0 |
+| RAGAS (12 samples) | faithfulness 0.8337, answer relevancy 0.6724, context precision 0.7274, context recall 0.9167 |
+| Qdrant / top-k | 33/33 top-5 parity; keep top-k 5 (citation hit 93.8% @3 → 100% @5/8) |
+| Platform alerts | 6 rules + 6 runbooks; 2 fired/resolved live |

@@ -40,7 +40,7 @@ Alertmanager / real faults (kind, HTTP 5xx, Kafka lag, vLLM TTFT)
 
 ## Current status
 
-Implemented and verified locally on 2026-12-18–19 (acceptance records: [day2](docs/day2-acceptance.md), [kind](docs/kind-acceptance.md), [MCP](docs/mcp-acceptance.md), [agent](docs/agent-progress.md), [RAG](docs/rag.md), [fault matrix](docs/fault-matrix.md), [HTTP 5xx](docs/http-5xx-acceptance.md), [executor](docs/executor.md), [Grafana](docs/grafana.md), [vLLM/TTFT](docs/vllm-ttft.md), [evaluation](docs/eval-results.md), [capacity plan](docs/capacity-plan.md)):
+Implemented and verified locally on 2026-12-18–19 (acceptance records: [day2](docs/day2-acceptance.md), [kind](docs/kind-acceptance.md), [MCP](docs/mcp-acceptance.md), [agent](docs/agent-progress.md), [RAG](docs/rag.md), [RAGAS/top-k](docs/ragas.md), [fault matrix](docs/fault-matrix.md), [HTTP 5xx](docs/http-5xx-acceptance.md), [executor](docs/executor.md), [Grafana](docs/grafana.md), [vLLM/TTFT](docs/vllm-ttft.md), [evaluation](docs/eval-results.md), [capacity plan](docs/capacity-plan.md), [reliability](docs/reliability.md), [k6](docs/loadtest.md), [platform observability](docs/platform-observability.md), [Tier 3](docs/tier3.md)):
 
 - **Go gateway** (`cmd/gateway`): Alertmanager webhook -> deterministic normalized events -> Kafka `raw_events`. Returns 503 when the broker write fails so Alertmanager retries; `event_id` is deterministic on the alert so retries are safe.
 - **Go aggregator** (`cmd/aggregator`): manual offset commit, Redis idempotency per `event_id`, 5-minute fingerprint window suppression, bounded retries with exponential backoff, `dead_letter` topic, incident emission into `incidents`.
