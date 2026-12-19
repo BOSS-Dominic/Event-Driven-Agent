@@ -21,13 +21,36 @@ $env:NO_PROXY='127.0.0.1,19066,18080'; .\.venv\Scripts\python.exe -m edap.api
 Grafana login: `admin` / `aiops`. Boards: `EDAP - Event Pipeline`, `Kafka &
 Consumer Lag`, `HTTP 5xx & API Health`, `vLLM Serving`, `Kafka Runtime (Tier 3)`.
 
+## Automated 90-second terminal run (tested)
+
+The terminal part is scripted and was run end-to-end on 2026-12-19 11:55 UTC:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\demo_90s.ps1
+```
+
+It checks/starts the FastAPI service, applies `faults/01-pending-cpu.yaml`, waits
+for `KubePodPendingFault` to fire, fetches the newest `pod_pending` incident from
+Kafka (`scripts/latest_incident.py`), calls `POST /diagnose` (body
+`{"incident": <incident>}`) and prints status/root cause/evidence/actions, then
+cleans up. Observed run: **diagnosed in 10.1 s, severity P2, 8 evidence items,
+2 approval-required actions**; the root cause was the 100-core CPU request vs
+24-core allocatable nodes, citing `k8s_describe`, `k8s_events`,
+`query_metrics` and the pod-pending runbook. The run output is in
+`logs/demo_90s.log` (gitignored).
+
+For the 90-second video: open the Grafana boards, run the script, narrate; no
+screen recorder is installed in this environment (no OBS/ffmpeg found), so the
+recording itself is a manual capture step. The script and `docs/demo.md` are the
+repeatable source of truth for it.
+
 ## 90-second path
 
 | Time | Action | What to show |
 |---|---|---|
 | 0–10 s | Open Grafana **Event Pipeline** and **Kafka Runtime (Tier 3)**. | Real metrics: gateway/aggregator rates, incidents, consumer lag, brokers=1, topics=162, consumer groups. |
 | 10–25 s | In a terminal: `kubectl apply -f faults/02-pending-selector.yaml`. | A real unschedulable pod; after a few seconds `KubePodPendingFault` fires (Prometheus → Alertmanager), the gateway accepts the raw event and the aggregator emits an incident. Check `kafka-consumer-groups`/Grafana or Prometheus alerts: `curl.exe http://127.0.0.1:19090/api/v1/alerts`. |
-| 25–45 s | Call the diagnosis API with a real captured incident (same shape as the live one): `.\.venv\Scripts\python.exe -m edap.api` (if not already running), then `POST http://127.0.0.1:18066/diagnose` with `scripts/examples/incident-pod-pending.json`. | Structured `Diagnosis`: root cause, evidence list, `runbooks/kubernetes/pod-pending.md#...` citation, severity, proposed action with `requires_approval=true`; ~5–10 s. |
+| 25–45 s | Run `scripts/demo_90s.ps1` (or call the API manually: start `.\.venv\Scripts\python.exe -m edap.api`, then `POST http://127.0.0.1:18066/diagnose` with body `{"incident": <incident JSON from Kafka/example>}`). | Live incident fetched from Kafka; structured `Diagnosis`: root cause, evidence list, runbook citation, severity, proposed actions with `requires_approval=true`; tested ~10 s, 8 evidence items. |
 | 45–65 s | Show the RAG effect on the same incident: restart the API/agent with `AGENT_RAG_ENABLED=false` (or compare `docs/eval-results.md`): no runbook citation and lower evidence/tool coverage. | `docs/eval-results.md`: RAG-on 100% root-cause and 100% citation vs RAG-off 95.8%/97.9% and 0% citation; 81.2% vs 0% tool exact. |
 | 65–80 s | Open **Kafka Runtime** board and show the KEDA scale-up spike from the 11:09 UTC drill; or re-run `.\scripts\tier3-lag-drill.ps1` (~1 min). | 600 events → 0→3 replicas at t+11 s → lag 0 → back to 0 replicas at t+39 s; HPA events; per-partition lag. |
 | 80–90 s | Close on **Event Pipeline** + `docs/eval-results.md` summary. | 8 fault classes / 16 scenarios, 192 tasks, 2,379 LLM calls, aggregation −66% calls, 5 Grafana boards, 4/4 negatives. |

@@ -8,7 +8,7 @@ GO ?= go
 COMPOSE ?= docker compose -f deploy/compose.yml
 KUBECTL ?= kubectl
 
-.PHONY: help test test-go test-python lint build up down logs eval negatives capacity docs dashboards architecture
+.PHONY: help test test-go test-python lint build up down logs eval negatives capacity docs dashboards architecture demo
 .PHONY: kind-acceptance tier3-images tier3-deploy
 
 help:
@@ -22,6 +22,7 @@ help:
 	@echo "  eval            live 192-task evaluation (requires kind + Compose + vLLM + services)"
 	@echo "  negatives       negative-sample checks"
 	@echo "  capacity        capacity_plan scenario"
+	@echo "  demo            automated 90-second terminal demo (live pending fault + agent)"
 	@echo "  docs            regenerate architecture.svg + Grafana ConfigMaps"
 	@echo "  tier3-images    build/import Go+Python images into kind (Tier 3)"
 	@echo "  tier3-deploy    Helm deploy edap + monitoring scrape update (Tier 3)"
@@ -69,6 +70,9 @@ negatives:
 
 capacity:
 	$(PYTHON) -m eval.capacity_plan
+
+demo:
+	powershell -NoProfile -ExecutionPolicy Bypass -File scripts/demo_90s.ps1
 
 docs: dashboards architecture
 
