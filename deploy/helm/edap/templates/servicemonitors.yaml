@@ -1,0 +1,36 @@
+{{- if .Values.serviceMonitor.enabled }}
+# The existing kube-prometheus-stack Prometheus CR selects ServiceMonitors with
+# matchLabels {release: monitoring} in all namespaces (verified:
+# serviceMonitorSelector.matchLabels.release=monitoring,
+# serviceMonitorNamespaceSelector={}). No kube-prometheus-stack values change
+# is needed for these targets; the chart only adds the label.
+#
+# Each Service exposes a port named `metrics`; the ServiceMonitor selects that
+# one Service by the three selector labels below.
+{{- $root := . -}}
+{{- range $component := list "gateway" "aggregator" "lag-exporter" "tool-service" "fault-http" }}
+{{- if or (ne $component "fault-http") $root.Values.faultHttp.enabled }}
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: {{ include "edap.fullname" $root }}-{{ $component }}
+  namespace: {{ $root.Release.Namespace }}
+  labels:
+    {{- include "edap.labels" $root | nindent 4 }}
+    app.kubernetes.io/component: {{ $component }}
+    release: {{ $root.Values.serviceMonitor.releaseLabel }}
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ include "edap.name" $root }}
+      app.kubernetes.io/instance: {{ $root.Release.Name }}
+      app.kubernetes.io/component: {{ $component }}
+  endpoints:
+    - port: metrics
+      path: /metrics
+      interval: {{ $root.Values.serviceMonitor.interval }}
+      scrapeTimeout: {{ $root.Values.serviceMonitor.scrapeTimeout }}
+{{- end }}
+{{- end }}
+{{- end }}

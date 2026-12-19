@@ -1,0 +1,470 @@
+# Go services: gateway, aggregator, lag-exporter, tool-service, executor and
+# the optional in-cluster fault-http. All talk to the Compose Kafka/Redis/
+# Postgres through host.docker.internal (see values.yaml external.*).
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "edap.fullname" . }}-gateway
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "edap.labels" . | nindent 4 }}
+    app.kubernetes.io/component: gateway
+spec:
+  replicas: {{ .Values.gateway.replicas }}
+  selector:
+    matchLabels:
+      {{- include "edap.selectorLabels" (dict "root" . "component" "gateway") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "edap.podLabels" (dict "root" . "component" "gateway") | nindent 8 }}
+    spec:
+      containers:
+        - name: gateway
+          image: "{{ .Values.images.gateway.repository }}:{{ .Values.images.gateway.tag }}"
+          imagePullPolicy: {{ .Values.images.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.gateway.httpPort }}
+            - name: metrics
+              containerPort: {{ .Values.gateway.metricsPort }}
+          env:
+            - name: KAFKA_BOOTSTRAP
+              value: {{ .Values.external.kafkaBootstrap | quote }}
+            - name: RAW_TOPIC
+              value: raw_events
+            - name: HTTP_ADDR
+              value: ":{{ .Values.gateway.httpPort }}"
+            - name: METRICS_ADDR
+              value: ":{{ .Values.gateway.metricsPort }}"
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 2
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 20
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "edap.fullname" . }}-gateway
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "edap.labels" . | nindent 4 }}
+    app.kubernetes.io/component: gateway
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "edap.selectorLabels" (dict "root" . "component" "gateway") | nindent 4 }}
+  ports:
+    - name: http
+      port: {{ .Values.gateway.httpPort }}
+      targetPort: http
+    - name: metrics
+      port: {{ .Values.gateway.metricsPort }}
+      targetPort: metrics
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "edap.fullname" . }}-aggregator
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "edap.labels" . | nindent 4 }}
+    app.kubernetes.io/component: aggregator
+spec:
+  # KEDA owns this replica count once the ScaledObject is reconciled.
+  replicas: {{ .Values.aggregator.replicas }}
+  selector:
+    matchLabels:
+      {{- include "edap.selectorLabels" (dict "root" . "component" "aggregator") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "edap.podLabels" (dict "root" . "component" "aggregator") | nindent 8 }}
+    spec:
+      containers:
+        - name: aggregator
+          image: "{{ .Values.images.aggregator.repository }}:{{ .Values.images.aggregator.tag }}"
+          imagePullPolicy: {{ .Values.images.pullPolicy }}
+          ports:
+            - name: metrics
+              containerPort: {{ .Values.aggregator.metricsPort }}
+          env:
+            - name: KAFKA_BOOTSTRAP
+              value: {{ .Values.external.kafkaBootstrap | quote }}
+            - name: RAW_TOPIC
+              value: raw_events
+            - name: INCIDENTS_TOPIC
+              value: incidents
+            - name: DLQ_TOPIC
+              value: dead_letter
+            - name: GROUP_ID
+              value: {{ .Values.aggregator.groupId | quote }}
+            - name: REDIS_ADDR
+              value: {{ .Values.external.redisAddr | quote }}
+            - name: REDIS_PREFIX
+              value: {{ .Values.aggregator.redisPrefix | quote }}
+            - name: AGGREGATION_WINDOW
+              value: {{ .Values.aggregator.aggregationWindow | quote }}
+            - name: IDEMPOTENCY_TTL
+              value: {{ .Values.aggregator.idempotencyTtl | quote }}
+            - name: RETRY_MAX_ATTEMPTS
+              value: "3"
+            - name: RETRY_BASE_BACKOFF
+              value: 200ms
+            - name: METRICS_ADDR
+              value: ":{{ .Values.aggregator.metricsPort }}"
+          # The process exits if the metrics listener cannot bind, and the
+          # metrics server starts before the consumer group joins; /metrics is
+          # therefore a useful liveness signal for the whole process.
+          readinessProbe:
+            httpGet:
+              path: /metrics
+              port: metrics
+            initialDelaySeconds: 3
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /metrics
+              port: metrics
+            initialDelaySeconds: 10
+            periodSeconds: 20
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "edap.fullname" . }}-aggregator
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "edap.labels" . | nindent 4 }}
+    app.kubernetes.io/component: aggregator
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "edap.selectorLabels" (dict "root" . "component" "aggregator") | nindent 4 }}
+  ports:
+    - name: metrics
+      port: {{ .Values.aggregator.metricsPort }}
+      targetPort: metrics
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "edap.fullname" . }}-lag-exporter
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "edap.labels" . | nindent 4 }}
+    app.kubernetes.io/component: lag-exporter
+spec:
+  replicas: {{ .Values.lagExporter.replicas }}
+  selector:
+    matchLabels:
+      {{- include "edap.selectorLabels" (dict "root" . "component" "lag-exporter") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "edap.podLabels" (dict "root" . "component" "lag-exporter") | nindent 8 }}
+    spec:
+      containers:
+        - name: lag-exporter
+          image: "{{ .Values.images.lagExporter.repository }}:{{ .Values.images.lagExporter.tag }}"
+          imagePullPolicy: {{ .Values.images.pullPolicy }}
+          ports:
+            - name: metrics
+              containerPort: {{ .Values.lagExporter.metricsPort }}
+          env:
+            - name: KAFKA_BOOTSTRAP
+              value: {{ .Values.external.kafkaBootstrap | quote }}
+            - name: GROUP_ID
+              value: {{ .Values.aggregator.groupId | quote }}
+            - name: METRICS_ADDR
+              value: ":{{ .Values.lagExporter.metricsPort }}"
+            - name: LAG_POLL_INTERVAL
+              value: {{ .Values.lagExporter.pollInterval | quote }}
+          readinessProbe:
+            httpGet:
+              path: /metrics
+              port: metrics
+            initialDelaySeconds: 2
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /metrics
+              port: metrics
+            initialDelaySeconds: 5
+            periodSeconds: 20
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "edap.fullname" . }}-lag-exporter
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "edap.labels" . | nindent 4 }}
+    app.kubernetes.io/component: lag-exporter
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "edap.selectorLabels" (dict "root" . "component" "lag-exporter") | nindent 4 }}
+  ports:
+    - name: metrics
+      port: {{ .Values.lagExporter.metricsPort }}
+      targetPort: metrics
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "edap.fullname" . }}-tool-service
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "edap.labels" . | nindent 4 }}
+    app.kubernetes.io/component: tool-service
+spec:
+  replicas: {{ .Values.toolService.replicas }}
+  selector:
+    matchLabels:
+      {{- include "edap.selectorLabels" (dict "root" . "component" "tool-service") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "edap.podLabels" (dict "root" . "component" "tool-service") | nindent 8 }}
+    spec:
+      serviceAccountName: {{ include "edap.fullname" . }}-tool-service
+      containers:
+        - name: tool-service
+          image: "{{ .Values.images.toolService.repository }}:{{ .Values.images.toolService.tag }}"
+          imagePullPolicy: {{ .Values.images.pullPolicy }}
+          ports:
+            - name: grpc
+              containerPort: {{ .Values.toolService.grpcPort }}
+            - name: metrics
+              containerPort: {{ .Values.toolService.metricsPort }}
+          env:
+            - name: GRPC_ADDR
+              value: ":{{ .Values.toolService.grpcPort }}"
+            - name: METRICS_ADDR
+              value: ":{{ .Values.toolService.metricsPort }}"
+            - name: PROMETHEUS_URL
+              value: {{ .Values.external.prometheusURL | quote }}
+            - name: ALLOWED_NAMESPACES
+              value: {{ .Values.toolService.allowedNamespaces | quote }}
+            - name: RATE_LIMIT_QPS
+              value: {{ .Values.toolService.rateLimitQps | quote }}
+            - name: RATE_LIMIT_BURST
+              value: {{ .Values.toolService.rateLimitBurst | quote }}
+            - name: REQUEST_TIMEOUT
+              value: {{ .Values.toolService.requestTimeout | quote }}
+            {{- include "edap.toolSecretEnv" . | nindent 12 }}
+          readinessProbe:
+            tcpSocket:
+              port: grpc
+            initialDelaySeconds: 2
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: grpc
+            initialDelaySeconds: 5
+            periodSeconds: 20
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "edap.fullname" . }}-tool-service
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "edap.labels" . | nindent 4 }}
+    app.kubernetes.io/component: tool-service
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "edap.selectorLabels" (dict "root" . "component" "tool-service") | nindent 4 }}
+  ports:
+    - name: grpc
+      port: {{ .Values.toolService.grpcPort }}
+      targetPort: grpc
+    - name: metrics
+      port: {{ .Values.toolService.metricsPort }}
+      targetPort: metrics
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "edap.fullname" . }}-executor
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "edap.labels" . | nindent 4 }}
+    app.kubernetes.io/component: executor
+spec:
+  replicas: {{ .Values.executor.replicas }}
+  selector:
+    matchLabels:
+      {{- include "edap.selectorLabels" (dict "root" . "component" "executor") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "edap.podLabels" (dict "root" . "component" "executor") | nindent 8 }}
+    spec:
+      containers:
+        - name: executor
+          image: "{{ .Values.images.executor.repository }}:{{ .Values.images.executor.tag }}"
+          imagePullPolicy: {{ .Values.images.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.executor.httpPort }}
+            - name: metrics
+              containerPort: {{ .Values.executor.metricsPort }}
+          env:
+            - name: KAFKA_BOOTSTRAP
+              value: {{ .Values.external.kafkaBootstrap | quote }}
+            - name: ACTIONS_TOPIC
+              value: actions
+            - name: GROUP_ID
+              value: executor
+            - name: DLQ_TOPIC
+              value: dead_letter
+            - name: POSTGRES_DSN
+              value: {{ .Values.external.postgresDsn | quote }}
+            - name: EXECUTOR_MIGRATIONS_DIR
+              value: /migrations
+            - name: HTTP_ADDR
+              value: ":{{ .Values.executor.httpPort }}"
+            - name: METRICS_ADDR
+              value: ":{{ .Values.executor.metricsPort }}"
+            - name: EXECUTOR_AUTO_APPROVE
+              value: {{ .Values.executor.autoApprove | quote }}
+            - name: RETRY_MAX_ATTEMPTS
+              value: "3"
+            - name: RETRY_BASE_BACKOFF
+              value: 200ms
+          volumeMounts:
+            - name: migrations
+              mountPath: /migrations
+              readOnly: true
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 3
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 20
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+      volumes:
+        - name: migrations
+          configMap:
+            name: {{ include "edap.migrationsConfigMap" . }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "edap.fullname" . }}-executor
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "edap.labels" . | nindent 4 }}
+    app.kubernetes.io/component: executor
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "edap.selectorLabels" (dict "root" . "component" "executor") | nindent 4 }}
+  ports:
+    - name: http
+      port: {{ .Values.executor.httpPort }}
+      targetPort: http
+    - name: metrics
+      port: {{ .Values.executor.metricsPort }}
+      targetPort: metrics
+{{- if .Values.faultHttp.enabled }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "edap.fullname" . }}-fault-http
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "edap.labels" . | nindent 4 }}
+    app.kubernetes.io/component: fault-http
+spec:
+  replicas: {{ .Values.faultHttp.replicas }}
+  selector:
+    matchLabels:
+      {{- include "edap.selectorLabels" (dict "root" . "component" "fault-http") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "edap.podLabels" (dict "root" . "component" "fault-http") | nindent 8 }}
+    spec:
+      containers:
+        - name: fault-http
+          image: "{{ .Values.images.faultHttp.repository }}:{{ .Values.images.faultHttp.tag }}"
+          imagePullPolicy: {{ .Values.images.pullPolicy }}
+          ports:
+            - name: metrics
+              containerPort: {{ .Values.faultHttp.port }}
+          env:
+            - name: FAULT_HTTP_ADDR
+              value: ":{{ .Values.faultHttp.port }}"
+            - name: FAULT_BACKEND_URL
+              value: http://127.0.0.1:{{ .Values.faultHttp.port }}/backend
+            - name: FAULT_MODE
+              value: {{ .Values.faultHttp.mode | quote }}
+            - name: FAULT_ATTEMPT_TIMEOUT
+              value: 500ms
+            - name: FAULT_TIMEOUT_ATTEMPT_TIMEOUT
+              value: 250ms
+            - name: FAULT_BACKEND_TIMEOUT
+              value: 1500ms
+            - name: FAULT_RETRY_STORM_ATTEMPTS
+              value: "4"
+            - name: FAULT_TIMEOUT_ATTEMPTS
+              value: "1"
+          readinessProbe:
+            tcpSocket:
+              port: metrics
+            initialDelaySeconds: 2
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: metrics
+            initialDelaySeconds: 5
+            periodSeconds: 20
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "edap.fullname" . }}-fault-http
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "edap.labels" . | nindent 4 }}
+    app.kubernetes.io/component: fault-http
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "edap.selectorLabels" (dict "root" . "component" "fault-http") | nindent 4 }}
+  ports:
+    - name: metrics
+      port: {{ .Values.faultHttp.port }}
+      targetPort: metrics
+{{- end }}

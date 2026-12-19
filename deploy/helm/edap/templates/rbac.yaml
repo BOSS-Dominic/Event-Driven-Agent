@@ -1,0 +1,52 @@
+{{- if .Values.toolService.rbac.create }}
+# Read-only identity for the Go tool-service. The service never mutates the
+# cluster; RBAC is defence in depth on top of the code's read-only RPC surface.
+# This ClusterRole is deliberately narrow (get/list/watch only). The service
+# further restricts which namespaces it serves via ALLOWED_NAMESPACES=faults.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ include "edap.fullname" . }}-tool-service
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "edap.labels" . | nindent 4 }}
+    app.kubernetes.io/component: tool-service
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ include "edap.fullname" . }}-tool-service
+  labels:
+    {{- include "edap.labels" . | nindent 4 }}
+    app.kubernetes.io/component: tool-service
+rules:
+  - apiGroups: [""]
+    resources:
+      - pods
+      - pods/log
+      - events
+      - persistentvolumeclaims
+      - services
+      - nodes
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["apps"]
+    resources:
+      - deployments
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: {{ include "edap.fullname" . }}-tool-service
+  labels:
+    {{- include "edap.labels" . | nindent 4 }}
+    app.kubernetes.io/component: tool-service
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: {{ include "edap.fullname" . }}-tool-service
+subjects:
+  - kind: ServiceAccount
+    name: {{ include "edap.fullname" . }}-tool-service
+    namespace: {{ .Release.Namespace }}
+{{- end }}

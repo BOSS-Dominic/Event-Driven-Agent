@@ -1,0 +1,68 @@
+# KEDA Helm values for the kind `aiops` cluster (Tier 3).
+#
+# Why a values file in the repo: `helm repo add kedacore https://kedacore.github.io/charts`
+# timed out in this environment (the 7 MB index read stalls), so the chart is
+# downloaded as a tgz and installed from file:
+#
+#   logs/tier3/keda-2.21.2.tgz          (downloaded from
+#                                        https://kedacore.github.io/charts/keda-2.21.2.tgz)
+#   helm upgrade --install keda logs/tier3/keda-2.21.2.tgz \
+#     --namespace keda --create-namespace -f deploy/helm/keda/values.yaml
+#
+# Images (KEDA 2.21.2): ghcr.io/kedacore/keda:2.21.2,
+# ghcr.io/kedacore/keda-metrics-apiserver:2.21.2,
+# ghcr.io/kedacore/keda-admission-webhooks:2.21.2.
+# ghcr.io was reachable through Docker Desktop's system proxy but slow; the
+# images are pulled on the host and imported into both kind nodes with
+# `docker save` + `ctr images import` (scripts/tier3-install-keda.ps1), and
+# pullPolicy is IfNotPresent so kubelet never tries ghcr.io itself.
+#
+# If ghcr.io cannot be pulled at all, try a ghcr mirror for the three images,
+# retag them back to ghcr.io/kedacore/<name>:2.21.2 and import as usual:
+#   ghcr.nju.edu.cn/kedacore/keda:2.21.2        (reachable direct in testing)
+#   ghcr.m.daocloud.io/kedacore/keda:2.21.2     (auth challenge, reachable)
+# do NOT change the registries below unless you also change the imported image
+# names; the chart defaults are what the nodes hold.
+
+# Watch all namespaces (KEDA default). Do NOT set this to `edap` at install
+# time: with a non-empty watchNamespace the chart also renders a Role and
+# RoleBinding inside the watched namespace, and Helm fails the install with
+#   server-side apply failed for object edap/keda-operator ... RoleBinding:
+#   namespaces "edap" not found
+# when KEDA is installed before the edap namespace exists (hit 2026-12-19).
+# Watching all namespaces needs no edap namespace and the operator still only
+# reconciles existing ScaledObjects (so it is a no-op until the edap chart is
+# installed). If you later want to narrow it, upgrade KEDA after `edap` exists.
+watchNamespace: ""
+
+crds:
+  # Installed from the chart (there is no keda namespace on a fresh cluster).
+  install: true
+
+image:
+  keda:
+    registry: ghcr.io
+    repository: kedacore/keda
+    tag: "2.21.2"
+  metricsApiServer:
+    registry: ghcr.io
+    repository: kedacore/keda-metrics-apiserver
+    tag: "2.21.2"
+  webhooks:
+    registry: ghcr.io
+    repository: kedacore/keda-admission-webhooks
+    tag: "2.21.2"
+  # The chart default is Always, which would make kubelet try ghcr.io from the
+  # node; the images are imported locally instead.
+  pullPolicy: IfNotPresent
+
+metricsServer:
+  enabled: true
+  registerAPIService: true
+
+webhooks:
+  # Admission webhooks are optional validation for ScaledObjects. If the third
+  # image cannot be pulled, installing with --set webhooks.enabled=false leaves
+  # the operator and metrics server working; ScaledObject YAML is then not
+  # schema-validated by KEDA (helm lint + kubectl dry-run still apply).
+  enabled: true

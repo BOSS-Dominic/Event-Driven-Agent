@@ -1,6 +1,7 @@
 # Local build artifacts and runtime state
 bin/
 logs/
+.edap/
 .venv/
 venv/
 python/

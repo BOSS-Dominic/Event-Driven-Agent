@@ -132,10 +132,18 @@ story.
 
 ## Tier 3 — prioritized additions (committed, 2026-12-28–29)
 
-- [ ] Helm chart deploying the Go/Python services into kind; KEDA scales the
-      aggregator from Kafka lag (ScaledObject) with a documented scale-up/down run.
-- [ ] Kafka runtime monitoring: kafka-exporter / JMX exporter, broker and
-      consumer-group metrics in Prometheus, Grafana panels, alert rules and runbook.
+- [x] Helm chart deploying the Go/Python services into kind; KEDA scales the
+      aggregator from Kafka lag (ScaledObject 0..3). Live drill 2026-12-19:
+      0 replicas/lag 0 → 600 events → 3 replicas at t+11s → lag 0 → 1 → 0 at
+      t+39s; kind pipeline verified (gateway/MCP/tool-service/agent/executor/
+      Postgres; action dedupe); [docs/tier3.md](tier3.md).
+- [x] Kafka runtime monitoring: kafka-exporter (Compose `:9308`) scraped by the
+      existing Prometheus; 5 PrometheusRule alerts (KafkaExporterDown fired;
+      KafkaConsumerGroupLagHigh fired with a 20,000-event burst and AM active);
+      Grafana board `edap-kafka-runtime` (23 panels, real screenshot); runbook in
+      [docs/tier3.md](tier3.md). Gaps: single-broker RF=1 means under-replicated/
+      offline/no-broker rules cannot fire live; Tier3 alerts route to the null
+      receiver so they do not create incidents (route intentionally unchanged).
 
 (gRPC tool service is built in the core tool layer above, not here.)
 

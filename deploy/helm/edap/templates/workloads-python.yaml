@@ -1,0 +1,222 @@
+# Python services built from deploy/python.Dockerfile (one image, three
+# entrypoints): the FastMCP tool server, the incidents->agent consumer and the
+# FastAPI diagnosis API. LLM and TOOL_API_KEY come from the optional
+# `edap-secrets` Secret (created out-of-band from the local .env); without it
+# the pods still start and /healthz reports agent_ready=false.
+{{- if .Values.mcp.enabled }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "edap.fullname" . }}-mcp
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "edap.labels" . | nindent 4 }}
+    app.kubernetes.io/component: mcp
+spec:
+  replicas: {{ .Values.mcp.replicas }}
+  selector:
+    matchLabels:
+      {{- include "edap.selectorLabels" (dict "root" . "component" "mcp") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "edap.podLabels" (dict "root" . "component" "mcp") | nindent 8 }}
+    spec:
+      containers:
+        - name: mcp
+          image: "{{ .Values.images.python.repository }}:{{ .Values.images.python.tag }}"
+          imagePullPolicy: {{ .Values.images.pullPolicy }}
+          command: ["edap-mcp"]
+          ports:
+            - name: mcp
+              containerPort: {{ .Values.mcp.port }}
+          env:
+            - name: MCP_HOST
+              value: "0.0.0.0"
+            - name: MCP_PORT
+              value: {{ .Values.mcp.port | quote }}
+            - name: MCP_TRANSPORT
+              value: http
+            - name: RAG_AUTO_INGEST
+              value: {{ .Values.mcp.ragAutoIngest | quote }}
+            {{- include "edap.agentCommonEnv" . | nindent 12 }}
+            {{- include "edap.toolSecretEnv" . | nindent 12 }}
+            {{- include "edap.ragEnv" . | nindent 12 }}
+          volumeMounts:
+            - name: rag-cache
+              mountPath: /tmp/rag
+          readinessProbe:
+            tcpSocket:
+              port: mcp
+            initialDelaySeconds: 3
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: mcp
+            initialDelaySeconds: 10
+            periodSeconds: 20
+          resources:
+            {{- toYaml .Values.pythonResources | nindent 12 }}
+      volumes:
+        - name: rag-cache
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "edap.fullname" . }}-mcp
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "edap.labels" . | nindent 4 }}
+    app.kubernetes.io/component: mcp
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "edap.selectorLabels" (dict "root" . "component" "mcp") | nindent 4 }}
+  ports:
+    - name: mcp
+      port: {{ .Values.mcp.port }}
+      targetPort: mcp
+{{- end }}
+{{- if .Values.agentConsumer.enabled }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "edap.fullname" . }}-agent-consumer
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "edap.labels" . | nindent 4 }}
+    app.kubernetes.io/component: agent-consumer
+spec:
+  replicas: {{ .Values.agentConsumer.replicas }}
+  selector:
+    matchLabels:
+      {{- include "edap.selectorLabels" (dict "root" . "component" "agent-consumer") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "edap.podLabels" (dict "root" . "component" "agent-consumer") | nindent 8 }}
+    spec:
+      containers:
+        - name: agent-consumer
+          image: "{{ .Values.images.python.repository }}:{{ .Values.images.python.tag }}"
+          imagePullPolicy: {{ .Values.images.pullPolicy }}
+          command: ["edap-consumer"]
+          env:
+            - name: KAFKA_BOOTSTRAP
+              value: {{ .Values.external.kafkaBootstrap | quote }}
+            - name: INCIDENTS_TOPIC
+              value: incidents
+            - name: ACTIONS_TOPIC
+              value: actions
+            - name: AGENT_GROUP_ID
+              value: {{ .Values.agentConsumer.groupId | quote }}
+            - name: AGENT_RETRY_DELAY_SECONDS
+              value: {{ .Values.agentConsumer.retryDelaySeconds | quote }}
+            - name: AGENT_AUTO_OFFSET_RESET
+              value: {{ .Values.agentConsumer.autoOffsetReset | quote }}
+            - name: AGENT_RAG_ENABLED
+              value: {{ .Values.agentConsumer.ragEnabled | quote }}
+            - name: RAG_AUTO_INGEST
+              value: "false"
+            {{- include "edap.agentCommonEnv" . | nindent 12 }}
+            {{- include "edap.toolSecretEnv" . | nindent 12 }}
+            {{- include "edap.llmSecretEnv" . | nindent 12 }}
+            {{- include "edap.ragEnv" . | nindent 12 }}
+          volumeMounts:
+            - name: rag-cache
+              mountPath: /tmp/rag
+          # The consumer has no HTTP server; PID 1 liveness is enough to let
+          # the kubelet restart a wedged process.
+          livenessProbe:
+            exec:
+              command: ["sh", "-c", "kill -0 1"]
+            initialDelaySeconds: 10
+            periodSeconds: 30
+          resources:
+            {{- toYaml .Values.pythonResources | nindent 12 }}
+      volumes:
+        - name: rag-cache
+          emptyDir: {}
+{{- end }}
+{{- if .Values.agentApi.enabled }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "edap.fullname" . }}-agent-api
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "edap.labels" . | nindent 4 }}
+    app.kubernetes.io/component: agent-api
+spec:
+  replicas: {{ .Values.agentApi.replicas }}
+  selector:
+    matchLabels:
+      {{- include "edap.selectorLabels" (dict "root" . "component" "agent-api") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "edap.podLabels" (dict "root" . "component" "agent-api") | nindent 8 }}
+    spec:
+      containers:
+        - name: agent-api
+          image: "{{ .Values.images.python.repository }}:{{ .Values.images.python.tag }}"
+          imagePullPolicy: {{ .Values.images.pullPolicy }}
+          command: ["edap-api"]
+          ports:
+            - name: http
+              containerPort: {{ .Values.agentApi.port }}
+          env:
+            - name: AGENT_API_HOST
+              value: "0.0.0.0"
+            - name: AGENT_API_PORT
+              value: {{ .Values.agentApi.port | quote }}
+            - name: AGENT_RAG_ENABLED
+              value: {{ .Values.agentApi.ragEnabled | quote }}
+            - name: RAG_AUTO_INGEST
+              value: "false"
+            {{- include "edap.agentCommonEnv" . | nindent 12 }}
+            {{- include "edap.toolSecretEnv" . | nindent 12 }}
+            {{- include "edap.llmSecretEnv" . | nindent 12 }}
+            {{- include "edap.ragEnv" . | nindent 12 }}
+          volumeMounts:
+            - name: rag-cache
+              mountPath: /tmp/rag
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 3
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 20
+          resources:
+            {{- toYaml .Values.pythonResources | nindent 12 }}
+      volumes:
+        - name: rag-cache
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "edap.fullname" . }}-agent-api
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "edap.labels" . | nindent 4 }}
+    app.kubernetes.io/component: agent-api
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "edap.selectorLabels" (dict "root" . "component" "agent-api") | nindent 4 }}
+  ports:
+    - name: http
+      port: {{ .Values.agentApi.port }}
+      targetPort: http
+{{- end }}

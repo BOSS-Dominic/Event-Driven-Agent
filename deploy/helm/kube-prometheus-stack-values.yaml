@@ -54,6 +54,18 @@ prometheus:
               - host.docker.internal:9104
               - host.docker.internal:9105
               - host.docker.internal:18080
+      # Tier 3: Kafka runtime metrics from the kafka-exporter container in the
+      # Compose stack (deploy/compose.yml, host port 9308). Exposes
+      # kafka_brokers, kafka_topic_partitions, kafka_topic_partition_* and
+      # kafka_consumergroup_* (including kafka_consumergroup_lag).
+      # Alerts: alerts/tier3-kafka-runtime.yaml. The kind EDAP services are
+      # scraped through ServiceMonitors in the edap namespace (label
+      # release: monitoring), so they do not need entries here.
+      - job_name: kafka-exporter
+        scrape_interval: 15s
+        static_configs:
+          - targets:
+              - host.docker.internal:9308
 
 alertmanager:
   enabled: true

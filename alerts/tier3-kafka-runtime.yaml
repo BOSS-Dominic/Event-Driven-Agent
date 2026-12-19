@@ -1,0 +1,101 @@
+# Tier 3 Kafka runtime alerts (broker / topic-partition / consumer-group health).
+#
+# Data source: the `kafka-exporter` job scraped from the Compose kafka-exporter
+# container (deploy/compose.yml -> host.docker.internal:9308; scrape config in
+# deploy/helm/kube-prometheus-stack-values.yaml additionalScrapeConfigs).
+# These rules complement the existing alerts/k8s-fault-rules.yaml:
+#   - KubeKafkaConsumerLagFault watches the *host* aggregator via the
+#     edap_consumer_lag exporter (group="aggregator", >100 for 30s).
+#   - KafkaConsumerGroupLagHigh below watches the *kind* consumer groups via
+#     kafka-exporter's kafka_consumergroup_lag (group aggregator-k8s etc.).
+#     It is intentionally a different metric and group set so the two do not
+#     duplicate each other.
+#
+# Apply:   kubectl apply -f alerts/tier3-kafka-runtime.yaml
+# (Prometheus CR has ruleSelector {} and ruleNamespaceSelector {}, so rules in
+# namespace monitoring are picked up without a Helm upgrade.)
+#
+# Routing: the Alertmanager route in kube-prometheus-stack-values.yaml is left
+# untouched (it forwards only the *Fault alert names to the gateway webhook).
+# These Tier 3 alerts therefore land on the 'null' receiver: they fire in
+# Prometheus (/alerts) and are grouped by Alertmanager, but are NOT sent to the
+# gateway and do not create incidents. Extending the webhook matcher is a
+# follow-up; it was deliberately excluded from the Tier 3 change to keep the
+# existing alert chain byte-identical.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: tier3-kafka-runtime
+  namespace: monitoring
+  labels:
+    release: monitoring
+    app.kubernetes.io/part-of: edap
+spec:
+  groups:
+    - name: tier3-kafka-runtime
+      interval: 15s
+      rules:
+        # The exporter itself is gone or cannot be scraped. Without this the
+        # broker/consumer alerts below silently stop evaluating.
+        - alert: KafkaExporterDown
+          expr: up{job="kafka-exporter"} == 0
+          for: 1m
+          labels:
+            severity: warning
+            component: kafka
+          annotations:
+            summary: "kafka-exporter scrape target is down"
+            description: "job=kafka-exporter instance={{ $labels.instance }} has been unscraped/down for 1m; Kafka broker and consumer-group metrics are stale or missing."
+
+        # kafka_brokers is the number of brokers the exporter can see (1 for
+        # the single-node KRaft Compose broker).
+        - alert: KafkaBrokerNoActiveBrokers
+          expr: min(kafka_brokers) < 1
+          for: 1m
+          labels:
+            severity: warning
+            component: kafka
+          annotations:
+            summary: "No active Kafka brokers reported"
+            description: "kafka_brokers={{ $value }} (expected 1). The Compose Kafka broker may be down or unreachable from kafka-exporter."
+
+        # Under-replicated partitions: a partition whose in-sync replicas are
+        # fewer than its replicas. Cannot fire on the single-broker dev cluster
+        # under normal operation (RF=1); it is the early warning for a real
+        # multi-broker deployment. Trigger drill: see docs/tier3.md.
+        - alert: KafkaUnderReplicatedPartitions
+          expr: sum(kafka_topic_partition_under_replicated_partition) > 0
+          for: 1m
+          labels:
+            severity: warning
+            component: kafka
+          annotations:
+            summary: "Kafka has under-replicated partitions"
+            description: "{{ $value }} partition(s) are under-replicated for 1m; compare kafka_topic_partition_in_sync_replica with kafka_topic_partition_replicas by topic/partition."
+
+        # Offline partitions: leader id -1 (no leader elected). On a single-node
+        # broker the only realistic trigger is the broker being down, which also
+        # fires KafkaExporterDown / KafkaBrokerNoActiveBrokers.
+        - alert: KafkaTopicPartitionOffline
+          expr: count(kafka_topic_partition_leader == -1) > 0
+          for: 1m
+          labels:
+            severity: warning
+            component: kafka
+          annotations:
+            summary: "Kafka topic partitions have no leader (offline)"
+            description: "{{ $value }} partition(s) have kafka_topic_partition_leader == -1 for 1m (no leader elected)."
+
+        # Consumer-group lag for the kind consumer groups. 150 for 30s is above
+        # the KEDA activation threshold (50) so normal scale-up does not page;
+        # hold lag above 150 for 30s to fire (e.g. pause the ScaledObject while
+        # producing, see docs/tier3.md "Alert drill").
+        - alert: KafkaConsumerGroupLagHigh
+          expr: sum by (consumergroup) (kafka_consumergroup_lag{consumergroup=~"aggregator-k8s|agent-k8s|executor"}) > 150
+          for: 30s
+          labels:
+            severity: warning
+            component: kafka
+          annotations:
+            summary: "Kafka consumer group {{ $labels.consumergroup }} lag is high"
+            description: "consumergroup={{ $labels.consumergroup }} total lag={{ $value }} for 30s (kafka-exporter kafka_consumergroup_lag). KEDA targets ceil(lag/100) replicas; sustained lag above 150 means consumers are not keeping up."

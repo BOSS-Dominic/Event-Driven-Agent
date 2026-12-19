@@ -1,0 +1,12 @@
+apiVersion: v2
+name: edap
+description: >-
+  EDAP event-driven agent pipeline for kind: Go services (gateway, aggregator,
+  lag-exporter, executor, tool-service, fault-http) plus the Python MCP server
+  and agent consumer/API, with a KEDA ScaledObject that scales the aggregator
+  from Kafka consumer lag. External Kafka/Redis/Postgres are the Compose stack
+  on the Docker Desktop host; Prometheus/Grafana/Alertmanager are the existing
+  kube-prometheus-stack in namespace monitoring.
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

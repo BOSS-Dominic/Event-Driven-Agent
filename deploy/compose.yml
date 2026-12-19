@@ -6,15 +6,22 @@ services:
     container_name: edap-kafka
     ports:
       - "29092:29092"
+      # Tier 3: KIND listener for KEDA (in kind) and the EDAP pods. The
+      # EXTERNAL listener advertises localhost:29092, which a pod resolves to
+      # itself, so a third listener is advertised as host.docker.internal:29093.
+      - "29093:29093"
     environment:
-      # Single-node KRaft. Two listener paths:
+      # Single-node KRaft. Three listener paths:
       # - PLAINTEXT: kafka:9092  (used inside the Compose network)
       # - EXTERNAL:  localhost:29092 (used by Go services running on the host)
+      # - KIND:      host.docker.internal:29093 (used by pods in kind: KEDA
+      #              Kafka scaler, gateway/aggregator/lag-exporter/executor,
+      #              Python agent consumer)
       KAFKA_NODE_ID: 1
       KAFKA_PROCESS_ROLES: broker,controller
-      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093,EXTERNAL://:29092
-      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,EXTERNAL://localhost:29092
-      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093,EXTERNAL://:29092,KIND://:29093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,EXTERNAL://localhost:29092,KIND://host.docker.internal:29093
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,EXTERNAL:PLAINTEXT,KIND:PLAINTEXT
       KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
       KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
       KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
@@ -57,6 +64,24 @@ services:
           --create --if-not-exists --topic dead_letter --partitions 1 --replication-factor 1
         /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --list
     restart: "no"
+
+  # Tier 3 Kafka runtime monitoring: broker + consumer-group metrics on :9308,
+  # scraped by the kind Prometheus (deploy/helm/kube-prometheus-stack-values.yaml,
+  # job `kafka-exporter`). It connects over the internal PLAINTEXT listener
+  # (kafka:9092), so it never depends on the KIND/EXTERNAL advertised addresses.
+  # Read-only Kafka client; adding it does not restart the broker.
+  kafka-exporter:
+    image: danielqsj/kafka-exporter:v1.9.0
+    container_name: edap-kafka-exporter
+    command:
+      - "--kafka.server=kafka:9092"
+      - "--web.listen-address=:9308"
+    ports:
+      - "9308:9308"
+    depends_on:
+      kafka:
+        condition: service_healthy
+    restart: unless-stopped
 
   redis:
     image: redis:7-alpine

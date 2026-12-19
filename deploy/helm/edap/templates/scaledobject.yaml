@@ -1,0 +1,46 @@
+{{- if .Values.keda.enabled }}
+# KEDA scales the aggregator from the consumer lag of the kind consumer group
+# (`aggregator-k8s`, 3 partitions).
+#
+# scale-up:   desired = ceil(totalLag / lagThreshold), capped by maxReplicaCount
+#             and by the 3 raw_events partitions. activationLagThreshold keeps
+#             a small trickle from waking the deployment.
+# scale-down: with minReplicaCount 0 the deployment goes to 0 when lag stays 0
+#             for cooldownPeriod (30s). HPA's default 5-minute scale-down
+#             stabilisation window is overridden to 0 so the scale-down is
+#             observable in the demo; keep the default in production.
+#
+# The broker must be reachable from the KEDA operator pod, hence the KIND
+# listener on host.docker.internal:29093 (deploy/compose.yml). The default
+# EXTERNAL listener advertises localhost:29092, which cannot work from a pod.
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: {{ include "edap.fullname" . }}-aggregator
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "edap.labels" . | nindent 4 }}
+    app.kubernetes.io/component: aggregator
+spec:
+  scaleTargetRef:
+    name: {{ include "edap.fullname" . }}-aggregator
+  pollingInterval: {{ .Values.keda.pollingInterval }}
+  cooldownPeriod: {{ .Values.keda.cooldownPeriod }}
+  minReplicaCount: {{ .Values.keda.minReplicaCount }}
+  maxReplicaCount: {{ .Values.keda.maxReplicaCount }}
+  advanced:
+    horizontalPodAutoscalerConfig:
+      behavior:
+        scaleDown:
+          stabilizationWindowSeconds: 0
+  triggers:
+    - type: kafka
+      metadata:
+        bootstrapServers: {{ .Values.external.kafkaBootstrap | quote }}
+        consumerGroup: {{ .Values.aggregator.groupId | quote }}
+        topic: raw_events
+        lagThreshold: {{ .Values.keda.lagThreshold | quote }}
+        activationLagThreshold: {{ .Values.keda.activationLagThreshold | quote }}
+        offsetResetPolicy: earliest
+        version: {{ .Values.keda.kafkaVersion | quote }}
+{{- end }}

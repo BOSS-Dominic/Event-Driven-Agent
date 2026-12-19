@@ -1,0 +1,29 @@
+EDAP (Tier 3) installed as release {{ .Release.Name }} in namespace {{ .Release.Namespace }}.
+
+Prerequisites that this chart assumes (see docs/tier3.md):
+  1. Compose stack running with the KIND Kafka listener (deploy/compose.yml):
+       host.docker.internal:29093 -> Kafka KIND listener
+       host.docker.internal:6380 -> Redis
+       host.docker.internal:5433 -> Postgres
+     The EXTERNAL listener (localhost:29092) cannot be used from kind pods.
+  2. KEDA installed in the cluster (deploy/helm/keda/values.yaml + scripts/tier3-install-keda.ps1)
+     for the aggregator ScaledObject.
+  3. Images built and imported into both kind nodes (scripts/tier3-build-images.ps1):
+       edap-gateway, edap-aggregator, edap-lag-exporter, edap-tool-service,
+       edap-executor, edap-fault-http, edap-python (all :tier3).
+  4. Optional Secret `{{ .Values.secrets.existingSecret }}` with TOOL_API_KEY and LLM_* keys;
+     created by scripts/tier3-deploy.ps1 from the local .env. Without it the pods
+     start but /diagnose reports agent_ready=false.
+
+Check:
+  kubectl -n {{ .Release.Namespace }} get pods,svc,scaledobject,hpa
+  kubectl -n {{ .Release.Namespace }} get servicemonitor
+  kubectl -n {{ .Release.Namespace }} logs deploy/{{ include "edap.fullname" . }}-aggregator
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "edap.fullname" . }}-mcp {{ .Values.mcp.port }}:{{ .Values.mcp.port }}
+  curl -s -X POST localhost:{{ .Values.mcp.port }}/mcp -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+
+The kind gateway is a parallel deployment; Alertmanager in the monitoring
+namespace still posts to the host Compose gateway at host.docker.internal:18000
+(its route is intentionally unchanged). Point Alertmanager at
+http://{{ include "edap.fullname" . }}-gateway.{{ .Release.Namespace }}.svc.cluster.local:{{ .Values.gateway.httpPort }}/webhook
+if you want the in-cluster gateway to own the alert chain.

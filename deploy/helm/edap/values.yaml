@@ -1,0 +1,179 @@
+# Helm values for the EDAP chart (Tier 3).
+#
+# Target environment: kind cluster `aiops` + Docker Desktop. The EDAP data
+# plane (Kafka, Redis, Postgres) stays in the Compose project `edap` on the
+# host; pods reach it through `host.docker.internal` (verified: the existing
+# kube-prometheus-stack Prometheus pod already scrapes host.docker.internal:9101
+# etc.). Kafka needs the KIND listener on port 29093 advertised as
+# host.docker.internal:29093 -- see deploy/compose.yml; the EXTERNAL listener
+# (localhost:29092) is unusable from kind pods.
+#
+# Install (after reading docs/tier3.md):
+#   helm upgrade --install edap deploy/helm/edap --namespace edap --create-namespace
+
+# -- External Compose stack endpoints as seen from kind pods.
+external:
+  kafkaBootstrap: host.docker.internal:29093
+  redisAddr: host.docker.internal:6380
+  postgresDsn: "postgres://edap:edap@host.docker.internal:5433/edap?sslmode=disable"
+  # In-cluster Prometheus from the existing kube-prometheus-stack (no host
+  # port-forward needed; the tool-service runs inside kind).
+  prometheusURL: http://monitoring-kube-prometheus-prometheus.monitoring:9090
+
+images:
+  # Images are built locally (edap-<service>:tier3, edap-python:tier3) and
+  # imported into both kind nodes; there is no registry in the loop.
+  pullPolicy: IfNotPresent
+  gateway:
+    repository: edap-gateway
+    tag: tier3
+  aggregator:
+    repository: edap-aggregator
+    tag: tier3
+  lagExporter:
+    repository: edap-lag-exporter
+    tag: tier3
+  toolService:
+    repository: edap-tool-service
+    tag: tier3
+  executor:
+    repository: edap-executor
+    tag: tier3
+  faultHttp:
+    repository: edap-fault-http
+    tag: tier3
+  python:
+    repository: edap-python
+    tag: tier3
+
+# The chart never creates or commits secrets. scripts/tier3-deploy.ps1 creates
+# `edap-secrets` from the local (gitignored) .env when present; every secretKeyRef
+# is optional so the chart installs and the non-LLM pods start without it.
+secrets:
+  existingSecret: edap-secrets
+
+# Executor migrations. When empty the chart renders a ConfigMap from the bundled
+# copy of deploy/postgres/migrations (files/migrations/); scripts/tier3-deploy.ps1
+# re-copies the canonical SQL into the chart before each install so the two
+# stay in sync. Set existingConfigMap to reuse a ConfigMap you manage yourself.
+migrations:
+  existingConfigMap: ""
+
+gateway:
+  replicas: 1
+  httpPort: 18000
+  metricsPort: 9101
+
+aggregator:
+  # KEDA owns replicas when keda.enabled is true. 1 is the safe pre-KEDA value;
+  # the ScaledObject has minReplicaCount 0, so an idle pipeline settles at 0.
+  replicas: 1
+  # Deliberately a separate consumer group/Redis prefix from the Compose
+  # aggregator (`aggregator` / prefix `edap`): the kind deployment consumes the
+  # same raw_events topic without stealing partitions from the host pipeline
+  # or colliding on idempotency/window keys in Redis.
+  groupId: aggregator-k8s
+  redisPrefix: edap-k8s
+  aggregationWindow: "300"
+  idempotencyTtl: 24h
+  metricsPort: 9102
+
+lagExporter:
+  replicas: 1
+  metricsPort: 9103
+  pollInterval: 15s
+
+toolService:
+  replicas: 1
+  grpcPort: 50051
+  metricsPort: 9104
+  allowedNamespaces: faults
+  rateLimitQps: 10
+  rateLimitBurst: 20
+  requestTimeout: 10s
+  rbac:
+    create: true
+
+executor:
+  replicas: 1
+  httpPort: 18070
+  metricsPort: 9106
+  # Keep false: kind executor shares the `executor` group with Compose, so it
+  # only sees actions produced after the Compose executor's committed offsets.
+  autoApprove: false
+
+faultHttp:
+  # Optional in-cluster copy of the 5xx fault service (independent of the
+  # Compose fault-http that the alert chain uses). Kept in mode `ok` by default.
+  enabled: true
+  replicas: 1
+  port: 9105
+  mode: ok
+
+mcp:
+  enabled: true
+  replicas: 1
+  port: 18065
+  # RAG index is not baked into the image. With autoIngest false the
+  # search_runbook tool returns an empty result set instead of downloading the
+  # ONNX embedding model from inside kind; see docs/tier3.md "Gaps".
+  ragAutoIngest: false
+
+agentConsumer:
+  enabled: true
+  replicas: 1
+  # Separate group + latest reset so the kind consumer does not replay the
+  # host/live `agent` group's backlog (which would trigger LLM calls for every
+  # old incident).
+  groupId: agent-k8s
+  autoOffsetReset: latest
+  retryDelaySeconds: "2"
+  ragEnabled: false
+
+agentApi:
+  enabled: true
+  replicas: 1
+  port: 18066
+  ragEnabled: false
+
+keda:
+  enabled: true
+  # Desired replicas = ceil(totalLag / lagThreshold), capped by maxReplicaCount
+  # and by the 3 raw_events partitions.
+  pollingInterval: 10
+  cooldownPeriod: 30
+  minReplicaCount: 0
+  maxReplicaCount: 3
+  lagThreshold: "100"
+  activationLagThreshold: "50"
+  # KEDA's Kafka scaler passes this to Sarama. 1.0.0 is the KEDA default and
+  # speaks to Kafka 3.9; if the scaler logs a metadata/version error, try
+  # 2.8.0 or 3.6.0 (see docs/tier3.md troubleshooting).
+  kafkaVersion: "1.0.0"
+
+# ServiceMonitors are selected by the existing kube-prometheus-stack because
+# its Prometheus CR has serviceMonitorSelector matchLabels {release: monitoring}
+# and serviceMonitorNamespaceSelector {}. The Prometheus CR is NOT modified by
+# this chart; only these ServiceMonitors are added in the edap namespace.
+serviceMonitor:
+  enabled: true
+  releaseLabel: monitoring
+  interval: 15s
+  scrapeTimeout: 10s
+
+# Common resources applied to every container unless overridden below.
+resources:
+  requests:
+    cpu: 10m
+    memory: 32Mi
+  limits:
+    cpu: 500m
+    memory: 256Mi
+
+pythonResources:
+  requests:
+    cpu: 50m
+    memory: 192Mi
+  limits:
+    cpu: "1"
+    memory: 768Mi

@@ -1,0 +1,12 @@
+{{- if not .Values.migrations.existingConfigMap }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "edap.fullname" . }}-migrations
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "edap.labels" . | nindent 4 }}
+    app.kubernetes.io/component: executor
+data:
+  {{- (.Files.Glob "files/migrations/*.sql").AsConfig | nindent 2 }}
+{{- end }}

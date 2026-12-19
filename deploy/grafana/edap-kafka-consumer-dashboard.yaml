@@ -51,7 +51,7 @@ data:
           "keepTime": true,
           "tags": [],
           "targetBlank": false,
-          "title": "EDAP - vLLM Serving (pending wiring)",
+          "title": "EDAP - vLLM Serving",
           "tooltip": "",
           "type": "link",
           "url": "/d/edap-vllm-serving"
