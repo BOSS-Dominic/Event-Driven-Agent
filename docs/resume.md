@@ -34,9 +34,12 @@ Alertmanager, Grafana, Helm, KEDA, kind, Docker Compose.
   5 alert rules + 23-panel Grafana board; `KafkaExporterDown` and
   `KafkaConsumerGroupLagHigh` were fired live (the lag alert with a 20,000-event
   burst) ([tier3.md](tier3.md)).
-- Delivered **Helm + KEDA**: Go/Python services deployed into kind; KEDA
-  ScaledObject scales the aggregator 0→3 on Kafka lag; live drill 0 → 3 replicas
-  at t+11 s → back to 0 at t+39 s ([tier3.md](tier3.md)).
+- Delivered **Helm + KEDA**: Go/Python services deployed into kind (k8s
+  v1.37.0); KEDA 2.21.2 ScaledObject scales the aggregator 0→3 on Kafka lag;
+  live drill 0 → 3 replicas at t+11 s → back to 0 at t+39 s, with
+  `ScaledTargetDeactivated` events verified ([tier3.md](tier3.md)). The
+  upstream chart prints an "untested on v1.37" warning; the drill itself is
+  verified on 1.37, other K8s versions are not tested.
 - Built **five Grafana metric dashboards + a Tempo tracing board as code**
   (Event Pipeline, Kafka & Consumer Lag, HTTP 5xx & API Health, vLLM Serving,
   Kafka Runtime, Tracing), provisioned via ConfigMaps and verified with real
@@ -55,17 +58,20 @@ Alertmanager, Grafana, Helm, KEDA, kind, Docker Compose.
   approval-forcing guardrails; FastAPI `/healthz` + `/diagnose` and a manual-commit
   Kafka consumer producing deterministic `actions` ([agent-progress.md](agent-progress.md)).
 - Added **runbook RAG**: heading-aware Markdown chunking (800/120), local Chroma
-  + ONNX all-MiniLM-L6-v2, 121 chunks over 10 runbooks + benchmark + architecture;
-  `search_runbook` returns `file#section` citations; 20 RAG tests.
+  (Qdrant switchable) + ONNX all-MiniLM-L6-v2, 214-chunk corpus over runbooks,
+  benchmark reports and architecture; `search_runbook` returns `file#section`
+  citations; 20 Chroma retrieval tests + 29 Qdrant tests.
 - Built the **evaluation harness** for a 16-scenario × 3-round × 4-arm (RAG on/off
   × aggregation on/off) **192-task** live evaluation; 384 diagnoses, 2,379 LLM
   calls; kept faults live during diagnosis, replayed real raw events through the
   real aggregator on/off, and recorded cost/quality trade-offs
   ([eval-results.md](eval-results.md)).
 - Result: **RAG-on 100% root-cause accuracy** vs 95.8%/97.9% RAG-off; citation
-  100% vs 0%; tool-set exact 81.2% vs 0%; evidence completeness 100% vs 75–81%;
-  aggregation-on cut LLM calls **66%** (~2.95×) at equal or better accuracy;
-  4/4 negative samples behaved as required.
+  100% vs 0%; evidence completeness 100% vs 75–81%; aggregation-on cut LLM
+  calls **66%** (~2.95×) at equal or better accuracy; 4/4 negative samples
+  behaved as required. Tool-set exact match is 81.2% RAG-on; the RAG-off 0% is
+  mechanical (expected core set includes `search_runbook`), so tool-selection
+  capability is better read from mean tool recall: **94.3% vs 51–55%**.
 - Built a **real vLLM TTFT fault path**: vLLM 0.31 serving Qwen2.5-1.5B on a
   local GPU, observed TTFT/queue/KV metrics, alert + runbook; reproduced
   concurrency queueing (P95 2.42 s) and KV-cache pressure (KV 91–98%, P95 ~7 s)
@@ -73,7 +79,9 @@ Alertmanager, Grafana, Helm, KEDA, kind, Docker Compose.
 
 ### Reliability / data platform engineer
 
-- Built a **real-Kafka reliability suite** (`scripts/reliability/`, 331/331 checks):
+- Built a **real-Kafka reliability suite** (`scripts/reliability/`, 331/331
+  assertions across 4 isolated scenarios — a checklist count, not a coverage
+  or pass-rate metric):
   120-event mid-stream hard kill/restart with **0 lost events, 0 duplicate
   incidents, 120/120 incidents** (~22 s recovery from the 30 s session timeout);
   duplicate `event_id`/fingerprint semantics (processed 2 / duplicate 2 /
@@ -113,9 +121,9 @@ Alertmanager, Grafana, Helm, KEDA, kind, Docker Compose.
 
 ### Full-stack / platform demo
 
-- 5 Grafana boards, 16 real scenarios, 192-task evaluation, KEDA 0→3→0, Kafka
-  runtime alerts, TTFT, RAG citations, approval/audit and a 90-second demo
-  ([demo.md](demo.md)).
+- 5 metric Grafana boards + a Tempo tracing board, 16 real scenarios, 192-task
+  evaluation, KEDA 0→3→0, Kafka runtime alerts, TTFT, RAG citations,
+  approval/audit and a tested 90-second demo ([demo.md](demo.md)).
 
 ## Interview script (5–8 minutes)
 
@@ -159,6 +167,20 @@ Alertmanager, Grafana, Helm, KEDA, kind, Docker Compose.
    no API auth, deterministic rubric, retained gaps in
    [tier3.md](tier3.md) / [eval-results.md](eval-results.md).
 
+## 口径与边界（面试前必读）
+
+- **192 vs 384**：192 是任务数（16 场景 × 3 轮 × 4 臂）。聚合关闭的两臂中，每个任务要对 3 条 incident（真实告警 + 2 条重复通知）各诊断一次；聚合开启的两臂只诊断合并后的 1 条。因此 384 = 2 臂 × 48 任务 × 3 + 2 臂 × 48 任务 × 1。192 是评测规模，384 是实际执行诊断数。
+- **3 轮不是 3 次独立故障**：temperature=0，同一场景 3 轮复用同一批 3 条 incident；它验证的是稳定性/可复现性，不是跨故障泛化。每个场景只有 1 次真实告警采集。
+- **唯一的合成环节**：每个场景另外 2 条重复通知是通过真实网关、同一 fingerprint 注入的（Alertmanager 的 `repeat_interval` 为 1h，等不到自然重发）；走的是真实 gateway → Kafka → aggregator → Redis 链路。其他输入、指标和 runbook 都是真实的。
+- **E1 → E2 的定向重跑**：`crashloop-02`、`ttft-02`、`http5xx-02` 在 harness 修复后只重跑这三个场景；E1 基线用最终 rubric 重新打分。两件事都写在 [eval-results.md](eval-results.md)，不要隐藏。
+- **工具指标**：`tool_exact` 是“期望核心工具集合完全一致”，且核心集合包含 `search_runbook`，所以 RAG-off 的 0% 是评分规则使然，不能当模型能力证据；能力看 `mean_tool_recall`（RAG-on 94.3% vs RAG-off 51–55%）。RAG-on 的 `tool_exact` 81.2% 表示仍有约 19% 任务没有恰好选全所有预期工具。
+- **RAGAS 不是正确率**：只跑了 12/96 个 RAG-on 答案，DeepSeek 判官、无人工校准，且上下文是从引用重建的（E2 未持久化原始 top-k 检索结果）。`answer_relevancy` 0.6724、`context_precision` 0.7274 是最弱两项：前者会惩罚长结构化诊断，后者受宽上下文影响，均不宜当正确率；`faithfulness` 0.8337、`context_recall` 0.9167 是更有意义的信号。`oom-02` 的 context recall=0 是真实的引用覆盖缺口（未引用 Variant B）；`imagepull-01` 判官不稳定。正确率口径仍以确定性 rubric 的根因准确率为主。
+- **331/331 是断言数**：4 个隔离场景（kill/restart、重复投递、已提交位点重放、毒消息→DLQ→replay）的 checklist 断言，不是覆盖率/通过率；Go 侧另有 18 个测试。k6 是一次 300 事件/30 s 有界压测；平台自监控 6 条告警中 2 条真实触发、4 条 loaded-only。
+- **KEDA**：在 kind k8s v1.37.0 上真实完成 0→3→0 并出现 `ScaledTargetDeactivated`；KEDA 2.21.2 上游仅提示“未在 1.37 测试”，不是未验证项；其他 K8s 版本未验证。
+- **执行器**：真实 K8s 写动作是刻意收敛的范围，不是遗漏；审批状态机、幂等、审计、Postgres 持久化、模拟执行均已真验。真实写动作是下一阶段。
+- **双 aggregator**：本机验证时 host Compose 与 kind release 并存；k6 时为避免同一条事件被两个 consumer group 各生成一次 incident，临时 paused kind 的 ScaledObject。这是本地验证编排，不是生产拓扑；生产应为单一逻辑 consumer（或明确的分区/租户隔离）。同理，单机单 broker RF=1 不代表高可用。
+- **面试时主动说边界**：单机 lab、RF=1、确定性 rubric、无人工 RAGAS 校准、上下文重建、单次采集、执行模拟、无鉴权/多租户。主动说比被问出来强。
+
 ## Numbers to remember
 
 | Item | Value |
@@ -179,3 +201,5 @@ Alertmanager, Grafana, Helm, KEDA, kind, Docker Compose.
 | Qdrant / top-k | 33/33 top-5 parity; keep top-k 5 (citation hit 93.8% @3 → 100% @5/8) |
 | Platform alerts | 6 rules + 6 runbooks; 2 fired/resolved live |
 | Tracing | 17 spans / 4 services / 3 Kafka hops; traceparent in real headers; Tempo+Grafana |
+
+> 读表提示：`tool-exact` 是期望工具集合完全一致（核心集合含 `search_runbook`；RAG-off 的 0% 是规则使然，能力看 mean tool recall 94.3% vs 51–55%）；RAGAS 是 12 样本、无人工校准的质量参考，`answer_relevancy`/`context_precision` 不宜当正确率；331/331 是 4 个场景的断言数，不是覆盖率；KEDA 已在 kind k8s 1.37.0 实测，其他版本未测；执行器为刻意模拟，真实写动作在下一阶段。
