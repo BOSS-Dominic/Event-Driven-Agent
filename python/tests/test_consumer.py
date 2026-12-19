@@ -4,7 +4,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from edap.agent import DiagnosisResult
+from edap.agent import PROMPT_VERSION, DiagnosisResult
 from edap.consumer import build_action_message
 from edap.schemas import Diagnosis, Evidence, ProposedAction
 
@@ -56,11 +56,14 @@ def test_build_action_message_is_deterministic():
 
     assert first["agent"] == {
         "model": "deepseek-chat",
-        "prompt_version": "2026-12-19.1",
+        "prompt_version": PROMPT_VERSION,
         "steps": 3,
         "tool_calls": 2,
         "tools": ["k8s_describe", "query_metrics"],
     }
+    # No correlation/memory metadata is added for a plain incident.
+    assert "correlation" not in first["agent"]
+    assert "memory" not in first["agent"]
     datetime.fromisoformat(first["created_at"].replace("Z", "+00:00"))
 
 

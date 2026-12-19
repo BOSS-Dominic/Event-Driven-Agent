@@ -1,0 +1,214 @@
+{
+  "kind": "live memory API: /feedback + /memory/stats + /memory/cases against the real-executor case",
+  "api_url": "http://127.0.0.1:18067",
+  "memory_dir": ".edap/memory",
+  "memory_enabled_env": true,
+  "healthz": {
+    "status": "ok",
+    "agent_ready": false,
+    "model": "deepseek-chat",
+    "memory_enabled": true,
+    "memory_dir": ".edap\\memory",
+    "memory_cases": 16
+  },
+  "stats_before": {
+    "directory": ".edap\\memory",
+    "cases_path": ".edap\\memory\\cases.jsonl",
+    "feedback_path": ".edap\\memory\\feedback.jsonl",
+    "cases": 16,
+    "outcomes": {
+      "unknown": 15,
+      "verified": 1
+    },
+    "sources": {
+      "e2_seed": 15,
+      "executor_feedback": 1
+    },
+    "feedback_events": 1,
+    "memory_enabled": true
+  },
+  "post_feedback_request": {
+    "action_id": "72da934c-1ee0-51f7-b36a-d80912ac99bb",
+    "incident_id": "8a6a66db-6564-550b-9565-b10c63dc96f0",
+    "decision": "approved",
+    "actor": "memory-api-check",
+    "note": "late duplicate approval via POST /feedback; must not regress verified"
+  },
+  "post_feedback_status": 200,
+  "post_feedback_outcome": {
+    "state": "verified",
+    "executed": true,
+    "verified": true,
+    "execution_mode": "kubernetes",
+    "verification": {
+      "verified": true,
+      "rollback_needed": false,
+      "summary": "all 1 operation(s) verified within 1m0s",
+      "duration_ms": 521,
+      "checks": [
+        {
+          "name": "deployment_observed_generation",
+          "passed": true,
+          "detail": "observedGeneration=2 generation=2"
+        },
+        {
+          "name": "deployment_updated_replicas",
+          "passed": true,
+          "detail": "updatedReplicas=1 desired=1"
+        },
+        {
+          "name": "deployment_replicas",
+          "passed": true,
+          "detail": "replicas=1 desired=1"
+        },
+        {
+          "name": "deployment_available_replicas",
+          "passed": true,
+          "detail": "availableReplicas=1 desired=1"
+        },
+        {
+          "name": "pods_running_ready",
+          "passed": true,
+          "detail": "1/1 matching Running+Ready pod(s): pending-cpu-9fc64f5c5-r9gp5"
+        }
+      ]
+    },
+    "approved_at": "2026-12-19T14:31:43.761621Z",
+    "rejected_at": "",
+    "executed_at": "2026-12-19T14:31:44.295999Z",
+    "failed_at": "",
+    "verified_at": "2026-12-19T14:31:44.295999Z",
+    "last_feedback_at": "2026-12-19T14:39:04.164Z",
+    "feedback_count": 2,
+    "last_decision": "approved",
+    "executor_state": "executed",
+    "last_actor": "memory-api-check"
+  },
+  "post_feedback_feedback": {
+    "decision": "approved",
+    "approved": true,
+    "rejected": false,
+    "executed": true,
+    "failed": false,
+    "verified": true,
+    "incident_id": "8a6a66db-6564-550b-9565-b10c63dc96f0",
+    "action_id": "72da934c-1ee0-51f7-b36a-d80912ac99bb",
+    "actor": "memory-api-check",
+    "note": "late duplicate approval via POST /feedback; must not regress verified",
+    "source": "api",
+    "execution_mode": "kubernetes",
+    "executor_state": "executed",
+    "approved_at": "2026-12-19T14:31:43.761621Z",
+    "executed_at": "2026-12-19T14:31:44.295999Z",
+    "verified_at": "2026-12-19T14:31:44.295999Z",
+    "recorded_at": "2026-12-19T14:39:04.164Z"
+  },
+  "case_after": {
+    "case_id": "cd859b09-21ac-5491-b09e-5325c4754eea",
+    "source": "executor_feedback",
+    "action_id": "72da934c-1ee0-51f7-b36a-d80912ac99bb",
+    "outcome": {
+      "state": "verified",
+      "executed": true,
+      "verified": true,
+      "execution_mode": "kubernetes",
+      "approved_at": "2026-12-19T14:31:43.761621Z",
+      "rejected_at": "",
+      "executed_at": "2026-12-19T14:31:44.295999Z",
+      "failed_at": "",
+      "verified_at": "2026-12-19T14:31:44.295999Z",
+      "last_feedback_at": "2026-12-19T14:39:04.164Z",
+      "feedback_count": 2,
+      "last_decision": "approved",
+      "executor_state": "executed",
+      "last_actor": "memory-api-check"
+    },
+    "feedback": {
+      "decision": "approved",
+      "approved": true,
+      "rejected": false,
+      "executed": true,
+      "failed": false,
+      "verified": true,
+      "incident_id": "8a6a66db-6564-550b-9565-b10c63dc96f0",
+      "action_id": "72da934c-1ee0-51f7-b36a-d80912ac99bb",
+      "actor": "memory-api-check",
+      "note": "late duplicate approval via POST /feedback; must not regress verified",
+      "source": "api",
+      "execution_mode": "kubernetes",
+      "verification": {
+        "verified": true,
+        "rollback_needed": false,
+        "summary": "all 1 operation(s) verified within 1m0s",
+        "duration_ms": 521,
+        "checks": [
+          {
+            "name": "deployment_observed_generation",
+            "passed": true,
+            "detail": "observedGeneration=2 generation=2"
+          },
+          {
+            "name": "deployment_updated_replicas",
+            "passed": true,
+            "detail": "updatedReplicas=1 desired=1"
+          },
+          {
+            "name": "deployment_replicas",
+            "passed": true,
+            "detail": "replicas=1 desired=1"
+          },
+          {
+            "name": "deployment_available_replicas",
+            "passed": true,
+            "detail": "availableReplicas=1 desired=1"
+          },
+          {
+            "name": "pods_running_ready",
+            "passed": true,
+            "detail": "1/1 matching Running+Ready pod(s): pending-cpu-9fc64f5c5-r9gp5"
+          }
+        ]
+      },
+      "executor_state": "executed",
+      "approved_at": "2026-12-19T14:31:43.761621Z",
+      "executed_at": "2026-12-19T14:31:44.295999Z",
+      "verified_at": "2026-12-19T14:31:44.295999Z",
+      "recorded_at": "2026-12-19T14:39:04.164Z",
+      "history": [
+        {
+          "at": "2026-12-19T14:37:01.215Z",
+          "decision": "verified",
+          "actor": "root",
+          "source": "executor",
+          "note": "P0 real-agent closed-loop approval"
+        },
+        {
+          "at": "2026-12-19T14:39:04.164Z",
+          "decision": "approved",
+          "actor": "memory-api-check",
+          "source": "api",
+          "note": "late duplicate approval via POST /feedback; must not regress verified"
+        }
+      ]
+    }
+  },
+  "stats_after": {
+    "directory": ".edap\\memory",
+    "cases_path": ".edap\\memory\\cases.jsonl",
+    "feedback_path": ".edap\\memory\\feedback.jsonl",
+    "cases": 16,
+    "outcomes": {
+      "unknown": 15,
+      "verified": 1
+    },
+    "sources": {
+      "e2_seed": 15,
+      "executor_feedback": 1
+    },
+    "feedback_events": 2,
+    "memory_enabled": true
+  },
+  "notes": [
+    "Case came from scripts/record_feedback.py reading the real isolated executor (:18071) actions+audit; feedback.jsonl now has 2 lines (verified from executor, then late approved via API) while outcome state stayed verified."
+  ]
+}

@@ -1,0 +1,137 @@
+{
+  "generated_at": "2026-12-19T14:37:00.894Z",
+  "runs_path": "I:\\DATA\\学习\\个人项目\\event-driven-agent\\eval\\results\\agent_runs.jsonl",
+  "replay_path": "I:\\DATA\\学习\\个人项目\\event-driven-agent\\eval\\data\\replay\\incidents_on.json",
+  "arm": "agg_on_rag_on",
+  "round": 1,
+  "memory_dir": ".edap\\memory",
+  "cases_written": 16,
+  "cases": [
+    {
+      "scenario_id": "crashloop-01",
+      "case_id": "37ba882e-370f-52b4-aa07-78b5a3634185",
+      "incident_id": "8ab48778-d585-5fad-b1fd-67ffa0cfe232",
+      "type": "crashloop_backoff",
+      "created_at": "2026-12-19T10:20:40.9001542Z"
+    },
+    {
+      "scenario_id": "crashloop-02",
+      "case_id": "6a6e470b-19f9-5add-a5b8-0e0d0b595ef2",
+      "incident_id": "e4381fae-9dd4-5d44-831b-f5ddd0c796d0",
+      "type": "crashloop_backoff",
+      "created_at": "2026-12-19T10:54:36.1926594Z"
+    },
+    {
+      "scenario_id": "http5xx-01",
+      "case_id": "641b4d0b-3c29-533d-9e5d-74caf616fa4c",
+      "incident_id": "daa947d6-8668-5a99-9fe5-0de77dd9d882",
+      "type": "http_5xx",
+      "created_at": "2026-12-19T10:48:02.9219994Z"
+    },
+    {
+      "scenario_id": "http5xx-02",
+      "case_id": "97be09b2-8761-578c-950c-793befdd0d71",
+      "incident_id": "a9300376-fdab-57e3-a811-a793f48c7508",
+      "type": "http_5xx",
+      "created_at": "2026-12-19T11:00:34.0912846Z"
+    },
+    {
+      "scenario_id": "imagepull-01",
+      "case_id": "67909c3b-0c7f-5e99-aa33-637b94934266",
+      "incident_id": "557e8650-90ff-5915-8cac-c9ff35e04aad",
+      "type": "image_pull_backoff",
+      "created_at": "2026-12-19T10:30:32.9552741Z"
+    },
+    {
+      "scenario_id": "imagepull-02",
+      "case_id": "0383f561-cc2b-5721-a775-16cfd32503ae",
+      "incident_id": "14bfe899-2eaa-5c12-b5fe-38cce2ea3901",
+      "type": "image_pull_backoff",
+      "created_at": "2026-12-19T10:32:12.1739938Z"
+    },
+    {
+      "scenario_id": "lag-01",
+      "case_id": "cffdb375-d87f-5211-b6a8-04b8c858d20b",
+      "incident_id": "8c063919-9a79-5755-b5d1-5ece96f88afa",
+      "type": "consumer_lag",
+      "created_at": "2026-12-19T10:37:41.7817299Z"
+    },
+    {
+      "scenario_id": "lag-02",
+      "case_id": "cffdb375-d87f-5211-b6a8-04b8c858d20b",
+      "incident_id": "8c063919-9a79-5755-b5d1-5ece96f88afa",
+      "type": "consumer_lag",
+      "created_at": "2026-12-19T10:37:41.7817299Z"
+    },
+    {
+      "scenario_id": "oom-01",
+      "case_id": "cc6d5212-0b06-55c6-a792-24eeb0124656",
+      "incident_id": "a72c43c3-ec75-507b-90ee-7fcb4d24ec3e",
+      "type": "oom_killed",
+      "created_at": "2026-12-19T10:26:03.5350627Z"
+    },
+    {
+      "scenario_id": "oom-02",
+      "case_id": "26125b18-b0d0-5f27-8231-d7cd04d64f9d",
+      "incident_id": "0468105d-c832-528c-bb77-dea72c191f49",
+      "type": "oom_killed",
+      "created_at": "2026-12-19T10:28:03.54802Z"
+    },
+    {
+      "scenario_id": "pending-01",
+      "case_id": "25c76a3c-6ac9-5119-93a4-20fa49db2bb8",
+      "incident_id": "d49143e5-f77c-5ab7-918a-b8edd9d30b73",
+      "type": "pod_pending",
+      "created_at": "2026-12-19T10:17:03.1412923Z"
+    },
+    {
+      "scenario_id": "pending-02",
+      "case_id": "99263c22-6123-5248-9720-7b791e61328e",
+      "incident_id": "9ba4c9e1-9627-5291-86ea-f92046f36912",
+      "type": "pod_pending",
+      "created_at": "2026-12-19T10:18:40.9869318Z"
+    },
+    {
+      "scenario_id": "pvc-01",
+      "case_id": "4c62e95b-dcdb-5e79-aee2-dc08493b99d0",
+      "incident_id": "eaeefe19-ca01-599f-b16c-c1220e032acb",
+      "type": "pvc_pending",
+      "created_at": "2026-12-19T10:33:46.7298923Z"
+    },
+    {
+      "scenario_id": "pvc-02",
+      "case_id": "062771a0-33d0-5efb-b558-73a43f6f08a7",
+      "incident_id": "f5172795-3872-56c1-851b-bc59c45deecf",
+      "type": "pvc_pending",
+      "created_at": "2026-12-19T10:35:41.3229831Z"
+    },
+    {
+      "scenario_id": "ttft-01",
+      "case_id": "46873c94-00c9-5b90-9547-943329b460a8",
+      "incident_id": "17608bab-ff92-58cd-8467-dd008d638545",
+      "type": "ttft_degradation",
+      "created_at": "2026-12-19T10:41:53.0185664Z"
+    },
+    {
+      "scenario_id": "ttft-02",
+      "case_id": "e7e6118e-2539-54e6-921a-daa578d9b6f5",
+      "incident_id": "b8f7a634-e3df-5f51-ab2c-52df65afc3fa",
+      "type": "ttft_degradation",
+      "created_at": "2026-12-19T10:57:12.8076213Z"
+    }
+  ],
+  "skipped": [],
+  "stats": {
+    "directory": ".edap\\memory",
+    "cases_path": ".edap\\memory\\cases.jsonl",
+    "feedback_path": ".edap\\memory\\feedback.jsonl",
+    "cases": 15,
+    "outcomes": {
+      "unknown": 15
+    },
+    "sources": {
+      "e2_seed": 15
+    },
+    "feedback_events": 0
+  }
+}

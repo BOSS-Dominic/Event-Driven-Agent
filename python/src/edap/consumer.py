@@ -23,10 +23,20 @@ from aiokafka import AIOKafkaConsumer, AIOKafkaProducer, TopicPartition
 
 from edap import telemetry
 from edap.agent import PROMPT_VERSION, create_agent_from_env
+from edap.case_memory import CaseMemory
 
 logger = logging.getLogger("edap.consumer")
 
 SCHEMA_VERSION = "1.0"
+DEFAULT_CORRELATED_TOPIC = "correlated_incidents"
+DEFAULT_CORRELATED_GROUP = "agent-correlated"
+
+
+def _env_true(name: str, default: bool = False) -> bool:
+    raw = os.getenv(name)
+    if raw is None:
+        return default
+    return raw.strip().lower() in {"1", "true", "yes", "on"}
 
 
 def build_action_message(
@@ -44,6 +54,38 @@ def build_action_message(
     )
     tool_log = list(getattr(result, "tool_log", []) or [])
     tools = sorted({entry.get("tool") for entry in tool_log if entry.get("tool")})
+    agent_meta: dict[str, Any] = {
+        "model": model,
+        "prompt_version": PROMPT_VERSION,
+        "steps": int(getattr(result, "step_count", 0)),
+        "tool_calls": len(tool_log),
+        "tools": tools,
+    }
+    # Additive traceability for the two new capabilities. `agent` has no
+    # additionalProperties restriction in schemas/action.json and the Go
+    # executor ignores unknown agent fields, so these are backward compatible.
+    memory_cases = list(getattr(result, "memory_cases", []) or [])
+    if getattr(result, "memory_enabled", False):
+        agent_meta["memory"] = {
+            "enabled": True,
+            "cases_retrieved": len(memory_cases),
+            "case_ids": [str(case.get("case_id", "")) for case in memory_cases],
+            "scores": [case.get("score") for case in memory_cases],
+            "context_chars": len(str(getattr(result, "memory_context", "") or "")),
+        }
+    correlation = (
+        incident.get("correlation") if isinstance(incident.get("correlation"), dict) else {}
+    )
+    if correlation:
+        agent_meta["correlation"] = {
+            "correlated": True,
+            "group_key": str(correlation.get("group_key", "")),
+            "member_count": int(correlation.get("member_count") or 0),
+            "member_incident_ids": list(correlation.get("member_incident_ids") or []),
+            "alertnames": list(correlation.get("alertnames") or []),
+            "max_severity": str(correlation.get("max_severity", "")),
+            "window_seconds": int(correlation.get("grouping", {}).get("window_seconds", 0) or 0),
+        }
     return {
         "schema_version": SCHEMA_VERSION,
         "action_id": action_id,
@@ -53,13 +95,7 @@ def build_action_message(
         "status": "proposed",
         "requires_approval": bool(getattr(diagnosis, "requires_approval", True)),
         "diagnosis": diagnosis.model_dump(),
-        "agent": {
-            "model": model,
-            "prompt_version": PROMPT_VERSION,
-            "steps": int(getattr(result, "step_count", 0)),
-            "tool_calls": len(tool_log),
-            "tools": tools,
-        },
+        "agent": agent_meta,
         "created_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
     }
 
@@ -75,6 +111,8 @@ class IncidentConsumer:
         group_id: str = "agent",
         retry_delay: float = 2.0,
         auto_offset_reset: str = "earliest",
+        memory: CaseMemory | None = None,
+        record_cases: bool = True,
     ) -> None:
         self.bootstrap_servers = bootstrap_servers
         self.incidents_topic = incidents_topic
@@ -82,6 +120,8 @@ class IncidentConsumer:
         self.group_id = group_id
         self.retry_delay = retry_delay
         self.auto_offset_reset = auto_offset_reset
+        self.memory = memory
+        self.record_cases = bool(record_cases)
 
     @classmethod
     def from_env(cls) -> IncidentConsumer:
@@ -90,13 +130,30 @@ class IncidentConsumer:
             for item in os.getenv("KAFKA_BOOTSTRAP", "localhost:29092").split(",")
             if item.strip()
         ]
+        # CORRELATE=true switches the consumer to the correlator's output topic
+        # (and a distinct group by default, so the generic `agent` group's
+        # offsets on `incidents` are never reused for `correlated_incidents`).
+        correlate = _env_true("CORRELATE", False)
+        if correlate:
+            incidents_topic = os.getenv("CORRELATED_INCIDENTS_TOPIC", DEFAULT_CORRELATED_TOPIC)
+            raw_group = (os.getenv("AGENT_GROUP_ID") or "").strip()
+            group_id = raw_group or DEFAULT_CORRELATED_GROUP
+            if group_id == "agent":
+                group_id = DEFAULT_CORRELATED_GROUP
+        else:
+            incidents_topic = os.getenv("INCIDENTS_TOPIC", "incidents")
+            group_id = os.getenv("AGENT_GROUP_ID", "agent")
+        memory = CaseMemory.from_env() if _env_true("AGENT_MEMORY_ENABLED", False) else None
+        record_cases = _env_true("AGENT_MEMORY_RECORD", True) if memory is not None else False
         return cls(
             bootstrap_servers=brokers,
-            incidents_topic=os.getenv("INCIDENTS_TOPIC", "incidents"),
+            incidents_topic=incidents_topic,
             actions_topic=os.getenv("ACTIONS_TOPIC", "actions"),
-            group_id=os.getenv("AGENT_GROUP_ID", "agent"),
+            group_id=group_id,
             retry_delay=float(os.getenv("AGENT_RETRY_DELAY_SECONDS", "2")),
             auto_offset_reset=os.getenv("AGENT_AUTO_OFFSET_RESET", "earliest"),
+            memory=memory,
+            record_cases=record_cases,
         )
 
     async def run(self, agent: Any, max_messages: int | None = None) -> int:
@@ -213,6 +270,41 @@ class IncidentConsumer:
                                     ),
                                 },
                             )
+                        # Persist the case (proposed outcome; feedback comes
+                        # later from the executor) so the next similar incident
+                        # can retrieve it. Memory is auxiliary: a write failure
+                        # is logged and never blocks or retries the action.
+                        if self.memory is not None and self.record_cases:
+                            try:
+                                saved = self.memory.record_case(
+                                    incident,
+                                    result.diagnosis,
+                                    action_id=message["action_id"],
+                                    source="live",
+                                    outcome_state="proposed",
+                                    metadata={
+                                        "topic": str(record.topic),
+                                        "partition": int(record.partition),
+                                        "offset": int(record.offset),
+                                        "prompt_version": PROMPT_VERSION,
+                                        "model": os.getenv("LLM_MODEL", ""),
+                                        "correlated": bool(
+                                            isinstance(incident.get("correlation"), dict)
+                                        ),
+                                    },
+                                )
+                                telemetry.set_span_attributes(
+                                    span,
+                                    {
+                                        "edap.memory.recorded": True,
+                                        "edap.memory.case_id": str(saved.get("case_id", "")),
+                                    },
+                                )
+                            except Exception:
+                                logger.exception(
+                                    "case memory write failed for incident %s (action still produced)",
+                                    message["incident_id"],
+                                )
                         await consumer.commit()
                         processed += 1
                         telemetry.set_span_attributes(

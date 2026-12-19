@@ -1,0 +1,2241 @@
+{
+  "kind": "memory A/B (live, small subset)",
+  "generated_at": "2026-12-19T14:45:44.624Z",
+  "model": "deepseek-chat",
+  "prompt_version": "2026-12-19.2",
+  "scenarios": [
+    "crashloop-01",
+    "oom-01",
+    "imagepull-01",
+    "pvc-01"
+  ],
+  "on_arm_mode": "api",
+  "memory": {
+    "directory": ".edap\\memory-ab",
+    "seed": {
+      "generated_at": "2026-12-19T14:40:10.087Z",
+      "runs_path": "I:\\DATA\\学习\\个人项目\\event-driven-agent\\eval\\results\\agent_runs.jsonl",
+      "replay_path": "I:\\DATA\\学习\\个人项目\\event-driven-agent\\eval\\data\\replay\\incidents_on.json",
+      "arm": "agg_on_rag_on",
+      "round": 1,
+      "memory_dir": ".edap\\memory-ab",
+      "cases_written": 16,
+      "skipped": []
+    },
+    "record_during_ab": false,
+    "on_arm_config": {
+      "AGENT_MEMORY_ENABLED": "true",
+      "AGENT_MEMORY_RECORD": "false",
+      "api_url": "http://127.0.0.1:18068"
+    },
+    "warmup": {
+      "warm": true,
+      "root_cause": "The `app` container in Deployment `faults/crashloop-bad-command` (image `busybox:1.36`) runs a command that prints `boom` and exits with status 1, so the kubelet repeatedly restarts it and the pod enters CrashLoopBackOff (Variant A: bad command or configuration)."
+    }
+  },
+  "summary": {
+    "arms": {
+      "memory_off": {
+        "tasks": 4,
+        "errors": 0,
+        "root_cause_correct": 4,
+        "root_cause_accuracy": 1.0,
+        "evidence_all": 4,
+        "citation_hit": 4,
+        "tool_exact": 3,
+        "mean_tool_recall": 0.9375,
+        "mean_tool_calls": 9.25,
+        "mean_steps": 5,
+        "mean_elapsed_seconds": 10.14,
+        "median_elapsed_seconds": 10.02,
+        "mean_evidence_count": 8.75,
+        "memory_contexts_present": 0,
+        "mean_memory_context_chars": 0,
+        "same_scenario_top1": 0,
+        "structured_actions": [
+          {
+            "scenario_id": "oom-01",
+            "actions": [
+              {
+                "operation": "patch_resources",
+                "namespace": "faults",
+                "deployment": "oomkilled",
+                "params": {
+                  "memory_request": "64Mi",
+                  "memory_limit": "128Mi",
+                  "container": "app"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "memory_on": {
+        "tasks": 4,
+        "errors": 0,
+        "root_cause_correct": 4,
+        "root_cause_accuracy": 1.0,
+        "evidence_all": 4,
+        "citation_hit": 4,
+        "tool_exact": 2,
+        "mean_tool_recall": 0.8542,
+        "mean_tool_calls": 9.5,
+        "mean_steps": 5,
+        "mean_elapsed_seconds": 10.45,
+        "median_elapsed_seconds": 10.5,
+        "mean_evidence_count": 8.5,
+        "memory_contexts_present": 4,
+        "mean_memory_context_chars": 1583.2,
+        "same_scenario_top1": 4,
+        "structured_actions": [
+          {
+            "scenario_id": "oom-01",
+            "actions": [
+              {
+                "operation": "patch_resources",
+                "namespace": "faults",
+                "deployment": "oomkilled",
+                "params": {
+                  "memory_request": "64Mi",
+                  "memory_limit": "128Mi",
+                  "container": "app"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "paired": [
+      {
+        "scenario_id": "crashloop-01",
+        "root_correct": {
+          "memory_off": true,
+          "memory_on": true
+        },
+        "tool_calls": {
+          "memory_off": 8,
+          "memory_on": 8
+        },
+        "steps": {
+          "memory_off": 5,
+          "memory_on": 5
+        },
+        "elapsed_seconds": {
+          "memory_off": 10.56,
+          "memory_on": 11.52
+        },
+        "retrieved_scenarios": [
+          "crashloop-01",
+          "crashloop-02"
+        ],
+        "same_scenario_hit": true,
+        "memory_context_chars": 1687,
+        "retrieved_cases": [
+          {
+            "scenario_id": "crashloop-01",
+            "type": "crashloop_backoff",
+            "score": 0.759
+          },
+          {
+            "scenario_id": "crashloop-02",
+            "type": "crashloop_backoff",
+            "score": 0.5594
+          }
+        ]
+      },
+      {
+        "scenario_id": "imagepull-01",
+        "root_correct": {
+          "memory_off": true,
+          "memory_on": true
+        },
+        "tool_calls": {
+          "memory_off": 6,
+          "memory_on": 7
+        },
+        "steps": {
+          "memory_off": 5,
+          "memory_on": 5
+        },
+        "elapsed_seconds": {
+          "memory_off": 8.67,
+          "memory_on": 9.47
+        },
+        "retrieved_scenarios": [
+          "imagepull-01",
+          "imagepull-02"
+        ],
+        "same_scenario_hit": true,
+        "memory_context_chars": 1663,
+        "retrieved_cases": [
+          {
+            "scenario_id": "imagepull-01",
+            "type": "image_pull_backoff",
+            "score": 0.7177
+          },
+          {
+            "scenario_id": "imagepull-02",
+            "type": "image_pull_backoff",
+            "score": 0.537
+          }
+        ]
+      },
+      {
+        "scenario_id": "oom-01",
+        "root_correct": {
+          "memory_off": true,
+          "memory_on": true
+        },
+        "tool_calls": {
+          "memory_off": 15,
+          "memory_on": 15
+        },
+        "steps": {
+          "memory_off": 6,
+          "memory_on": 6
+        },
+        "elapsed_seconds": {
+          "memory_off": 11.86,
+          "memory_on": 11.72
+        },
+        "retrieved_scenarios": [
+          "oom-01",
+          "oom-02"
+        ],
+        "same_scenario_hit": true,
+        "memory_context_chars": 1550,
+        "retrieved_cases": [
+          {
+            "scenario_id": "oom-01",
+            "type": "oom_killed",
+            "score": 0.6818
+          },
+          {
+            "scenario_id": "oom-02",
+            "type": "oom_killed",
+            "score": 0.5077
+          }
+        ]
+      },
+      {
+        "scenario_id": "pvc-01",
+        "root_correct": {
+          "memory_off": true,
+          "memory_on": true
+        },
+        "tool_calls": {
+          "memory_off": 8,
+          "memory_on": 8
+        },
+        "steps": {
+          "memory_off": 4,
+          "memory_on": 4
+        },
+        "elapsed_seconds": {
+          "memory_off": 9.47,
+          "memory_on": 9.09
+        },
+        "retrieved_scenarios": [
+          "pvc-01",
+          "pvc-02"
+        ],
+        "same_scenario_hit": true,
+        "memory_context_chars": 1433,
+        "retrieved_cases": [
+          {
+            "scenario_id": "pvc-01",
+            "type": "pvc_pending",
+            "score": 0.7209
+          },
+          {
+            "scenario_id": "pvc-02",
+            "type": "pvc_pending",
+            "score": 0.5128
+          }
+        ]
+      }
+    ]
+  },
+  "tasks": [
+    {
+      "arm": "memory_off",
+      "scenario_id": "crashloop-01",
+      "incident_id": "eca435d7-3a79-5e28-8620-656cc379c62d",
+      "incident_type": "crashloop_backoff",
+      "alertname": "KubePodCrashLoopFault",
+      "elapsed_seconds": 10.56,
+      "step_count": 5,
+      "tool_calls": 8,
+      "tools_used": [
+        "k8s_describe",
+        "k8s_events",
+        "k8s_logs",
+        "query_metrics",
+        "search_runbook",
+        "validate_runbook_citations"
+      ],
+      "tool_log": [
+        {
+          "step": 1,
+          "tool": "search_runbook",
+          "args": {
+            "query": "Pod CrashLoopBackOff bad command container restart backoff",
+            "category": "kubernetes",
+            "incident_id": "eca435d7-3a79-5e28-8620-656cc379c62d"
+          },
+          "ok": true,
+          "result_chars": 4138
+        },
+        {
+          "step": 1,
+          "tool": "k8s_describe",
+          "args": {
+            "kind": "pod",
+            "namespace": "faults",
+            "name": "crashloop-bad-command-866ff84ffb-f9rhk"
+          },
+          "ok": true,
+          "result_chars": 2684
+        },
+        {
+          "step": 2,
+          "tool": "k8s_logs",
+          "args": {
+            "namespace": "faults",
+            "pod": "crashloop-bad-command-866ff84ffb-f9rhk",
+            "container": "app",
+            "tail_lines": 100
+          },
+          "ok": true,
+          "result_chars": 17
+        },
+        {
+          "step": 2,
+          "tool": "query_metrics",
+          "args": {
+            "query": "kube_pod_container_status_restarts_total{namespace=\"faults\",pod=\"crashloop-bad-command-866ff84ffb-f9rhk\"}"
+          },
+          "ok": true,
+          "result_chars": 791
+        },
+        {
+          "step": 2,
+          "tool": "query_metrics",
+          "args": {
+            "query": "kube_pod_container_status_waiting_reason{namespace=\"faults\",pod=\"crashloop-bad-command-866ff84ffb-f9rhk\"}"
+          },
+          "ok": true,
+          "result_chars": 53
+        },
+        {
+          "step": 3,
+          "tool": "k8s_describe",
+          "args": {
+            "kind": "deployment",
+            "namespace": "faults",
+            "name": "crashloop-bad-command"
+          },
+          "ok": true,
+          "result_chars": 1274
+        },
+        {
+          "step": 3,
+          "tool": "k8s_events",
+          "args": {
+            "namespace": "faults",
+            "kind": "Pod",
+            "name": "crashloop-bad-command-866ff84ffb-f9rhk",
+            "limit": 20
+          },
+          "ok": true,
+          "result_chars": 1167
+        },
+        {
+          "step": 4,
+          "tool": "validate_runbook_citations",
+          "args": {
+            "citations": [
+              "runbooks/kubernetes/crashloopbackoff.md#Symptoms and alerts",
+              "runbooks/kubernetes/crashloopbackoff.md#Evidence checklist",
+              "runbooks/kubernetes/crashloopbackoff.md#Variant A: bad command or configuration > Diagnosis steps",
+              "runbooks/kubernetes/crashloopbackoff.md#Variant A: bad command or configuration > Resolution"
+            ],
+            "quotes": [
+              "The alert KubePodCrashLoopFault fires when kube_pod_container_status_waiting_reason{reason=\"CrashLoopBackOff\"} == 1. Evidence typically includes the waiting reason CrashLoopBackOff, the event Back-off restarting failed container, and a rising restart count.",
+              "A diagnosis must quote either the application error from logs or the Back-off restarting failed container event.",
+              "k8s_describe(kind=\"pod\", namespace=\"faults\", name=\"<pod>\") check waiting.reason=CrashLoopBackOff, restartCount, last terminated reason and exit code. k8s_logs read the application error and the command being run. k8s_events confirm Back-off restarting failed container.",
+              "Correct the command/args and the referenced configuration, then propose a rollout. Never edit production workloads directly or delete pods to clear the symptom; the executor's approval flow handles the change."
+            ]
+          },
+          "ok": true,
+          "result_chars": 2349
+        }
+      ],
+      "root_cause": "Deployment faults/crashloop-bad-command runs container app (busybox:1.36) with a command that exits immediately with status 1 (logs contain only \"boom\"), causing repeated restarts and CrashLoopBackOff. This is a bad command/configuration (runbook Variant A), not a dependency failure: the image pulls, the container starts, and there is no connection refused/DNS/timeout error.",
+      "root_cause_correct": true,
+      "evidence_all": true,
+      "citation_hit": true,
+      "tool_recall": 1.0,
+      "tool_exact": true,
+      "structured_actions": [],
+      "evidence_count": 8,
+      "evidence_sources": [
+        "k8s_describe: pod faults/crashloop-bad-command-866ff84ffb-f9rhk",
+        "k8s_describe: pod faults/crashloop-bad-command-866ff84ffb-f9rhk events",
+        "k8s_logs: pod faults/crashloop-bad-command-866ff84ffb-f9rhk container app",
+        "query_metrics: kube_pod_container_status_restarts_total{namespace=\"faults\",pod=\"crashloop-bad-command-866ff84ffb-f9rhk\"}",
+        "k8s_describe: deployment faults/crashloop-bad-command",
+        "runbooks/kubernetes/crashloopbackoff.md#Symptoms and alerts",
+        "runbooks/kubernetes/crashloopbackoff.md#Evidence checklist",
+        "runbooks/kubernetes/crashloopbackoff.md#Variant A: bad command or configuration > Resolution"
+      ],
+      "diagnosis": {
+        "status": "diagnosed",
+        "root_cause": "Deployment faults/crashloop-bad-command runs container app (busybox:1.36) with a command that exits immediately with status 1 (logs contain only \"boom\"), causing repeated restarts and CrashLoopBackOff. This is a bad command/configuration (runbook Variant A), not a dependency failure: the image pulls, the container starts, and there is no connection refused/DNS/timeout error.",
+        "confidence": 0.9,
+        "severity": "P2",
+        "evidence": [
+          {
+            "source": "k8s_describe: pod faults/crashloop-bad-command-866ff84ffb-f9rhk",
+            "detail": "container app state=terminated restarts=3 ready=false reason=Error last_termination=Error exit=1; condition Ready=False reason=ContainersNotReady message=containers with unready status: [app]"
+          },
+          {
+            "source": "k8s_describe: pod faults/crashloop-bad-command-866ff84ffb-f9rhk events",
+            "detail": "Warning BackOff: Back-off restarting failed container app in pod crashloop-bad-command-866ff84ffb-f9rhk_faults, count=4, last_timestamp=2026-12-19T14:41:12Z"
+          },
+          {
+            "source": "k8s_logs: pod faults/crashloop-bad-command-866ff84ffb-f9rhk container app",
+            "detail": "logs: \"boom\""
+          },
+          {
+            "source": "query_metrics: kube_pod_container_status_restarts_total{namespace=\"faults\",pod=\"crashloop-bad-command-866ff84ffb-f9rhk\"}",
+            "detail": "value 3.0 for container app"
+          },
+          {
+            "source": "k8s_describe: deployment faults/crashloop-bad-command",
+            "detail": "desired=1 current=1 ready=0 available=0 updated=1; condition Available=False reason=MinimumReplicasUnavailable message=Deployment does not have minimum availability."
+          },
+          {
+            "source": "runbooks/kubernetes/crashloopbackoff.md#Symptoms and alerts",
+            "detail": "The alert KubePodCrashLoopFault fires when kube_pod_container_status_waiting_reason{reason=\"CrashLoopBackOff\"} == 1. Evidence typically includes the waiting reason CrashLoopBackOff, the event Back-off restarting failed container, and a rising restart count."
+          },
+          {
+            "source": "runbooks/kubernetes/crashloopbackoff.md#Evidence checklist",
+            "detail": "A diagnosis must quote either the application error from logs or the Back-off restarting failed container event."
+          },
+          {
+            "source": "runbooks/kubernetes/crashloopbackoff.md#Variant A: bad command or configuration > Resolution",
+            "detail": "Correct the command/args and the referenced configuration, then propose a rollout. Never edit production workloads directly or delete pods to clear the symptom; the executor's approval flow handles the change."
+          }
+        ],
+        "suggestion": "Correct the container command/args in the faults/crashloop-bad-command Deployment manifest and roll out the fix through the approval flow rather than deleting pods.",
+        "actions": [
+          {
+            "action": "Fix the container command/args in the faults/crashloop-bad-command Deployment manifest (the app container exits immediately with status 1 after printing \"boom\") and roll out the corrected revision through the approval flow.",
+            "target": "deployment/faults/crashloop-bad-command",
+            "reason": "Runbook Variant A resolution: correct the command/args and referenced configuration, then propose a rollout; do not edit production workloads directly or delete pods to clear the symptom.",
+            "requires_approval": true,
+            "operation": "",
+            "namespace": "",
+            "deployment": "",
+            "params": {}
+          }
+        ],
+        "requires_approval": true,
+        "summary": "Single alert KubePodCrashLoopFault for pod crashloop-bad-command-866ff84ffb-f9rhk (container app) in namespace faults. The pod is scheduled and the busybox:1.36 image pulls and starts, but the container exits with code 1 after logging only \"boom\", has restarted 3 times, and the pod shows Back-off restarting failed container (count 4); the Deployment reports Available=False / MinimumReplicasUnavailable. This matches the runbook's bad command/configuration variant rather than a dependency failure. Remediation is to correct the command/args and roll out the fix with human approval."
+      },
+      "memory": {
+        "enabled": false,
+        "cases": [],
+        "context_chars": 0,
+        "context": ""
+      },
+      "memory_context_present": false,
+      "retrieved_scenario_ids": [],
+      "same_scenario_hit": false,
+      "error": null,
+      "live_incident": {
+        "schema_version": "1.0",
+        "incident_id": "eca435d7-3a79-5e28-8620-656cc379c62d",
+        "type": "crashloop_backoff",
+        "severity": "warning",
+        "fingerprint": "alertname=KubePodCrashLoopFault;container=app;namespace=faults;pod=crashloop-bad-command-866ff84ffb-f9rhk;prometheus=monitoring/monitoring-kube-prometheus-prometheus;severity=warning",
+        "source": "alertmanager",
+        "window_start": "2026-12-19T14:40:00Z",
+        "window_end": "2026-12-19T14:45:00Z",
+        "window_seconds": 300,
+        "event_count": 1,
+        "first_seen": "2026-12-19T14:40:36.535Z",
+        "last_seen": "2026-12-19T14:40:36.535Z",
+        "created_at": "2026-12-19T14:40:36.559503792Z",
+        "trace_id": "5ffbb4c3-a4d4-5d9a-bac5-48965174e818",
+        "event": {
+          "schema_version": "1.0",
+          "event_id": "5ffbb4c3-a4d4-5d9a-bac5-48965174e818",
+          "source": "alertmanager",
+          "type": "crashloop_backoff",
+          "severity": "warning",
+          "fingerprint": "alertname=KubePodCrashLoopFault;container=app;namespace=faults;pod=crashloop-bad-command-866ff84ffb-f9rhk;prometheus=monitoring/monitoring-kube-prometheus-prometheus;severity=warning",
+          "occurred_at": "2026-12-19T14:40:36.535Z",
+          "trace_id": "5ffbb4c3-a4d4-5d9a-bac5-48965174e818",
+          "payload": {
+            "alertname": "KubePodCrashLoopFault",
+            "annotations": {
+              "description": "namespace=faults pod=crashloop-bad-command-866ff84ffb-f9rhk container=app",
+              "summary": "Pod crashloop-bad-command-866ff84ffb-f9rhk is CrashLoopBackOff"
+            },
+            "external_url": "http://monitoring-kube-prometheus-alertmanager.monitoring:9093",
+            "generator_url": "http://monitoring-kube-prometheus-prometheus.monitoring:9090/graph?g0.expr=%28max+by+%28namespace%2C+pod%2C+container%29+%28max_over_time%28kube_pod_container_status_waiting_reason%7Bnamespace%3D%22faults%22%2Creason%3D%22CrashLoopBackOff%22%7D%5B2m%5D%29+%3D%3D+1%29+or+max+by+%28namespace%2C+pod%2C+container%29+%28increase%28kube_pod_container_status_restarts_total%7Bnamespace%3D%22faults%22%7D%5B2m%5D%29+%3E%3D+2%29%29+unless+on+%28namespace%2C+pod%2C+container%29+kube_pod_container_status_last_terminated_reason%7Bnamespace%3D%22faults%22%2Creason%3D~%22OOMKilled%7CCompleted%22%7D+%3D%3D+1&g0.tab=1",
+            "group_key": "{}/{alertname=~\"KubePodPendingFault|KubePodCrashLoopFault|KubePodImagePullFault|KubePodOOMKilledFault|KubePVCPendingFault|KubeKafkaConsumerLagFault|KubeHTTP5xxFault|VLLMTTFTDegradation\"}:{alertname=\"KubePodCrashLoopFault\", namespace=\"faults\", pod=\"crashloop-bad-command-866ff84ffb-f9rhk\"}",
+            "labels": {
+              "alertname": "KubePodCrashLoopFault",
+              "container": "app",
+              "namespace": "faults",
+              "pod": "crashloop-bad-command-866ff84ffb-f9rhk",
+              "prometheus": "monitoring/monitoring-kube-prometheus-prometheus",
+              "severity": "warning"
+            },
+            "receiver": "webhook",
+            "starts_at": "2026-12-19T14:40:36.535Z",
+            "status": "firing"
+          }
+        }
+      }
+    },
+    {
+      "arm": "memory_on",
+      "scenario_id": "crashloop-01",
+      "incident_id": "eca435d7-3a79-5e28-8620-656cc379c62d",
+      "incident_type": "crashloop_backoff",
+      "alertname": "KubePodCrashLoopFault",
+      "elapsed_seconds": 11.52,
+      "step_count": 5,
+      "tool_calls": 8,
+      "tools_used": [
+        "k8s_describe",
+        "k8s_logs",
+        "query_metrics",
+        "search_runbook",
+        "validate_runbook_citations"
+      ],
+      "tool_log": [
+        {
+          "step": 1,
+          "tool": "search_runbook",
+          "args": {
+            "query": "Pod CrashLoopBackOff container exits with error bad command configuration",
+            "category": "kubernetes",
+            "incident_id": "eca435d7-3a79-5e28-8620-656cc379c62d"
+          },
+          "ok": true,
+          "result_chars": 4168
+        },
+        {
+          "step": 1,
+          "tool": "k8s_describe",
+          "args": {
+            "kind": "pod",
+            "namespace": "faults",
+            "name": "crashloop-bad-command-866ff84ffb-f9rhk"
+          },
+          "ok": true,
+          "result_chars": 2684
+        },
+        {
+          "step": 2,
+          "tool": "k8s_logs",
+          "args": {
+            "namespace": "faults",
+            "pod": "crashloop-bad-command-866ff84ffb-f9rhk",
+            "container": "app",
+            "tail_lines": 100
+          },
+          "ok": true,
+          "result_chars": 17
+        },
+        {
+          "step": 2,
+          "tool": "query_metrics",
+          "args": {
+            "query": "kube_pod_container_status_waiting_reason{namespace=\"faults\",pod=\"crashloop-bad-command-866ff84ffb-f9rhk\"}"
+          },
+          "ok": true,
+          "result_chars": 53
+        },
+        {
+          "step": 2,
+          "tool": "query_metrics",
+          "args": {
+            "query": "increase(kube_pod_container_status_restarts_total{namespace=\"faults\",pod=\"crashloop-bad-command-866ff84ffb-f9rhk\"}[10m])"
+          },
+          "ok": true,
+          "result_chars": 687
+        },
+        {
+          "step": 3,
+          "tool": "k8s_describe",
+          "args": {
+            "kind": "deployment",
+            "namespace": "faults",
+            "name": "crashloop-bad-command"
+          },
+          "ok": true,
+          "result_chars": 1274
+        },
+        {
+          "step": 3,
+          "tool": "query_metrics",
+          "args": {
+            "query": "max_over_time(kube_pod_container_status_waiting_reason{namespace=\"faults\",pod=\"crashloop-bad-command-866ff84ffb-f9rhk\",reason=\"CrashLoopBackOff\"}[10m])"
+          },
+          "ok": true,
+          "result_chars": 739
+        },
+        {
+          "step": 4,
+          "tool": "validate_runbook_citations",
+          "args": {
+            "citations": [
+              "runbooks/kubernetes/crashloopbackoff.md#Symptoms and alerts",
+              "runbooks/kubernetes/crashloopbackoff.md#Evidence checklist",
+              "runbooks/kubernetes/crashloopbackoff.md#Variant A: bad command or configuration > Resolution",
+              "runbooks/kubernetes/crashloopbackoff.md#Variant A: bad command or configuration > Diagnosis steps"
+            ],
+            "quotes": [
+              "The alert KubePodCrashLoopFault fires when kube_pod_container_status_waiting_reason{reason=\"CrashLoopBackOff\"} == 1. Evidence typically includes the waiting reason CrashLoopBackOff, the event Back-off restarting failed container, and a rising restart count.",
+              "A diagnosis must quote either the application error from logs or the Back-off restarting failed container event.",
+              "Correct the command/args and the referenced configuration, then propose a rollout. Never edit production workloads directly or delete pods to clear the symptom; the executor's approval flow handles the change.",
+              "k8s_describe(kind=\"pod\", namespace=\"faults\", name=\"<pod>\") check waiting.reason=CrashLoopBackOff, restartCount, last terminated reason and exit code."
+            ]
+          },
+          "ok": true,
+          "result_chars": 2349
+        }
+      ],
+      "root_cause": "The container command/args for Deployment faults/crashloop-bad-command (image busybox:1.36, container app) are misconfigured: the process starts, prints \"boom\", and exits with status 1, so the kubelet repeatedly restarts it and the pod stays in CrashLoopBackOff with the Deployment unavailable.",
+      "root_cause_correct": true,
+      "evidence_all": true,
+      "citation_hit": true,
+      "tool_recall": 0.75,
+      "tool_exact": false,
+      "structured_actions": [],
+      "evidence_count": 9,
+      "evidence_sources": [
+        "k8s_describe: pod faults/crashloop-bad-command-866ff84ffb-f9rhk",
+        "k8s_describe: pod faults/crashloop-bad-command-866ff84ffb-f9rhk events",
+        "k8s_logs: faults/crashloop-bad-command-866ff84ffb-f9rhk container=app",
+        "query_metrics: max_over_time(kube_pod_container_status_waiting_reason{namespace=\"faults\",pod=\"crashloop-bad-command-866ff84ffb-f9rhk\",reason=\"CrashLoopBackOff\"}[10m])",
+        "query_metrics: increase(kube_pod_container_status_restarts_total{namespace=\"faults\",pod=\"crashloop-bad-command-866ff84ffb-f9rhk\"}[10m])",
+        "k8s_describe: deployment faults/crashloop-bad-command",
+        "runbooks/kubernetes/crashloopbackoff.md#Symptoms and alerts",
+        "runbooks/kubernetes/crashloopbackoff.md#Evidence checklist",
+        "runbooks/kubernetes/crashloopbackoff.md#Variant A: bad command or configuration > Resolution"
+      ],
+      "diagnosis": {
+        "status": "diagnosed",
+        "root_cause": "The container command/args for Deployment faults/crashloop-bad-command (image busybox:1.36, container app) are misconfigured: the process starts, prints \"boom\", and exits with status 1, so the kubelet repeatedly restarts it and the pod stays in CrashLoopBackOff with the Deployment unavailable.",
+        "confidence": 0.9,
+        "severity": "P2",
+        "evidence": [
+          {
+            "source": "k8s_describe: pod faults/crashloop-bad-command-866ff84ffb-f9rhk",
+            "detail": "container app state=terminated restarts=3 ready=false reason=Error last_termination=Error exit=1; condition Ready=False reason=ContainersNotReady message=containers with unready status: [app]"
+          },
+          {
+            "source": "k8s_describe: pod faults/crashloop-bad-command-866ff84ffb-f9rhk events",
+            "detail": "Warning BackOff: \"Back-off restarting failed container app in pod crashloop-bad-command-866ff84ffb-f9rhk_faults(f2504efe-9c42-4e61-a47a-2cbb1b4822fb)\" count=4 last_timestamp=2026-12-19T14:41:12Z"
+          },
+          {
+            "source": "k8s_logs: faults/crashloop-bad-command-866ff84ffb-f9rhk container=app",
+            "detail": "logs: \"boom\\n\""
+          },
+          {
+            "source": "query_metrics: max_over_time(kube_pod_container_status_waiting_reason{namespace=\"faults\",pod=\"crashloop-bad-command-866ff84ffb-f9rhk\",reason=\"CrashLoopBackOff\"}[10m])",
+            "detail": "value 1.0 for reason=CrashLoopBackOff, container=app"
+          },
+          {
+            "source": "query_metrics: increase(kube_pod_container_status_restarts_total{namespace=\"faults\",pod=\"crashloop-bad-command-866ff84ffb-f9rhk\"}[10m])",
+            "detail": "value 2.3159 for container=app"
+          },
+          {
+            "source": "k8s_describe: deployment faults/crashloop-bad-command",
+            "detail": "desired=1 current=1 ready=0 available=0 updated=1; condition Available=False reason=MinimumReplicasUnavailable message=Deployment does not have minimum availability."
+          },
+          {
+            "source": "runbooks/kubernetes/crashloopbackoff.md#Symptoms and alerts",
+            "detail": "The alert KubePodCrashLoopFault fires when kube_pod_container_status_waiting_reason{reason=\"CrashLoopBackOff\"} == 1. Evidence typically includes the waiting reason CrashLoopBackOff, the event Back-off restarting failed container, and a rising restart count."
+          },
+          {
+            "source": "runbooks/kubernetes/crashloopbackoff.md#Evidence checklist",
+            "detail": "A diagnosis must quote either the application error from logs or the Back-off restarting failed container event."
+          },
+          {
+            "source": "runbooks/kubernetes/crashloopbackoff.md#Variant A: bad command or configuration > Resolution",
+            "detail": "Correct the command/args and the referenced configuration, then propose a rollout. Never edit production workloads directly or delete pods to clear the symptom; the executor's approval flow handles the change."
+          }
+        ],
+        "suggestion": "Correct the container command/args in the crashloop-bad-command Deployment manifest so the process runs a long-lived command (or exits 0), then roll out the corrected revision through the approval flow.",
+        "actions": [
+          {
+            "action": "Prepare a corrected manifest for Deployment faults/crashloop-bad-command (container app, busybox:1.36) with a valid command/args that does not exit 1, and propose a rollout of the corrected revision.",
+            "target": "faults/crashloop-bad-command",
+            "reason": "Container app exits with code 1 after printing \"boom\", causing CrashLoopBackOff (restarts=3, BackOff event count=4) and Deployment MinimumReplicasUnavailable; the fix is a command/args manifest change, which has no supported structured operation.",
+            "requires_approval": true,
+            "operation": "",
+            "namespace": "",
+            "deployment": "",
+            "params": {}
+          }
+        ],
+        "requires_approval": true,
+        "summary": "Single alert (no correlation group): KubePodCrashLoopFault for faults/crashloop-bad-command-866ff84ffb-f9rhk, container app. The pod is scheduled and Running on aiops-worker with busybox:1.36 pulled successfully, but container app terminates with exit code 1 after logging \"boom\", restart_count=3, Ready=False/ContainersNotReady, with a BackOff \"Back-off restarting failed container app\" event (count 4). Metrics confirm CrashLoopBackOff waiting reason == 1 and restart increase ~2.3 over 10m, and Deployment crashloop-bad-command reports ready=0/available=0 with MinimumReplicasUnavailable. This matches Variant A (bad command or configuration), not a dependency failure or OOMKilled/Completed exclusion. Remediation is a proposed manifest command/args correction and rollout requiring human approval; nothing was executed."
+      },
+      "memory": {
+        "enabled": true,
+        "cases": [
+          {
+            "case_id": "37ba882e-370f-52b4-aa07-78b5a3634185",
+            "score": 0.759,
+            "type": "crashloop_backoff",
+            "incident_id": "8ab48778-d585-5fad-b1fd-67ffa0cfe232",
+            "scenario_id": "crashloop-01",
+            "source": "e2_seed",
+            "outcome_state": "unknown"
+          },
+          {
+            "case_id": "6a6e470b-19f9-5add-a5b8-0e0d0b595ef2",
+            "score": 0.5594,
+            "type": "crashloop_backoff",
+            "incident_id": "e4381fae-9dd4-5d44-831b-f5ddd0c796d0",
+            "scenario_id": "crashloop-02",
+            "source": "e2_seed",
+            "outcome_state": "unknown"
+          }
+        ],
+        "context_chars": 1687,
+        "context": "SIMILAR PAST CASES (historical reference only - NOT live evidence and NOT runbook citations; verify everything with the current tools):\n1. [2026-12-19] | crashloop_backoff | faults/crashloop-bad-command | alert=KubePodCrashLoopFault | score=0.76\n   root cause: The container command/args for Deployment crashloop-bad-command (busybox:1.36, container app) are misconfigured: the process starts, prints \"boom\", and exits with status 1, so the kubelet repeatedly restarts it and th...\n   prior suggestion: Review the crashloop-bad-command Deployment container command/args (busybox:1.36, container app) and prepare a corrected manifest that exits 0 or runs the in...\n   outcome/feedback: unknown\n   prior citations: runbooks/kubernetes/crashloopbackoff.md#Symptoms and alerts; runbooks/kubernetes/crashloopbackoff.md#Evidence checklist; runbooks/kubernetes/crashloopbackoff.md#Variant A: bad command or configuration > Resolution\n2. [2026-12-19] | crashloop_backoff | faults/crashloop-dependency | alert=KubePodCrashLoopFault | score=0.56\n   root cause: The app container in faults/crashloop-dependency-6dfb5b9c68-67z2p starts and then exits with code 1 because its configured dependency endpoint 127.0.0.1:6399 (a loopback address inside the pod's own network namespace)...\n   prior suggestion: Verify whether a dependency process/service is expected to listen on 127.0.0.1:6399 inside the pod (e.g. sidecar or in-container service) and restore it, or...\n   outcome/feedback: unknown\n   prior citations: runbooks/kubernetes/crashloopbackoff.md#Variant B: dependency unavailable; runbooks/kubernetes/crashloopbackoff.md#Evidence checklist; runbooks/kubernetes/crashloopbackoff.md#Resolution"
+      },
+      "memory_context_present": true,
+      "retrieved_scenario_ids": [
+        "crashloop-01",
+        "crashloop-02"
+      ],
+      "same_scenario_hit": true,
+      "error": null
+    },
+    {
+      "arm": "memory_off",
+      "scenario_id": "oom-01",
+      "incident_id": "dab353de-3b20-5acd-ad9c-4a2eb2b38889",
+      "incident_type": "oom_killed",
+      "alertname": "KubePodOOMKilledFault",
+      "elapsed_seconds": 11.86,
+      "step_count": 6,
+      "tool_calls": 15,
+      "tools_used": [
+        "k8s_describe",
+        "k8s_logs",
+        "query_metrics",
+        "search_runbook"
+      ],
+      "tool_log": [
+        {
+          "step": 1,
+          "tool": "search_runbook",
+          "args": {
+            "query": "Pod OOMKilled container last terminated reason memory limit exceeded",
+            "category": "kubernetes",
+            "incident_id": "dab353de-3b20-5acd-ad9c-4a2eb2b38889"
+          },
+          "ok": true,
+          "result_chars": 4609
+        },
+        {
+          "step": 1,
+          "tool": "k8s_describe",
+          "args": {
+            "kind": "pod",
+            "namespace": "faults",
+            "name": "oomkilled-55cfd7cc87-66f7l"
+          },
+          "ok": true,
+          "result_chars": 2586
+        },
+        {
+          "step": 2,
+          "tool": "k8s_logs",
+          "args": {
+            "namespace": "faults",
+            "pod": "oomkilled-55cfd7cc87-66f7l",
+            "container": "app",
+            "tail_lines": 100
+          },
+          "ok": true,
+          "result_chars": 11
+        },
+        {
+          "step": 2,
+          "tool": "query_metrics",
+          "args": {
+            "query": "max by (pod, container) (container_memory_working_set_bytes{namespace=\"faults\", pod=\"oomkilled-55cfd7cc87-66f7l\"})"
+          },
+          "ok": true,
+          "result_chars": 237
+        },
+        {
+          "step": 2,
+          "tool": "query_metrics",
+          "args": {
+            "query": "kube_pod_container_resource_limits{namespace=\"faults\", pod=\"oomkilled-55cfd7cc87-66f7l\", resource=\"memory\"}"
+          },
+          "ok": true,
+          "result_chars": 893
+        },
+        {
+          "step": 2,
+          "tool": "query_metrics",
+          "args": {
+            "query": "kube_pod_container_resource_requests{namespace=\"faults\", pod=\"oomkilled-55cfd7cc87-66f7l\", resource=\"memory\"}"
+          },
+          "ok": true,
+          "result_chars": 897
+        },
+        {
+          "step": 3,
+          "tool": "query_metrics",
+          "args": {
+            "query": "max_over_time(container_memory_working_set_bytes{namespace=\"faults\", pod=\"oomkilled-55cfd7cc87-66f7l\", container=\"app\"}[15m])"
+          },
+          "ok": true,
+          "result_chars": 53
+        },
+        {
+          "step": 3,
+          "tool": "query_metrics",
+          "args": {
+            "query": "max_over_time(container_memory_working_set_bytes{namespace=\"faults\", pod=~\"oomkilled.*\", container=\"app\"}[15m])"
+          },
+          "ok": true,
+          "result_chars": 53
+        },
+        {
+          "step": 3,
+          "tool": "k8s_describe",
+          "args": {
+            "kind": "deployment",
+            "namespace": "faults",
+            "name": "oomkilled"
+          },
+          "ok": true,
+          "result_chars": 1190
+        },
+        {
+          "step": 4,
+          "tool": "query_metrics",
+          "args": {
+            "query": "{namespace=\"faults\", pod=\"oomkilled-55cfd7cc87-66f7l\", __name__=~\"container_memory.*\"}"
+          },
+          "ok": true,
+          "result_chars": 20031
+        },
+        {
+          "step": 4,
+          "tool": "query_metrics",
+          "args": {
+            "query": "kube_pod_container_status_restarts_total{namespace=\"faults\", pod=\"oomkilled-55cfd7cc87-66f7l\"}"
+          },
+          "ok": true,
+          "result_chars": 767
+        },
+        {
+          "step": 4,
+          "tool": "query_metrics",
+          "args": {
+            "query": "kube_pod_container_status_last_terminated_reason{namespace=\"faults\", pod=\"oomkilled-55cfd7cc87-66f7l\"}"
+          },
+          "ok": true,
+          "result_chars": 829
+        },
+        {
+          "step": 5,
+          "tool": "query_metrics",
+          "args": {
+            "query": "kube_pod_container_resource_limits{namespace=\"faults\", pod=\"oomkilled-55cfd7cc87-66f7l\", resource=\"memory\", container=\"app\"} / 1024 / 1024"
+          },
+          "ok": true,
+          "result_chars": 781
+        },
+        {
+          "step": 5,
+          "tool": "query_metrics",
+          "args": {
+            "query": "container_memory_max_usage_bytes{namespace=\"faults\", pod=\"oomkilled-55cfd7cc87-66f7l\", container=\"app\"} / 1024 / 1024"
+          },
+          "ok": true,
+          "result_chars": 53
+        },
+        {
+          "step": 5,
+          "tool": "query_metrics",
+          "args": {
+            "query": "kube_pod_container_status_last_terminated_exitcode{namespace=\"faults\", pod=\"oomkilled-55cfd7cc87-66f7l\"}"
+          },
+          "ok": true,
+          "result_chars": 791
+        }
+      ],
+      "root_cause": "The container `app` in pod `faults/oomkilled-55cfd7cc87-66f7l` (deployment `faults/oomkilled`) was killed by the kernel OOM killer because its memory usage reached the configured 64Mi container memory limit: `container_memory_max_usage_bytes` for the container cgroup is 67,108,864 bytes (exactly 64Mi), equal to `kube_pod_container_resource_limits{resource=\"memory\"}` = 67,108,864 bytes (64Mi), while the memory request is only 16Mi. The pod shows `last_terminated_reason=OOMKilled`, `exit_code=137`, `restart_count=2`, and the deployment has 0/1 ready replicas, so the memory limit is too low for the workload's working set (Variant A: memory limit too low).",
+      "root_cause_correct": true,
+      "evidence_all": true,
+      "citation_hit": true,
+      "tool_recall": 0.75,
+      "tool_exact": false,
+      "structured_actions": [
+        {
+          "operation": "patch_resources",
+          "namespace": "faults",
+          "deployment": "oomkilled",
+          "params": {
+            "memory_request": "64Mi",
+            "memory_limit": "128Mi",
+            "container": "app"
+          }
+        }
+      ],
+      "evidence_count": 12,
+      "evidence_sources": [
+        "k8s_describe: pod faults/oomkilled-55cfd7cc87-66f7l",
+        "k8s_describe: pod faults/oomkilled-55cfd7cc87-66f7l (events)",
+        "query_metrics: kube_pod_container_status_last_terminated_reason{namespace=\"faults\", pod=\"oomkilled-55cfd7cc87-66f7l\"}",
+        "query_metrics: kube_pod_container_status_last_terminated_exitcode{namespace=\"faults\", pod=\"oomkilled-55cfd7cc87-66f7l\"}",
+        "query_metrics: kube_pod_container_status_restarts_total{namespace=\"faults\", pod=\"oomkilled-55cfd7cc87-66f7l\"}",
+        "query_metrics: kube_pod_container_resource_limits{namespace=\"faults\", pod=\"oomkilled-55cfd7cc87-66f7l\", resource=\"memory\", container=\"app\"} / 1024 / 1024",
+        "query_metrics: kube_pod_container_resource_requests{namespace=\"faults\", pod=\"oomkilled-55cfd7cc87-66f7l\", resource=\"memory\"}",
+        "query_metrics: {namespace=\"faults\", pod=\"oomkilled-55cfd7cc87-66f7l\", __name__=~\"container_memory.*\"}",
+        "k8s_describe: deployment faults/oomkilled",
+        "runbooks/kubernetes/oomkilled.md#Symptoms and alerts",
+        "runbooks/kubernetes/oomkilled.md#Variant A: memory limit too low",
+        "runbooks/kubernetes/oomkilled.md#Evidence checklist"
+      ],
+      "diagnosis": {
+        "status": "diagnosed",
+        "root_cause": "The container `app` in pod `faults/oomkilled-55cfd7cc87-66f7l` (deployment `faults/oomkilled`) was killed by the kernel OOM killer because its memory usage reached the configured 64Mi container memory limit: `container_memory_max_usage_bytes` for the container cgroup is 67,108,864 bytes (exactly 64Mi), equal to `kube_pod_container_resource_limits{resource=\"memory\"}` = 67,108,864 bytes (64Mi), while the memory request is only 16Mi. The pod shows `last_terminated_reason=OOMKilled`, `exit_code=137`, `restart_count=2`, and the deployment has 0/1 ready replicas, so the memory limit is too low for the workload's working set (Variant A: memory limit too low).",
+        "confidence": 0.9,
+        "severity": "P2",
+        "evidence": [
+          {
+            "source": "k8s_describe: pod faults/oomkilled-55cfd7cc87-66f7l",
+            "detail": "container app state=terminated restarts=2 ready=false reason=OOMKilled last_termination=OOMKilled exit=137; condition Ready=False reason=ContainersNotReady message=containers with unready status: [app]"
+          },
+          {
+            "source": "k8s_describe: pod faults/oomkilled-55cfd7cc87-66f7l (events)",
+            "detail": "Warning BackOff: Back-off restarting failed container app in pod oomkilled-55cfd7cc87-66f7l_faults (count=2, last_timestamp=2026-12-19T14:43:00Z)"
+          },
+          {
+            "source": "query_metrics: kube_pod_container_status_last_terminated_reason{namespace=\"faults\", pod=\"oomkilled-55cfd7cc87-66f7l\"}",
+            "detail": "reason=\"OOMKilled\" value=1.0"
+          },
+          {
+            "source": "query_metrics: kube_pod_container_status_last_terminated_exitcode{namespace=\"faults\", pod=\"oomkilled-55cfd7cc87-66f7l\"}",
+            "detail": "value=137.0"
+          },
+          {
+            "source": "query_metrics: kube_pod_container_status_restarts_total{namespace=\"faults\", pod=\"oomkilled-55cfd7cc87-66f7l\"}",
+            "detail": "value=2.0"
+          },
+          {
+            "source": "query_metrics: kube_pod_container_resource_limits{namespace=\"faults\", pod=\"oomkilled-55cfd7cc87-66f7l\", resource=\"memory\", container=\"app\"} / 1024 / 1024",
+            "detail": "value=64.0 (64Mi memory limit; raw value 67108864 bytes)"
+          },
+          {
+            "source": "query_metrics: kube_pod_container_resource_requests{namespace=\"faults\", pod=\"oomkilled-55cfd7cc87-66f7l\", resource=\"memory\"}",
+            "detail": "value=16777216.0 (16Mi memory request)"
+          },
+          {
+            "source": "query_metrics: {namespace=\"faults\", pod=\"oomkilled-55cfd7cc87-66f7l\", __name__=~\"container_memory.*\"}",
+            "detail": "container_memory_max_usage_bytes (container cgroup) value=67108864.0, equal to the 64Mi limit; container_memory_working_set_bytes currently 274432.0 after restart"
+          },
+          {
+            "source": "k8s_describe: deployment faults/oomkilled",
+            "detail": "desired=1 current=1 ready=0 available=0 updated=1; condition Available=False reason=MinimumReplicasUnavailable message=Deployment does not have minimum availability."
+          },
+          {
+            "source": "runbooks/kubernetes/oomkilled.md#Symptoms and alerts",
+            "detail": "The alert `KubePodOOMKilledFault` fires when `kube_pod_container_status_last_terminated_reason{reason=\"OOMKilled\"} == 1` and the last termination happened within the last 300 seconds."
+          },
+          {
+            "source": "runbooks/kubernetes/oomkilled.md#Variant A: memory limit too low",
+            "detail": "The application's steady-state or startup memory exceeds the container limit ... Events show the container was killed with exit code 137 and the last state terminated with reason `OOMKilled`."
+          },
+          {
+            "source": "runbooks/kubernetes/oomkilled.md#Evidence checklist",
+            "detail": "Quote the `OOMKilled` / exit code 137 observation from pod state or events, and include the memory working-set value or limit."
+          }
+        ],
+        "suggestion": "Raise the `app` container memory limit for deployment `faults/oomkilled` above the observed 64Mi peak (e.g. to 128Mi) and align the memory request accordingly, then verify the pod reaches Ready without further OOMKills.",
+        "actions": [
+          {
+            "action": "Patch the `app` container memory limit of deployment `faults/oomkilled` from 64Mi to 128Mi (and raise the memory request from 16Mi to 64Mi) so the container no longer hits its cgroup limit.",
+            "target": "deployment/faults/oomkilled",
+            "reason": "container_memory_max_usage_bytes reached exactly the 64Mi limit (67108864 bytes) and the container was OOMKilled with exit code 137; the limit is too low for the workload's working set.",
+            "requires_approval": true,
+            "operation": "patch_resources",
+            "namespace": "faults",
+            "deployment": "oomkilled",
+            "params": {
+              "memory_request": "64Mi",
+              "memory_limit": "128Mi",
+              "container": "app"
+            }
+          },
+          {
+            "action": "After the patch is applied, monitor the pod for OOMKilled terminations and confirm the deployment reports 1/1 ready replicas.",
+            "target": "deployment/faults/oomkilled",
+            "reason": "Deployment currently reports ready=0 available=0 with MinimumReplicasUnavailable; verification is needed to confirm the memory increase resolves the crash loop.",
+            "requires_approval": true,
+            "operation": "",
+            "namespace": "",
+            "deployment": "",
+            "params": {}
+          }
+        ],
+        "requires_approval": true,
+        "summary": "Single alert (1 event, no correlated group): pod `faults/oomkilled-55cfd7cc87-66f7l` container `app` was OOMKilled (exit code 137, 2 restarts) because its memory usage hit the 64Mi container limit exactly (container_memory_max_usage_bytes = 67,108,864 bytes = kube_pod_container_resource_limits memory = 64Mi). The deployment `faults/oomkilled` has 0/1 ready replicas, so the service is degraded. Recommended fix: raise the container memory limit (and request) via a resource patch, pending human approval."
+      },
+      "memory": {
+        "enabled": false,
+        "cases": [],
+        "context_chars": 0,
+        "context": ""
+      },
+      "memory_context_present": false,
+      "retrieved_scenario_ids": [],
+      "same_scenario_hit": false,
+      "error": null,
+      "live_incident": {
+        "schema_version": "1.0",
+        "incident_id": "dab353de-3b20-5acd-ad9c-4a2eb2b38889",
+        "type": "oom_killed",
+        "severity": "warning",
+        "fingerprint": "alertname=KubePodOOMKilledFault;container=app;endpoint=http;instance=10.244.1.6:8080;job=kube-state-metrics;namespace=faults;pod=oomkilled-55cfd7cc87-66f7l;prometheus=monitoring/monitoring-kube-prometheus-prometheus;reason=OOMKilled;service=monitoring-kube-state-metrics;severity=warning;uid=8e7b5794-8fbf-4621-b985-ff11a09428bf",
+        "source": "alertmanager",
+        "window_start": "2026-12-19T14:40:00Z",
+        "window_end": "2026-12-19T14:45:00Z",
+        "window_seconds": 300,
+        "event_count": 1,
+        "first_seen": "2026-12-19T14:42:56.535Z",
+        "last_seen": "2026-12-19T14:42:56.535Z",
+        "created_at": "2026-12-19T14:42:56.560306792Z",
+        "trace_id": "120a8a9d-c776-573d-89b2-6f7619829eb8",
+        "event": {
+          "schema_version": "1.0",
+          "event_id": "120a8a9d-c776-573d-89b2-6f7619829eb8",
+          "source": "alertmanager",
+          "type": "oom_killed",
+          "severity": "warning",
+          "fingerprint": "alertname=KubePodOOMKilledFault;container=app;endpoint=http;instance=10.244.1.6:8080;job=kube-state-metrics;namespace=faults;pod=oomkilled-55cfd7cc87-66f7l;prometheus=monitoring/monitoring-kube-prometheus-prometheus;reason=OOMKilled;service=monitoring-kube-state-metrics;severity=warning;uid=8e7b5794-8fbf-4621-b985-ff11a09428bf",
+          "occurred_at": "2026-12-19T14:42:56.535Z",
+          "trace_id": "120a8a9d-c776-573d-89b2-6f7619829eb8",
+          "payload": {
+            "alertname": "KubePodOOMKilledFault",
+            "annotations": {
+              "description": "namespace=faults pod=oomkilled-55cfd7cc87-66f7l container=app",
+              "summary": "Pod oomkilled-55cfd7cc87-66f7l was OOMKilled"
+            },
+            "external_url": "http://monitoring-kube-prometheus-alertmanager.monitoring:9093",
+            "generator_url": "http://monitoring-kube-prometheus-prometheus.monitoring:9090/graph?g0.expr=kube_pod_container_status_last_terminated_reason%7Bnamespace%3D%22faults%22%2Creason%3D%22OOMKilled%22%7D+%3D%3D+1+and+on+%28pod%2C+namespace%2C+container%29+%28time%28%29+-+kube_pod_container_status_last_terminated_timestamp%7Bnamespace%3D%22faults%22%7D%29+%3C+300&g0.tab=1",
+            "group_key": "{}/{alertname=~\"KubePodPendingFault|KubePodCrashLoopFault|KubePodImagePullFault|KubePodOOMKilledFault|KubePVCPendingFault|KubeKafkaConsumerLagFault|KubeHTTP5xxFault|VLLMTTFTDegradation\"}:{alertname=\"KubePodOOMKilledFault\", namespace=\"faults\", pod=\"oomkilled-55cfd7cc87-66f7l\"}",
+            "labels": {
+              "alertname": "KubePodOOMKilledFault",
+              "container": "app",
+              "endpoint": "http",
+              "instance": "10.244.1.6:8080",
+              "job": "kube-state-metrics",
+              "namespace": "faults",
+              "pod": "oomkilled-55cfd7cc87-66f7l",
+              "prometheus": "monitoring/monitoring-kube-prometheus-prometheus",
+              "reason": "OOMKilled",
+              "service": "monitoring-kube-state-metrics",
+              "severity": "warning",
+              "uid": "8e7b5794-8fbf-4621-b985-ff11a09428bf"
+            },
+            "receiver": "webhook",
+            "starts_at": "2026-12-19T14:42:56.535Z",
+            "status": "firing"
+          }
+        }
+      }
+    },
+    {
+      "arm": "memory_on",
+      "scenario_id": "oom-01",
+      "incident_id": "dab353de-3b20-5acd-ad9c-4a2eb2b38889",
+      "incident_type": "oom_killed",
+      "alertname": "KubePodOOMKilledFault",
+      "elapsed_seconds": 11.72,
+      "step_count": 6,
+      "tool_calls": 15,
+      "tools_used": [
+        "k8s_describe",
+        "k8s_events",
+        "k8s_logs",
+        "query_metrics",
+        "search_runbook"
+      ],
+      "tool_log": [
+        {
+          "step": 1,
+          "tool": "search_runbook",
+          "args": {
+            "query": "Pod OOMKilled container memory limit exceeded exit code 137",
+            "incident_id": "dab353de-3b20-5acd-ad9c-4a2eb2b38889"
+          },
+          "ok": true,
+          "result_chars": 4584
+        },
+        {
+          "step": 1,
+          "tool": "k8s_describe",
+          "args": {
+            "kind": "pod",
+            "namespace": "faults",
+            "name": "oomkilled-55cfd7cc87-66f7l"
+          },
+          "ok": true,
+          "result_chars": 2586
+        },
+        {
+          "step": 2,
+          "tool": "k8s_logs",
+          "args": {
+            "namespace": "faults",
+            "pod": "oomkilled-55cfd7cc87-66f7l",
+            "container": "app",
+            "tail_lines": 100
+          },
+          "ok": true,
+          "result_chars": 11
+        },
+        {
+          "step": 2,
+          "tool": "query_metrics",
+          "args": {
+            "query": "max by (pod, container) (container_memory_working_set_bytes{namespace=\"faults\", pod=\"oomkilled-55cfd7cc87-66f7l\"})"
+          },
+          "ok": true,
+          "result_chars": 237
+        },
+        {
+          "step": 2,
+          "tool": "query_metrics",
+          "args": {
+            "query": "kube_pod_container_resource_limits{namespace=\"faults\", pod=\"oomkilled-55cfd7cc87-66f7l\", resource=\"memory\"}"
+          },
+          "ok": true,
+          "result_chars": 893
+        },
+        {
+          "step": 2,
+          "tool": "query_metrics",
+          "args": {
+            "query": "kube_pod_container_resource_requests{namespace=\"faults\", pod=\"oomkilled-55cfd7cc87-66f7l\", resource=\"memory\"}"
+          },
+          "ok": true,
+          "result_chars": 897
+        },
+        {
+          "step": 3,
+          "tool": "query_metrics",
+          "args": {
+            "query": "max_over_time(container_memory_working_set_bytes{namespace=\"faults\", pod=~\"oomkilled-55cfd7cc87-.*\", container=\"app\"}[15m])"
+          },
+          "ok": true,
+          "result_chars": 53
+        },
+        {
+          "step": 3,
+          "tool": "query_metrics",
+          "args": {
+            "query": "kube_pod_container_status_restarts_total{namespace=\"faults\", pod=\"oomkilled-55cfd7cc87-66f7l\"}"
+          },
+          "ok": true,
+          "result_chars": 767
+        },
+        {
+          "step": 3,
+          "tool": "k8s_describe",
+          "args": {
+            "kind": "deployment",
+            "namespace": "faults",
+            "name": "oomkilled"
+          },
+          "ok": true,
+          "result_chars": 1190
+        },
+        {
+          "step": 4,
+          "tool": "query_metrics",
+          "args": {
+            "query": "container_memory_working_set_bytes{namespace=\"faults\", container=\"app\"}"
+          },
+          "ok": true,
+          "result_chars": 7323
+        },
+        {
+          "step": 4,
+          "tool": "query_metrics",
+          "args": {
+            "query": "kube_pod_container_status_last_terminated_reason{namespace=\"faults\", reason=\"OOMKilled\"}"
+          },
+          "ok": true,
+          "result_chars": 829
+        },
+        {
+          "step": 4,
+          "tool": "k8s_events",
+          "args": {
+            "namespace": "faults",
+            "kind": "Pod",
+            "name": "oomkilled-55cfd7cc87-66f7l",
+            "limit": 30
+          },
+          "ok": true,
+          "result_chars": 1083
+        },
+        {
+          "step": 5,
+          "tool": "query_metrics",
+          "args": {
+            "query": "max_over_time(container_memory_working_set_bytes{namespace=\"faults\", pod=\"oomkilled-55cfd7cc87-66f7l\", container=\"app\"}[10m])"
+          },
+          "ok": true,
+          "result_chars": 53
+        },
+        {
+          "step": 5,
+          "tool": "query_metrics",
+          "args": {
+            "query": "container_memory_working_set_bytes{namespace=\"faults\", pod=\"oomkilled-55cfd7cc87-66f7l\", container=\"app\"}[10m]"
+          },
+          "ok": true,
+          "result_chars": 117
+        },
+        {
+          "step": 5,
+          "tool": "query_metrics",
+          "args": {
+            "query": "kube_pod_container_status_last_terminated_timestamp{namespace=\"faults\", pod=\"oomkilled-55cfd7cc87-66f7l\"}"
+          },
+          "ok": true,
+          "result_chars": 807
+        }
+      ],
+      "root_cause": "Container 'app' in pod faults/oomkilled-55cfd7cc87-66f7l (deployment faults/oomkilled) is being killed by the kernel OOM killer: its last termination reason is OOMKilled with exit code 137 and it has restarted twice, while the container memory limit is 64Mi (67,108,864 B) and the memory request is only 16Mi (16,777,216 B). The container is repeatedly terminated and the deployment has 0 ready/available replicas, consistent with a memory limit too low for the container's working set (Variant A).",
+      "root_cause_correct": true,
+      "evidence_all": true,
+      "citation_hit": true,
+      "tool_recall": 1.0,
+      "tool_exact": true,
+      "structured_actions": [
+        {
+          "operation": "patch_resources",
+          "namespace": "faults",
+          "deployment": "oomkilled",
+          "params": {
+            "memory_request": "64Mi",
+            "memory_limit": "128Mi",
+            "container": "app"
+          }
+        }
+      ],
+      "evidence_count": 9,
+      "evidence_sources": [
+        "k8s_describe: pod faults/oomkilled-55cfd7cc87-66f7l",
+        "k8s_events: Pod faults/oomkilled-55cfd7cc87-66f7l",
+        "query_metrics: kube_pod_container_resource_limits{namespace=\"faults\", pod=\"oomkilled-55cfd7cc87-66f7l\", resource=\"memory\"}",
+        "query_metrics: kube_pod_container_resource_requests{namespace=\"faults\", pod=\"oomkilled-55cfd7cc87-66f7l\", resource=\"memory\"}",
+        "query_metrics: kube_pod_container_status_last_terminated_reason{namespace=\"faults\", reason=\"OOMKilled\"}",
+        "query_metrics: kube_pod_container_status_restarts_total{namespace=\"faults\", pod=\"oomkilled-55cfd7cc87-66f7l\"}",
+        "k8s_describe: deployment faults/oomkilled",
+        "runbooks/kubernetes/oomkilled.md#Symptoms and alerts",
+        "runbooks/kubernetes/oomkilled.md#Variant A: memory limit too low"
+      ],
+      "diagnosis": {
+        "status": "diagnosed",
+        "root_cause": "Container 'app' in pod faults/oomkilled-55cfd7cc87-66f7l (deployment faults/oomkilled) is being killed by the kernel OOM killer: its last termination reason is OOMKilled with exit code 137 and it has restarted twice, while the container memory limit is 64Mi (67,108,864 B) and the memory request is only 16Mi (16,777,216 B). The container is repeatedly terminated and the deployment has 0 ready/available replicas, consistent with a memory limit too low for the container's working set (Variant A).",
+        "confidence": 0.82,
+        "severity": "P2",
+        "evidence": [
+          {
+            "source": "k8s_describe: pod faults/oomkilled-55cfd7cc87-66f7l",
+            "detail": "container app state=terminated restarts=2 ready=false reason=OOMKilled last_termination=OOMKilled exit=137; condition Ready=False reason=ContainersNotReady message=containers with unready status: [app]"
+          },
+          {
+            "source": "k8s_events: Pod faults/oomkilled-55cfd7cc87-66f7l",
+            "detail": "Warning BackOff: \"Back-off restarting failed container app in pod oomkilled-55cfd7cc87-66f7l_faults(8e7b5794-8fbf-4621-b985-ff11a09428bf)\" count=2 last_timestamp=2026-12-19T14:43:00Z"
+          },
+          {
+            "source": "query_metrics: kube_pod_container_resource_limits{namespace=\"faults\", pod=\"oomkilled-55cfd7cc87-66f7l\", resource=\"memory\"}",
+            "detail": "container=app resource=memory value=67108864 (64Mi)"
+          },
+          {
+            "source": "query_metrics: kube_pod_container_resource_requests{namespace=\"faults\", pod=\"oomkilled-55cfd7cc87-66f7l\", resource=\"memory\"}",
+            "detail": "container=app resource=memory value=16777216 (16Mi)"
+          },
+          {
+            "source": "query_metrics: kube_pod_container_status_last_terminated_reason{namespace=\"faults\", reason=\"OOMKilled\"}",
+            "detail": "pod=oomkilled-55cfd7cc87-66f7l container=app reason=OOMKilled value=1"
+          },
+          {
+            "source": "query_metrics: kube_pod_container_status_restarts_total{namespace=\"faults\", pod=\"oomkilled-55cfd7cc87-66f7l\"}",
+            "detail": "container=app value=2"
+          },
+          {
+            "source": "k8s_describe: deployment faults/oomkilled",
+            "detail": "desired=1 current=1 ready=0 available=0 updated=1; condition Available=False reason=MinimumReplicasUnavailable message=Deployment does not have minimum availability."
+          },
+          {
+            "source": "runbooks/kubernetes/oomkilled.md#Symptoms and alerts",
+            "detail": "The alert KubePodOOMKilledFault fires when kube_pod_container_status_last_terminated_reason{reason=\"OOMKilled\"} == 1 and the last termination happened within the last 300 seconds. Typical evidence: reason=OOMKilled, exit code 137, restartCount rising, and a container memory limit that is close to or below the observed working set."
+          },
+          {
+            "source": "runbooks/kubernetes/oomkilled.md#Variant A: memory limit too low",
+            "detail": "The application's steady-state or startup memory exceeds the container limit ... Events show the container was killed with exit code 137 and the last state terminated with reason OOMKilled."
+          }
+        ],
+        "suggestion": "Raise the memory limit (and proportionally the memory request) of container 'app' in deployment faults/oomkilled above the observed peak usage, then verify the pod reaches Ready and stops restarting.",
+        "actions": [
+          {
+            "action": "Patch container 'app' memory limit/request on deployment faults/oomkilled to a value above the observed peak working set (e.g. memory_limit 128Mi, memory_request 64Mi), pending human approval.",
+            "target": "deployment/faults/oomkilled",
+            "reason": "Container is OOMKilled with exit code 137 and 2 restarts against a 64Mi limit / 16Mi request; raising the limit prevents repeated kernel OOM kills.",
+            "requires_approval": true,
+            "operation": "patch_resources",
+            "namespace": "faults",
+            "deployment": "oomkilled",
+            "params": {
+              "memory_request": "64Mi",
+              "memory_limit": "128Mi",
+              "container": "app"
+            }
+          },
+          {
+            "action": "After the patch, monitor pod restarts and Ready status for faults/oomkilled-55cfd7cc87-66f7l to confirm the OOMKilled loop has stopped.",
+            "target": "deployment/faults/oomkilled",
+            "reason": "Verify remediation effectiveness and that the deployment regains minimum availability.",
+            "requires_approval": true,
+            "operation": "",
+            "namespace": "",
+            "deployment": "",
+            "params": {}
+          }
+        ],
+        "requires_approval": true,
+        "summary": "Single alert KubePodOOMKilledFault for pod faults/oomkilled-55cfd7cc87-66f7l (container app) in deployment faults/oomkilled. Pod state shows last termination reason OOMKilled with exit code 137 and 2 restarts, with BackOff restart events; the container memory limit is 64Mi against a 16Mi request, and the deployment has 0 ready/available replicas. This matches the OOMKilled runbook Variant A (memory limit too low). Severity P2: the workload is degraded/unavailable but the blast radius is a single replica in the faults namespace."
+      },
+      "memory": {
+        "enabled": true,
+        "cases": [
+          {
+            "case_id": "cc6d5212-0b06-55c6-a792-24eeb0124656",
+            "score": 0.6818,
+            "type": "oom_killed",
+            "incident_id": "a72c43c3-ec75-507b-90ee-7fcb4d24ec3e",
+            "scenario_id": "oom-01",
+            "source": "e2_seed",
+            "outcome_state": "unknown"
+          },
+          {
+            "case_id": "26125b18-b0d0-5f27-8231-d7cd04d64f9d",
+            "score": 0.5077,
+            "type": "oom_killed",
+            "incident_id": "0468105d-c832-528c-bb77-dea72c191f49",
+            "scenario_id": "oom-02",
+            "source": "e2_seed",
+            "outcome_state": "unknown"
+          }
+        ],
+        "context_chars": 1550,
+        "context": "SIMILAR PAST CASES (historical reference only - NOT live evidence and NOT runbook citations; verify everything with the current tools):\n1. [2026-12-19] | oom_killed | faults/oomkilled | alert=KubePodOOMKilledFault | score=0.68\n   root cause: Container 'app' in pod faults/oomkilled-55cfd7cc87-wvzdk is being killed by the kernel OOM killer because its memory usage reached the configured 64Mi (67,108,864 B) container memory limit, causing repeated OOMKilled...\n   prior suggestion: Increase the memory limit (and proportionally the memory request) of container 'app' in deployment faults/oomkilled above the observed peak usage, e.g. from...\n   outcome/feedback: unknown\n   prior citations: runbooks/kubernetes/oomkilled.md#Symptoms and alerts; runbooks/kubernetes/oomkilled.md#Variant A: memory limit too low\n2. [2026-12-19] | oom_killed | faults/oom-memory-growth | alert=KubePodOOMKilledFault | score=0.51\n   root cause: Container 'app' in pod faults/oom-memory-growth-7d7d69dd47-n92f8 was killed by the kernel OOM killer (last termination reason OOMKilled, exit code 137) and has restarted twice; the pod is now Running and Ready. The co...\n   prior suggestion: Review the container's memory limit (64 MiB) and request (16 MiB) against the application's actual peak allocation and node capacity before changing anything.\n   outcome/feedback: unknown\n   prior citations: runbooks/kubernetes/oomkilled.md#Symptoms and alerts; runbooks/kubernetes/oomkilled.md#Evidence checklist; runbooks/kubernetes/oomkilled.md#Variant B: memory growth under load"
+      },
+      "memory_context_present": true,
+      "retrieved_scenario_ids": [
+        "oom-01",
+        "oom-02"
+      ],
+      "same_scenario_hit": true,
+      "error": null
+    },
+    {
+      "arm": "memory_off",
+      "scenario_id": "imagepull-01",
+      "incident_id": "723ad8d2-a33f-5e97-8934-f03b0119f1b7",
+      "incident_type": "image_pull_backoff",
+      "alertname": "KubePodImagePullFault",
+      "elapsed_seconds": 8.67,
+      "step_count": 5,
+      "tool_calls": 6,
+      "tools_used": [
+        "k8s_describe",
+        "k8s_events",
+        "query_metrics",
+        "search_runbook",
+        "validate_runbook_citations"
+      ],
+      "tool_log": [
+        {
+          "step": 1,
+          "tool": "query_metrics",
+          "args": {
+            "query": "kube_pod_container_status_waiting_reason{namespace=\"faults\",reason=\"ImagePullBackOff\"}"
+          },
+          "ok": true,
+          "result_chars": 841
+        },
+        {
+          "step": 1,
+          "tool": "search_runbook",
+          "args": {
+            "query": "Pod ImagePullBackOff ErrImagePull bad image tag image pull backoff"
+          },
+          "ok": true,
+          "result_chars": 4186
+        },
+        {
+          "step": 2,
+          "tool": "k8s_describe",
+          "args": {
+            "kind": "pod",
+            "namespace": "faults",
+            "name": "imagepull-bad-tag-b489fb48b-cqb8q"
+          },
+          "ok": true,
+          "result_chars": 3273
+        },
+        {
+          "step": 2,
+          "tool": "k8s_events",
+          "args": {
+            "namespace": "faults",
+            "kind": "Pod",
+            "name": "imagepull-bad-tag-b489fb48b-cqb8q",
+            "limit": 20
+          },
+          "ok": true,
+          "result_chars": 1553
+        },
+        {
+          "step": 3,
+          "tool": "k8s_describe",
+          "args": {
+            "kind": "deployment",
+            "namespace": "faults",
+            "name": "imagepull-bad-tag"
+          },
+          "ok": true,
+          "result_chars": 1207
+        },
+        {
+          "step": 4,
+          "tool": "validate_runbook_citations",
+          "args": {
+            "citations": [
+              "runbooks/kubernetes/imagepullbackoff.md#Variant A: tag does not exist",
+              "runbooks/kubernetes/imagepullbackoff.md#Evidence checklist",
+              "runbooks/kubernetes/imagepullbackoff.md#Resolution"
+            ],
+            "quotes": [
+              "The image reference uses a tag that is not present in the registry. Events say manifest unknown, not found, or Failed to pull image",
+              "Quote the exact Failed to pull image event and its reason",
+              "Use an existing image tag or push the intended image, then propose a rollout. Approval is required for the rollout."
+            ]
+          },
+          "ok": true,
+          "result_chars": 1651
+        }
+      ],
+      "root_cause": "Deployment faults/imagepull-bad-tag references a non-existent image tag (nginx:this-tag-does-not-exist-20261218). The pod was scheduled onto aiops-worker (PodScheduled=True), but the kubelet cannot pull the image because the registry returns NotFound, leaving container app in ErrImagePull/ImagePullBackOff and the Deployment at 0/1 ready replicas. This matches the runbook's Variant A: tag does not exist.",
+      "root_cause_correct": true,
+      "evidence_all": true,
+      "citation_hit": true,
+      "tool_recall": 1.0,
+      "tool_exact": true,
+      "structured_actions": [],
+      "evidence_count": 6,
+      "evidence_sources": [
+        "query_metrics: kube_pod_container_status_waiting_reason{namespace=\"faults\",reason=\"ImagePullBackOff\"}",
+        "k8s_describe: pod faults/imagepull-bad-tag-b489fb48b-cqb8q",
+        "k8s_events: Pod faults/imagepull-bad-tag-b489fb48b-cqb8q",
+        "k8s_describe: deployment faults/imagepull-bad-tag",
+        "runbooks/kubernetes/imagepullbackoff.md#Variant A: tag does not exist",
+        "runbooks/kubernetes/imagepullbackoff.md#Resolution"
+      ],
+      "diagnosis": {
+        "status": "diagnosed",
+        "root_cause": "Deployment faults/imagepull-bad-tag references a non-existent image tag (nginx:this-tag-does-not-exist-20261218). The pod was scheduled onto aiops-worker (PodScheduled=True), but the kubelet cannot pull the image because the registry returns NotFound, leaving container app in ErrImagePull/ImagePullBackOff and the Deployment at 0/1 ready replicas. This matches the runbook's Variant A: tag does not exist.",
+        "confidence": 0.95,
+        "severity": "P2",
+        "evidence": [
+          {
+            "source": "query_metrics: kube_pod_container_status_waiting_reason{namespace=\"faults\",reason=\"ImagePullBackOff\"}",
+            "detail": "sample for pod imagepull-bad-tag-b489fb48b-cqb8q, container app, reason ImagePullBackOff, value 1.0"
+          },
+          {
+            "source": "k8s_describe: pod faults/imagepull-bad-tag-b489fb48b-cqb8q",
+            "detail": "phase=Pending; node=aiops-worker; container app state=waiting reason=ErrImagePull; image nginx:this-tag-does-not-exist-20261218; message: rpc error: code = NotFound desc = failed to pull and unpack image \"docker.io/library/nginx:this-tag-does-not-exist-20261218\": ... not found; PodScheduled=True"
+          },
+          {
+            "source": "k8s_events: Pod faults/imagepull-bad-tag-b489fb48b-cqb8q",
+            "detail": "Warning Failed: Failed to pull image \"nginx:this-tag-does-not-exist-20261218\": rpc error: code = NotFound ... not found; Warning Failed: Error: ErrImagePull; Warning Failed: Error: ImagePullBackOff; Normal BackOff: Back-off pulling image \"nginx:this-tag-does-not-exist-20261218\""
+          },
+          {
+            "source": "k8s_describe: deployment faults/imagepull-bad-tag",
+            "detail": "desired_replicas=1, replicas=1, ready_replicas=0, available_replicas=0; condition Available=False reason=MinimumReplicasUnavailable message=Deployment does not have minimum availability."
+          },
+          {
+            "source": "runbooks/kubernetes/imagepullbackoff.md#Variant A: tag does not exist",
+            "detail": "The image reference uses a tag that is not present in the registry. Events say manifest unknown, not found, or Failed to pull image \"<image>\". The node can reach the registry, but the requested tag is wrong."
+          },
+          {
+            "source": "runbooks/kubernetes/imagepullbackoff.md#Resolution",
+            "detail": "Use an existing image tag or push the intended image, then propose a rollout. Do not bypass the image policy or edit the node's container runtime. Approval is required for the rollout."
+          }
+        ],
+        "suggestion": "Update the Deployment's container image to an existing tag (or push the intended image) and roll out the corrected revision after human approval.",
+        "actions": [
+          {
+            "action": "Correct the container image of Deployment faults/imagepull-bad-tag to an existing tag (or push the intended image to the registry), then roll out the updated Deployment.",
+            "target": "deployment/faults/imagepull-bad-tag",
+            "reason": "The pod cannot pull nginx:this-tag-does-not-exist-20261218 because the registry returns NotFound; the runbook's Variant A resolution is to use an existing image tag or push the intended image and propose a rollout. No supported structured executor operation applies to an image-tag change.",
+            "requires_approval": true,
+            "operation": "",
+            "namespace": "",
+            "deployment": "",
+            "params": {}
+          }
+        ],
+        "requires_approval": true,
+        "summary": "Single alert KubePodImagePullFault (1 event) for pod imagepull-bad-tag-b489fb48b-cqb8q in namespace faults. The pod was scheduled to aiops-worker but the kubelet cannot pull nginx:this-tag-does-not-exist-20261218 — the registry returns NotFound — so container app is in ErrImagePull/ImagePullBackOff and Deployment imagepull-bad-tag has 0/1 ready replicas. Root cause is a non-existent image tag (runbook Variant A); remediation is to correct the image tag or push the intended image and roll out, pending human approval."
+      },
+      "memory": {
+        "enabled": false,
+        "cases": [],
+        "context_chars": 0,
+        "context": ""
+      },
+      "memory_context_present": false,
+      "retrieved_scenario_ids": [],
+      "same_scenario_hit": false,
+      "error": null,
+      "live_incident": {
+        "schema_version": "1.0",
+        "incident_id": "723ad8d2-a33f-5e97-8934-f03b0119f1b7",
+        "type": "image_pull_backoff",
+        "severity": "warning",
+        "fingerprint": "alertname=KubePodImagePullFault;container=app;endpoint=http;instance=10.244.1.6:8080;job=kube-state-metrics;namespace=faults;pod=imagepull-bad-tag-b489fb48b-cqb8q;prometheus=monitoring/monitoring-kube-prometheus-prometheus;reason=ImagePullBackOff;service=monitoring-kube-state-metrics;severity=warning;uid=246215ce-e2ad-4fd2-9dfd-58588842bae1",
+        "source": "alertmanager",
+        "window_start": "2026-12-19T14:40:00Z",
+        "window_end": "2026-12-19T14:45:00Z",
+        "window_seconds": 300,
+        "event_count": 1,
+        "first_seen": "2026-12-19T14:44:06.535Z",
+        "last_seen": "2026-12-19T14:44:06.535Z",
+        "created_at": "2026-12-19T14:44:06.551781605Z",
+        "trace_id": "0210d278-0085-5585-8908-38ed3a81a044",
+        "event": {
+          "schema_version": "1.0",
+          "event_id": "0210d278-0085-5585-8908-38ed3a81a044",
+          "source": "alertmanager",
+          "type": "image_pull_backoff",
+          "severity": "warning",
+          "fingerprint": "alertname=KubePodImagePullFault;container=app;endpoint=http;instance=10.244.1.6:8080;job=kube-state-metrics;namespace=faults;pod=imagepull-bad-tag-b489fb48b-cqb8q;prometheus=monitoring/monitoring-kube-prometheus-prometheus;reason=ImagePullBackOff;service=monitoring-kube-state-metrics;severity=warning;uid=246215ce-e2ad-4fd2-9dfd-58588842bae1",
+          "occurred_at": "2026-12-19T14:44:06.535Z",
+          "trace_id": "0210d278-0085-5585-8908-38ed3a81a044",
+          "payload": {
+            "alertname": "KubePodImagePullFault",
+            "annotations": {
+              "description": "namespace=faults pod=imagepull-bad-tag-b489fb48b-cqb8q container=app",
+              "summary": "Pod imagepull-bad-tag-b489fb48b-cqb8q is ImagePullBackOff"
+            },
+            "external_url": "http://monitoring-kube-prometheus-alertmanager.monitoring:9093",
+            "generator_url": "http://monitoring-kube-prometheus-prometheus.monitoring:9090/graph?g0.expr=kube_pod_container_status_waiting_reason%7Bnamespace%3D%22faults%22%2Creason%3D%22ImagePullBackOff%22%7D+%3D%3D+1&g0.tab=1",
+            "group_key": "{}/{alertname=~\"KubePodPendingFault|KubePodCrashLoopFault|KubePodImagePullFault|KubePodOOMKilledFault|KubePVCPendingFault|KubeKafkaConsumerLagFault|KubeHTTP5xxFault|VLLMTTFTDegradation\"}:{alertname=\"KubePodImagePullFault\", namespace=\"faults\", pod=\"imagepull-bad-tag-b489fb48b-cqb8q\"}",
+            "labels": {
+              "alertname": "KubePodImagePullFault",
+              "container": "app",
+              "endpoint": "http",
+              "instance": "10.244.1.6:8080",
+              "job": "kube-state-metrics",
+              "namespace": "faults",
+              "pod": "imagepull-bad-tag-b489fb48b-cqb8q",
+              "prometheus": "monitoring/monitoring-kube-prometheus-prometheus",
+              "reason": "ImagePullBackOff",
+              "service": "monitoring-kube-state-metrics",
+              "severity": "warning",
+              "uid": "246215ce-e2ad-4fd2-9dfd-58588842bae1"
+            },
+            "receiver": "webhook",
+            "starts_at": "2026-12-19T14:44:06.535Z",
+            "status": "firing"
+          }
+        }
+      }
+    },
+    {
+      "arm": "memory_on",
+      "scenario_id": "imagepull-01",
+      "incident_id": "723ad8d2-a33f-5e97-8934-f03b0119f1b7",
+      "incident_type": "image_pull_backoff",
+      "alertname": "KubePodImagePullFault",
+      "elapsed_seconds": 9.47,
+      "step_count": 5,
+      "tool_calls": 7,
+      "tools_used": [
+        "k8s_describe",
+        "query_metrics",
+        "search_runbook",
+        "validate_runbook_citations"
+      ],
+      "tool_log": [
+        {
+          "step": 1,
+          "tool": "search_runbook",
+          "args": {
+            "query": "Pod ImagePullBackOff image pull failing container image tag does not exist",
+            "category": "kubernetes",
+            "incident_id": "723ad8d2-a33f-5e97-8934-f03b0119f1b7"
+          },
+          "ok": true,
+          "result_chars": 4209
+        },
+        {
+          "step": 1,
+          "tool": "k8s_describe",
+          "args": {
+            "kind": "pod",
+            "namespace": "faults",
+            "name": "imagepull-bad-tag-b489fb48b-cqb8q"
+          },
+          "ok": true,
+          "result_chars": 3273
+        },
+        {
+          "step": 2,
+          "tool": "k8s_describe",
+          "args": {
+            "kind": "deployment",
+            "namespace": "faults",
+            "name": "imagepull-bad-tag"
+          },
+          "ok": true,
+          "result_chars": 1207
+        },
+        {
+          "step": 2,
+          "tool": "query_metrics",
+          "args": {
+            "query": "kube_pod_container_status_waiting_reason{namespace=\"faults\",reason=\"ImagePullBackOff\"}"
+          },
+          "ok": true,
+          "result_chars": 53
+        },
+        {
+          "step": 3,
+          "tool": "query_metrics",
+          "args": {
+            "query": "kube_pod_container_status_waiting_reason{namespace=\"faults\",pod=~\"imagepull-bad-tag.*\"}"
+          },
+          "ok": true,
+          "result_chars": 833
+        },
+        {
+          "step": 3,
+          "tool": "query_metrics",
+          "args": {
+            "query": "kube_pod_status_phase{namespace=\"faults\",pod=~\"imagepull-bad-tag.*\"}"
+          },
+          "ok": true,
+          "result_chars": 3863
+        },
+        {
+          "step": 4,
+          "tool": "validate_runbook_citations",
+          "args": {
+            "citations": [
+              "runbooks/kubernetes/imagepullbackoff.md#Variant A: tag does not exist",
+              "runbooks/kubernetes/imagepullbackoff.md#Symptoms and alerts",
+              "runbooks/kubernetes/imagepullbackoff.md#Resolution"
+            ],
+            "quotes": [
+              "The image reference uses a tag that is not present in the registry. Events say manifest unknown, not found, or Failed to pull image. The node can reach the registry, but the requested tag is wrong.",
+              "The alert KubePodImagePullFault fires when kube_pod_container_status_waiting_reason{reason=\"ImagePullBackOff\"} == 1. Events contain Failed to pull image, ErrImagePull, or ImagePullBackOff.",
+              "Use an existing image tag or push the intended image, then propose a rollout. Approval is required for the rollout."
+            ]
+          },
+          "ok": true,
+          "result_chars": 1655
+        }
+      ],
+      "root_cause": "Deployment faults/imagepull-bad-tag references a non-existent image tag: nginx:this-tag-does-not-exist-20261218. The pod was scheduled to aiops-worker (PodScheduled=True), but the kubelet's pull failed with a registry-side NotFound (\"failed to resolve reference \\\"docker.io/library/nginx:this-tag-does-not-exist-20261218\\\": not found\"), producing ErrImagePull and ImagePullBackOff. This is Variant A (tag does not exist), not a network, DNS, or authentication failure, since the registry responded and reported the manifest missing.",
+      "root_cause_correct": true,
+      "evidence_all": true,
+      "citation_hit": true,
+      "tool_recall": 0.6667,
+      "tool_exact": false,
+      "structured_actions": [],
+      "evidence_count": 8,
+      "evidence_sources": [
+        "k8s_describe: pod faults/imagepull-bad-tag-b489fb48b-cqb8q",
+        "k8s_describe: pod faults/imagepull-bad-tag-b489fb48b-cqb8q events",
+        "k8s_describe: deployment faults/imagepull-bad-tag",
+        "query_metrics: kube_pod_container_status_waiting_reason{namespace=\"faults\",pod=~\"imagepull-bad-tag.*\"}",
+        "query_metrics: kube_pod_status_phase{namespace=\"faults\",pod=~\"imagepull-bad-tag.*\"}",
+        "runbooks/kubernetes/imagepullbackoff.md#Variant A: tag does not exist",
+        "runbooks/kubernetes/imagepullbackoff.md#Symptoms and alerts",
+        "runbooks/kubernetes/imagepullbackoff.md#Resolution"
+      ],
+      "diagnosis": {
+        "status": "diagnosed",
+        "root_cause": "Deployment faults/imagepull-bad-tag references a non-existent image tag: nginx:this-tag-does-not-exist-20261218. The pod was scheduled to aiops-worker (PodScheduled=True), but the kubelet's pull failed with a registry-side NotFound (\"failed to resolve reference \\\"docker.io/library/nginx:this-tag-does-not-exist-20261218\\\": not found\"), producing ErrImagePull and ImagePullBackOff. This is Variant A (tag does not exist), not a network, DNS, or authentication failure, since the registry responded and reported the manifest missing.",
+        "confidence": 0.95,
+        "severity": "P2",
+        "evidence": [
+          {
+            "source": "k8s_describe: pod faults/imagepull-bad-tag-b489fb48b-cqb8q",
+            "detail": "phase=Pending; node=aiops-worker; container app state=waiting restarts=0 ready=false reason=ErrImagePull; PodScheduled=True; image \"nginx:this-tag-does-not-exist-20261218\" message \"rpc error: code = NotFound desc = failed to pull and unpack image \\\"docker.io/library/nginx:this-tag-does-not-exist-20261218\\\": failed to resolve reference ... not found\""
+          },
+          {
+            "source": "k8s_describe: pod faults/imagepull-bad-tag-b489fb48b-cqb8q events",
+            "detail": "Warning Failed: \"Failed to pull image \\\"nginx:this-tag-does-not-exist-20261218\\\": rpc error: code = NotFound ... not found\"; Warning Failed: \"Error: ImagePullBackOff\"; Warning Failed: \"Error: ErrImagePull\"; Normal BackOff: \"Back-off pulling image \\\"nginx:this-tag-does-not-exist-20261218\\\"\""
+          },
+          {
+            "source": "k8s_describe: deployment faults/imagepull-bad-tag",
+            "detail": "desired=1 current=1 ready=0 available=0 updated=1; condition Available=False reason=MinimumReplicasUnavailable message=\"Deployment does not have minimum availability.\""
+          },
+          {
+            "source": "query_metrics: kube_pod_container_status_waiting_reason{namespace=\"faults\",pod=~\"imagepull-bad-tag.*\"}",
+            "detail": "sample reason=\"ErrImagePull\" pod=\"imagepull-bad-tag-b489fb48b-cqb8q\" container=\"app\" value=1.0"
+          },
+          {
+            "source": "query_metrics: kube_pod_status_phase{namespace=\"faults\",pod=~\"imagepull-bad-tag.*\"}",
+            "detail": "phase=\"Pending\" value=1.0; phase=\"Running\" value=0.0; phase=\"Failed\" value=0.0"
+          },
+          {
+            "source": "runbooks/kubernetes/imagepullbackoff.md#Variant A: tag does not exist",
+            "detail": "The image reference uses a tag that is not present in the registry. Events say manifest unknown, not found, or Failed to pull image. The node can reach the registry, but the requested tag is wrong."
+          },
+          {
+            "source": "runbooks/kubernetes/imagepullbackoff.md#Symptoms and alerts",
+            "detail": "The alert KubePodImagePullFault fires when kube_pod_container_status_waiting_reason{reason=\"ImagePullBackOff\"} == 1. Events contain Failed to pull image, ErrImagePull, or ImagePullBackOff."
+          },
+          {
+            "source": "runbooks/kubernetes/imagepullbackoff.md#Resolution",
+            "detail": "Use an existing image tag or push the intended image, then propose a rollout. Approval is required for the rollout."
+          }
+        ],
+        "suggestion": "Correct the image tag in deployment faults/imagepull-bad-tag to a tag that exists in the registry (or push the intended image), then roll out the change with human approval.",
+        "actions": [
+          {
+            "action": "Update the container image of deployment faults/imagepull-bad-tag from nginx:this-tag-does-not-exist-20261218 to an existing registry tag (or push the intended image), then roll out the corrected manifest.",
+            "target": "deployment/faults/imagepull-bad-tag",
+            "reason": "The registry returned NotFound for the configured tag, so the pod cannot start; the runbook's Variant A resolution is to use an existing tag or push the intended image and propose a rollout.",
+            "requires_approval": true,
+            "operation": "",
+            "namespace": "",
+            "deployment": "",
+            "params": {}
+          }
+        ],
+        "requires_approval": true,
+        "summary": "Single alert KubePodImagePullFault for pod faults/imagepull-bad-tag-b489fb48b-cqb8q (container app). The pod is Pending on aiops-worker with ErrImagePull/ImagePullBackOff because the registry reports the configured image tag nginx:this-tag-does-not-exist-20261218 as not found (manifest unknown), and the deployment has 0 ready replicas (Available=False, MinimumReplicasUnavailable). This matches runbook Variant A (tag does not exist) rather than a network/DNS/auth failure. Remediation is to correct the image tag or push the intended image and roll out, pending human approval."
+      },
+      "memory": {
+        "enabled": true,
+        "cases": [
+          {
+            "case_id": "67909c3b-0c7f-5e99-aa33-637b94934266",
+            "score": 0.7177,
+            "type": "image_pull_backoff",
+            "incident_id": "557e8650-90ff-5915-8cac-c9ff35e04aad",
+            "scenario_id": "imagepull-01",
+            "source": "e2_seed",
+            "outcome_state": "unknown"
+          },
+          {
+            "case_id": "0383f561-cc2b-5721-a775-16cfd32503ae",
+            "score": 0.537,
+            "type": "image_pull_backoff",
+            "incident_id": "14bfe899-2eaa-5c12-b5fe-38cce2ea3901",
+            "scenario_id": "imagepull-02",
+            "source": "e2_seed",
+            "outcome_state": "unknown"
+          }
+        ],
+        "context_chars": 1663,
+        "context": "SIMILAR PAST CASES (historical reference only - NOT live evidence and NOT runbook citations; verify everything with the current tools):\n1. [2026-12-19] | image_pull_backoff | faults/imagepull-bad-tag | alert=KubePodImagePullFault | score=0.72\n   root cause: The pod faults/imagepull-bad-tag-b489fb48b-25hbs cannot pull its container image nginx:this-tag-does-not-exist-20261218 because the kubelet's request to registry-1.docker.io is refused at the TCP layer (dial tcp 45.11...\n   prior suggestion: Confirm the intended image tag for deployment faults/imagepull-bad-tag and correct the manifest to a tag that exists in the registry (the current tag nginx:t...\n   outcome/feedback: unknown\n   prior citations: runbooks/kubernetes/imagepullbackoff.md#Variant B: registry unreachable or authentication failure; runbooks/kubernetes/imagepullbackoff.md#Variant A: tag does not exist; runbooks/kubernetes/imagepullbackoff.md#Resolution\n2. [2026-12-19] | image_pull_backoff | faults/imagepull-registry | alert=KubePodImagePullFault | score=0.54\n   root cause: The pod faults/imagepull-registry-5b7fdfc565-25dds was scheduled to node aiops-worker, but the kubelet cannot pull image registry.invalid/edap/demo:1.0 because the registry hostname fails DNS resolution (\"lookup regis...\n   prior suggestion: Verify and repair DNS resolution/egress from node aiops-worker to the intended container registry host (resolver 192.168.65.254:53 currently returns no such...\n   outcome/feedback: unknown\n   prior citations: runbooks/kubernetes/imagepullbackoff.md#Variant B: registry unreachable or authentication failure; runbooks/kubernetes/imagepullbackoff.md#Symptoms and alerts"
+      },
+      "memory_context_present": true,
+      "retrieved_scenario_ids": [
+        "imagepull-01",
+        "imagepull-02"
+      ],
+      "same_scenario_hit": true,
+      "error": null
+    },
+    {
+      "arm": "memory_off",
+      "scenario_id": "pvc-01",
+      "incident_id": "f3f71f47-e3e8-503d-bef4-c9f26a7f9d34",
+      "incident_type": "pvc_pending",
+      "alertname": "KubePVCPendingFault",
+      "elapsed_seconds": 9.47,
+      "step_count": 4,
+      "tool_calls": 8,
+      "tools_used": [
+        "k8s_describe",
+        "k8s_events",
+        "query_metrics",
+        "search_runbook",
+        "validate_runbook_citations"
+      ],
+      "tool_log": [
+        {
+          "step": 1,
+          "tool": "query_metrics",
+          "args": {
+            "query": "kube_persistentvolumeclaim_status_phase{namespace=\"faults\",persistentvolumeclaim=\"pvc-pending-no-class\"}"
+          },
+          "ok": true,
+          "result_chars": 2519
+        },
+        {
+          "step": 1,
+          "tool": "k8s_describe",
+          "args": {
+            "kind": "pvc",
+            "namespace": "faults",
+            "name": "pvc-pending-no-class"
+          },
+          "ok": true,
+          "result_chars": 575
+        },
+        {
+          "step": 1,
+          "tool": "search_runbook",
+          "args": {
+            "query": "PVC Pending no storage class PersistentVolumeClaim pending"
+          },
+          "ok": true,
+          "result_chars": 5062
+        },
+        {
+          "step": 2,
+          "tool": "k8s_events",
+          "args": {
+            "namespace": "faults",
+            "kind": "PersistentVolumeClaim",
+            "name": "pvc-pending-no-class",
+            "limit": 20
+          },
+          "ok": true,
+          "result_chars": 249
+        },
+        {
+          "step": 2,
+          "tool": "query_metrics",
+          "args": {
+            "query": "count by (storageclass) (kube_storageclass_info)"
+          },
+          "ok": true,
+          "result_chars": 209
+        },
+        {
+          "step": 2,
+          "tool": "query_metrics",
+          "args": {
+            "query": "kube_pod_status_phase{namespace=\"faults\",phase=\"Pending\"} == 1"
+          },
+          "ok": true,
+          "result_chars": 769
+        },
+        {
+          "step": 3,
+          "tool": "k8s_describe",
+          "args": {
+            "kind": "pod",
+            "namespace": "faults",
+            "name": "pvc-pending"
+          },
+          "ok": true,
+          "result_chars": 827
+        },
+        {
+          "step": 3,
+          "tool": "validate_runbook_citations",
+          "args": {
+            "citations": [
+              "runbooks/kubernetes/pvc-pending.md#Variant A: StorageClass does not exist",
+              "runbooks/kubernetes/pvc-pending.md#Symptoms and alerts",
+              "runbooks/kubernetes/pvc-pending.md#Resolution"
+            ],
+            "quotes": [
+              "The PVC requests a StorageClass that is not installed. The PVC events show storageclass.storage.k8s.io \"<name>\" not found and the provisioning controller keeps retrying.",
+              "The alert KubePVCPendingFault fires when kube_persistentvolumeclaim_status_phase{namespace=\"faults\",phase=\"Pending\"} == 1. Typical evidence: PVC Status: Pending, ProvisioningFailed",
+              "Create/install the requested StorageClass or change the PVC to an available class (for example the cluster default) and recreate the pod. Storage changes require approval and are not executed by the agent."
+            ]
+          },
+          "ok": true,
+          "result_chars": 1649
+        }
+      ],
+      "root_cause": "PVC faults/pvc-pending-no-class requests storageClassName \"no-such-storageclass\", which does not exist in the cluster (the only installed StorageClass is \"standard\"). The provisioning controller therefore repeatedly fails with ProvisioningFailed: storageclass.storage.k8s.io \"no-such-storageclass\" not found, leaving the PVC in phase Pending and blocking pod faults/pvc-pending from scheduling (unbound immediate PersistentVolumeClaims). This matches Variant A (StorageClass does not exist) of the PVC Pending runbook, not Variant B (access mode).",
+      "root_cause_correct": true,
+      "evidence_all": true,
+      "citation_hit": true,
+      "tool_recall": 1.0,
+      "tool_exact": true,
+      "structured_actions": [],
+      "evidence_count": 9,
+      "evidence_sources": [
+        "query_metrics: kube_persistentvolumeclaim_status_phase{namespace=\"faults\",persistentvolumeclaim=\"pvc-pending-no-class\"}",
+        "k8s_describe: pvc faults/pvc-pending-no-class",
+        "k8s_events: PersistentVolumeClaim faults/pvc-pending-no-class",
+        "query_metrics: count by (storageclass) (kube_storageclass_info)",
+        "query_metrics: kube_pod_status_phase{namespace=\"faults\",phase=\"Pending\"} == 1",
+        "k8s_describe: pod faults/pvc-pending",
+        "runbooks/kubernetes/pvc-pending.md#Variant A: StorageClass does not exist",
+        "runbooks/kubernetes/pvc-pending.md#Symptoms and alerts",
+        "runbooks/kubernetes/pvc-pending.md#Resolution"
+      ],
+      "diagnosis": {
+        "status": "diagnosed",
+        "root_cause": "PVC faults/pvc-pending-no-class requests storageClassName \"no-such-storageclass\", which does not exist in the cluster (the only installed StorageClass is \"standard\"). The provisioning controller therefore repeatedly fails with ProvisioningFailed: storageclass.storage.k8s.io \"no-such-storageclass\" not found, leaving the PVC in phase Pending and blocking pod faults/pvc-pending from scheduling (unbound immediate PersistentVolumeClaims). This matches Variant A (StorageClass does not exist) of the PVC Pending runbook, not Variant B (access mode).",
+        "confidence": 0.95,
+        "severity": "P2",
+        "evidence": [
+          {
+            "source": "query_metrics: kube_persistentvolumeclaim_status_phase{namespace=\"faults\",persistentvolumeclaim=\"pvc-pending-no-class\"}",
+            "detail": "phase=\"Pending\" value 1.0; phase=\"Bound\" value 0.0; phase=\"Lost\" value 0.0"
+          },
+          {
+            "source": "k8s_describe: pvc faults/pvc-pending-no-class",
+            "detail": "phase=Pending storage_class=no-such-storageclass, access_modes=[ReadWriteOnce], creation_timestamp=2026-12-19T14:44:37Z"
+          },
+          {
+            "source": "k8s_events: PersistentVolumeClaim faults/pvc-pending-no-class",
+            "detail": "Warning ProvisioningFailed: storageclass.storage.k8s.io \"no-such-storageclass\" not found (count 3, last_timestamp 2026-12-19T14:44:56Z)"
+          },
+          {
+            "source": "query_metrics: count by (storageclass) (kube_storageclass_info)",
+            "detail": "only sample: storageclass=\"standard\" value 1.0"
+          },
+          {
+            "source": "query_metrics: kube_pod_status_phase{namespace=\"faults\",phase=\"Pending\"} == 1",
+            "detail": "pod=\"pvc-pending\" phase=\"Pending\" value 1.0"
+          },
+          {
+            "source": "k8s_describe: pod faults/pvc-pending",
+            "detail": "phase=Pending; PodScheduled=False reason=Unschedulable message=\"0/2 nodes are available: pod has unbound immediate PersistentVolumeClaims. not found\"; event FailedScheduling count 1"
+          },
+          {
+            "source": "runbooks/kubernetes/pvc-pending.md#Variant A: StorageClass does not exist",
+            "detail": "The PVC requests a StorageClass that is not installed. The PVC events show storageclass.storage.k8s.io \"<name>\" not found and the provisioning controller keeps retrying."
+          },
+          {
+            "source": "runbooks/kubernetes/pvc-pending.md#Symptoms and alerts",
+            "detail": "The alert KubePVCPendingFault fires when kube_persistentvolumeclaim_status_phase{namespace=\"faults\",phase=\"Pending\"} == 1. Typical evidence: PVC Status: Pending, ProvisioningFailed"
+          },
+          {
+            "source": "runbooks/kubernetes/pvc-pending.md#Resolution",
+            "detail": "Create/install the requested StorageClass or change the PVC to an available class (for example the cluster default) and recreate the pod. Storage changes require approval and are not executed by the agent."
+          }
+        ],
+        "suggestion": "Change the PVC to the existing \"standard\" StorageClass (or install a StorageClass named \"no-such-storageclass\") and recreate the pod, since the requested class does not exist.",
+        "actions": [
+          {
+            "action": "Update the PVC manifest for faults/pvc-pending-no-class to use the existing \"standard\" StorageClass (or install a StorageClass named \"no-such-storageclass\"), then delete and recreate the PVC and the pod faults/pvc-pending so it can bind and schedule.",
+            "target": "pvc faults/pvc-pending-no-class / pod faults/pvc-pending",
+            "reason": "The PVC requests a non-existent StorageClass, so provisioning fails and the pod cannot schedule; this is a manifest/StorageClass change outside the supported structured operations and requires human approval.",
+            "requires_approval": true,
+            "operation": "",
+            "namespace": "",
+            "deployment": "",
+            "params": {}
+          }
+        ],
+        "requires_approval": true,
+        "summary": "Single alert KubePVCPendingFault for PVC faults/pvc-pending-no-class. The PVC is Pending because it requests storageClassName \"no-such-storageclass\", which is absent from the cluster (only \"standard\" exists); events show ProvisioningFailed: storageclass.storage.k8s.io \"no-such-storageclass\" not found (count 3). Pod faults/pvc-pending is consequently Pending/Unschedulable with \"pod has unbound immediate PersistentVolumeClaims\". Matches runbook Variant A (missing StorageClass). Remediation is a StorageClass/PVC manifest change requiring human approval."
+      },
+      "memory": {
+        "enabled": false,
+        "cases": [],
+        "context_chars": 0,
+        "context": ""
+      },
+      "memory_context_present": false,
+      "retrieved_scenario_ids": [],
+      "same_scenario_hit": false,
+      "error": null,
+      "live_incident": {
+        "schema_version": "1.0",
+        "incident_id": "f3f71f47-e3e8-503d-bef4-c9f26a7f9d34",
+        "type": "pvc_pending",
+        "severity": "warning",
+        "fingerprint": "alertname=KubePVCPendingFault;namespace=faults;persistentvolumeclaim=pvc-pending-no-class;prometheus=monitoring/monitoring-kube-prometheus-prometheus;severity=warning",
+        "source": "alertmanager",
+        "window_start": "2026-12-19T14:40:00Z",
+        "window_end": "2026-12-19T14:45:00Z",
+        "window_seconds": 300,
+        "event_count": 1,
+        "first_seen": "2026-12-19T14:44:56.535Z",
+        "last_seen": "2026-12-19T14:44:56.535Z",
+        "created_at": "2026-12-19T14:44:56.550841282Z",
+        "trace_id": "92d9eeb1-e449-51fe-83f5-4c243d4a594d",
+        "event": {
+          "schema_version": "1.0",
+          "event_id": "92d9eeb1-e449-51fe-83f5-4c243d4a594d",
+          "source": "alertmanager",
+          "type": "pvc_pending",
+          "severity": "warning",
+          "fingerprint": "alertname=KubePVCPendingFault;namespace=faults;persistentvolumeclaim=pvc-pending-no-class;prometheus=monitoring/monitoring-kube-prometheus-prometheus;severity=warning",
+          "occurred_at": "2026-12-19T14:44:56.535Z",
+          "trace_id": "92d9eeb1-e449-51fe-83f5-4c243d4a594d",
+          "payload": {
+            "alertname": "KubePVCPendingFault",
+            "annotations": {
+              "description": "namespace=faults pvc=pvc-pending-no-class",
+              "summary": "PVC pvc-pending-no-class is Pending"
+            },
+            "external_url": "http://monitoring-kube-prometheus-alertmanager.monitoring:9093",
+            "generator_url": "http://monitoring-kube-prometheus-prometheus.monitoring:9090/graph?g0.expr=max+by+%28namespace%2C+persistentvolumeclaim%29+%28kube_persistentvolumeclaim_status_phase%7Bnamespace%3D%22faults%22%2Cphase%3D%22Pending%22%7D+%3D%3D+1%29&g0.tab=1",
+            "group_key": "{}/{alertname=~\"KubePodPendingFault|KubePodCrashLoopFault|KubePodImagePullFault|KubePodOOMKilledFault|KubePVCPendingFault|KubeKafkaConsumerLagFault|KubeHTTP5xxFault|VLLMTTFTDegradation\"}:{alertname=\"KubePVCPendingFault\", namespace=\"faults\"}",
+            "labels": {
+              "alertname": "KubePVCPendingFault",
+              "namespace": "faults",
+              "persistentvolumeclaim": "pvc-pending-no-class",
+              "prometheus": "monitoring/monitoring-kube-prometheus-prometheus",
+              "severity": "warning"
+            },
+            "receiver": "webhook",
+            "starts_at": "2026-12-19T14:44:56.535Z",
+            "status": "firing"
+          }
+        }
+      }
+    },
+    {
+      "arm": "memory_on",
+      "scenario_id": "pvc-01",
+      "incident_id": "f3f71f47-e3e8-503d-bef4-c9f26a7f9d34",
+      "incident_type": "pvc_pending",
+      "alertname": "KubePVCPendingFault",
+      "elapsed_seconds": 9.09,
+      "step_count": 4,
+      "tool_calls": 8,
+      "tools_used": [
+        "k8s_describe",
+        "k8s_events",
+        "query_metrics",
+        "search_runbook",
+        "validate_runbook_citations"
+      ],
+      "tool_log": [
+        {
+          "step": 1,
+          "tool": "query_metrics",
+          "args": {
+            "query": "kube_persistentvolumeclaim_status_phase{namespace=\"faults\",phase=\"Pending\"}"
+          },
+          "ok": true,
+          "result_chars": 877
+        },
+        {
+          "step": 1,
+          "tool": "k8s_describe",
+          "args": {
+            "kind": "pvc",
+            "namespace": "faults",
+            "name": "pvc-pending-no-class"
+          },
+          "ok": true,
+          "result_chars": 575
+        },
+        {
+          "step": 1,
+          "tool": "search_runbook",
+          "args": {
+            "query": "PVC Pending StorageClass does not exist ProvisioningFailed",
+            "incident_id": "f3f71f47-e3e8-503d-bef4-c9f26a7f9d34"
+          },
+          "ok": true,
+          "result_chars": 5062
+        },
+        {
+          "step": 2,
+          "tool": "query_metrics",
+          "args": {
+            "query": "count by (storageclass) (kube_storageclass_info)"
+          },
+          "ok": true,
+          "result_chars": 209
+        },
+        {
+          "step": 2,
+          "tool": "k8s_events",
+          "args": {
+            "namespace": "faults",
+            "kind": "PersistentVolumeClaim",
+            "name": "pvc-pending-no-class",
+            "limit": 10
+          },
+          "ok": true,
+          "result_chars": 249
+        },
+        {
+          "step": 2,
+          "tool": "query_metrics",
+          "args": {
+            "query": "kube_pod_status_phase{namespace=\"faults\",phase=\"Pending\"}"
+          },
+          "ok": true,
+          "result_chars": 4521
+        },
+        {
+          "step": 3,
+          "tool": "k8s_describe",
+          "args": {
+            "kind": "pod",
+            "namespace": "faults",
+            "name": "pvc-pending"
+          },
+          "ok": true,
+          "result_chars": 827
+        },
+        {
+          "step": 3,
+          "tool": "validate_runbook_citations",
+          "args": {
+            "citations": [
+              "runbooks/kubernetes/pvc-pending.md#Variant A: StorageClass does not exist",
+              "runbooks/kubernetes/pvc-pending.md#Resolution",
+              "runbooks/kubernetes/pvc-pending.md#Symptoms and alerts"
+            ],
+            "quotes": [
+              "The PVC requests a StorageClass that is not installed. The PVC events show storageclass.storage.k8s.io \"<name>\" not found and the provisioning controller keeps retrying.",
+              "Create/install the requested StorageClass or change the PVC to an available class (for example the cluster default) and recreate the pod. Storage changes require approval and are not executed by the agent.",
+              "The alert KubePVCPendingFault fires when kube_persistentvolumeclaim_status_phase{namespace=\"faults\",phase=\"Pending\"} == 1."
+            ]
+          },
+          "ok": true,
+          "result_chars": 1649
+        }
+      ],
+      "root_cause": "PVC faults/pvc-pending-no-class requests storageClassName \"no-such-storageclass\", which does not exist in the cluster (the only StorageClass present is \"standard\"), so the provisioning controller repeatedly fails with ProvisioningFailed: storageclass.storage.k8s.io \"no-such-storageclass\" not found and the claim remains Pending; the consuming pod faults/pvc-pending is Unschedulable with \"pod has unbound immediate PersistentVolumeClaims\".",
+      "root_cause_correct": true,
+      "evidence_all": true,
+      "citation_hit": true,
+      "tool_recall": 1.0,
+      "tool_exact": true,
+      "structured_actions": [],
+      "evidence_count": 8,
+      "evidence_sources": [
+        "query_metrics: kube_persistentvolumeclaim_status_phase{namespace=\"faults\",phase=\"Pending\"}",
+        "k8s_describe: pvc faults/pvc-pending-no-class (namespace faults)",
+        "k8s_events: PersistentVolumeClaim pvc-pending-no-class (namespace faults)",
+        "query_metrics: count by (storageclass) (kube_storageclass_info)",
+        "k8s_describe: pod faults/pvc-pending (namespace faults)",
+        "query_metrics: kube_pod_status_phase{namespace=\"faults\",phase=\"Pending\"}",
+        "runbooks/kubernetes/pvc-pending.md#Variant A: StorageClass does not exist",
+        "runbooks/kubernetes/pvc-pending.md#Resolution"
+      ],
+      "diagnosis": {
+        "status": "diagnosed",
+        "root_cause": "PVC faults/pvc-pending-no-class requests storageClassName \"no-such-storageclass\", which does not exist in the cluster (the only StorageClass present is \"standard\"), so the provisioning controller repeatedly fails with ProvisioningFailed: storageclass.storage.k8s.io \"no-such-storageclass\" not found and the claim remains Pending; the consuming pod faults/pvc-pending is Unschedulable with \"pod has unbound immediate PersistentVolumeClaims\".",
+        "confidence": 0.95,
+        "severity": "P2",
+        "evidence": [
+          {
+            "source": "query_metrics: kube_persistentvolumeclaim_status_phase{namespace=\"faults\",phase=\"Pending\"}",
+            "detail": "sample for persistentvolumeclaim=\"pvc-pending-no-class\" in namespace \"faults\" with phase=\"Pending\" has value 1.0"
+          },
+          {
+            "source": "k8s_describe: pvc faults/pvc-pending-no-class (namespace faults)",
+            "detail": "phase=Pending storage_class=no-such-storageclass, access_modes=[\"ReadWriteOnce\"], creation_timestamp 2026-12-19T14:44:37Z"
+          },
+          {
+            "source": "k8s_events: PersistentVolumeClaim pvc-pending-no-class (namespace faults)",
+            "detail": "Warning ProvisioningFailed: storageclass.storage.k8s.io \"no-such-storageclass\" not found (count 4, last_timestamp 2026-12-19T14:45:11Z)"
+          },
+          {
+            "source": "query_metrics: count by (storageclass) (kube_storageclass_info)",
+            "detail": "only one sample returned: storageclass=\"standard\" value 1.0"
+          },
+          {
+            "source": "k8s_describe: pod faults/pvc-pending (namespace faults)",
+            "detail": "phase=Pending; condition PodScheduled=False reason=Unschedulable message=\"0/2 nodes are available: pod has unbound immediate PersistentVolumeClaims. not found\""
+          },
+          {
+            "source": "query_metrics: kube_pod_status_phase{namespace=\"faults\",phase=\"Pending\"}",
+            "detail": "pod=\"pvc-pending\" has value 1.0 for phase Pending"
+          },
+          {
+            "source": "runbooks/kubernetes/pvc-pending.md#Variant A: StorageClass does not exist",
+            "detail": "The PVC requests a StorageClass that is not installed. The PVC events show `storageclass.storage.k8s.io \"<name>\" not found` and the provisioning controller keeps retrying."
+          },
+          {
+            "source": "runbooks/kubernetes/pvc-pending.md#Resolution",
+            "detail": "Create/install the requested StorageClass or change the PVC to an available class (for example the cluster default) and recreate the pod. Storage changes require approval and are not executed by the agent."
+          }
+        ],
+        "suggestion": "Create/install the requested StorageClass \"no-such-storageclass\" (or repoint the PVC to the existing \"standard\" class) and recreate the consuming pod, after human approval.",
+        "actions": [
+          {
+            "action": "Create/install the StorageClass \"no-such-storageclass\" (or edit the PVC manifest to use the existing \"standard\" StorageClass) and recreate the consuming pod faults/pvc-pending",
+            "target": "namespace faults, PVC pvc-pending-no-class / pod pvc-pending",
+            "reason": "The PVC requests a StorageClass that does not exist, so provisioning fails and the pod cannot schedule; this is a manifest/StorageClass change with no supported structured executor operation.",
+            "requires_approval": true,
+            "operation": "",
+            "namespace": "",
+            "deployment": "",
+            "params": {}
+          }
+        ],
+        "requires_approval": true,
+        "summary": "Single alert KubePVCPendingFault for PVC faults/pvc-pending-no-class. The claim requests storageClassName \"no-such-storageclass\", which is absent from the cluster (only \"standard\" exists), producing repeated ProvisioningFailed events and leaving the PVC Pending; the consuming pod faults/pvc-pending is Unschedulable due to unbound immediate PersistentVolumeClaims. Matches Variant A (StorageClass does not exist) of the PVC Pending runbook. Remediation requires human approval."
+      },
+      "memory": {
+        "enabled": true,
+        "cases": [
+          {
+            "case_id": "4c62e95b-dcdb-5e79-aee2-dc08493b99d0",
+            "score": 0.7209,
+            "type": "pvc_pending",
+            "incident_id": "eaeefe19-ca01-599f-b16c-c1220e032acb",
+            "scenario_id": "pvc-01",
+            "source": "e2_seed",
+            "outcome_state": "unknown"
+          },
+          {
+            "case_id": "062771a0-33d0-5efb-b558-73a43f6f08a7",
+            "score": 0.5128,
+            "type": "pvc_pending",
+            "incident_id": "f5172795-3872-56c1-851b-bc59c45deecf",
+            "scenario_id": "pvc-02",
+            "source": "e2_seed",
+            "outcome_state": "unknown"
+          }
+        ],
+        "context_chars": 1433,
+        "context": "SIMILAR PAST CASES (historical reference only - NOT live evidence and NOT runbook citations; verify everything with the current tools):\n1. [2026-12-19] | pvc_pending | faults/pvc-pending-no-class | alert=KubePVCPendingFault | score=0.72\n   root cause: PVC faults/pvc-pending-no-class requests StorageClass \"no-such-storageclass\", which does not exist in the cluster (only \"standard\" is present), so the provisioning controller repeatedly fails with ProvisioningFailed a...\n   prior suggestion: Create/install the requested StorageClass \"no-such-storageclass\" (or a valid provisioner-backed class) so the pending claim can bind.\n   outcome/feedback: unknown\n   prior citations: runbooks/kubernetes/pvc-pending.md#Variant A: StorageClass does not exist; runbooks/kubernetes/pvc-pending.md#Resolution\n2. [2026-12-19] | pvc_pending | faults/pvc-rwx-no-provisioner | alert=KubePVCPendingFault | score=0.51\n   root cause: PVC faults/pvc-rwx-no-provisioner requests access mode ReadWriteMany against StorageClass \"standard\", which is backed by the rancher.io/local-path provisioner that only supports ReadWriteOnce and ReadWriteOncePod, so...\n   prior suggestion: Change the PVC access mode from ReadWriteMany to ReadWriteOnce and recreate the consuming pod\n   outcome/feedback: unknown\n   prior citations: runbooks/kubernetes/pvc-pending.md#Variant B: access mode cannot be satisfied; runbooks/kubernetes/pvc-pending.md#Symptoms and alerts"
+      },
+      "memory_context_present": true,
+      "retrieved_scenario_ids": [
+        "pvc-01",
+        "pvc-02"
+      ],
+      "same_scenario_hit": true,
+      "error": null
+    }
+  ]
+}

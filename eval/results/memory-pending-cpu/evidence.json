@@ -1,0 +1,176 @@
+{
+  "kind": "real-agent pending-cpu structured action (live fault, live incidents topic, actions_real)",
+  "generated_at": "2026-12-19T14:33:00Z",
+  "fault": "faults/01-pending-cpu.yaml (Deployment pending-cpu, 100-core request; 24-core nodes)",
+  "pod": "pending-cpu-dbb65f567-l78jt",
+  "incident_id": "8a6a66db-6564-550b-9565-b10c63dc96f0",
+  "incident_type": "pod_pending",
+  "incident_created_at": "2026-12-19T14:26:26.550171274Z",
+  "alertname": "KubePodPendingFault",
+  "action_id": "72da934c-1ee0-51f7-b36a-d80912ac99bb",
+  "agent": {
+    "model": "deepseek-chat",
+    "prompt_version": "2026-12-19.2",
+    "steps": 6,
+    "tool_calls": 10,
+    "tools": [
+      "k8s_describe",
+      "k8s_events",
+      "query_metrics",
+      "search_runbook",
+      "validate_runbook_citations"
+    ]
+  },
+  "prompt_version": "2026-12-19.2",
+  "requires_approval": true,
+  "diagnosis_status": "diagnosed",
+  "root_cause": "Pod faults/pending-cpu-dbb65f567-l78jt (Deployment pending-cpu, container app) requests 100 CPU (requests = limits = 100, QoS Guaranteed), which exceeds the allocatable CPU of every node in the cluster (both aiops-worker and aiops-control-plane report 24 cores allocatable). The scheduler therefore cannot place the pod: PodScheduled=False, reason Unschedulable, message '0/2 nodes are available: 1 Insufficient cpu, 1 node(s) had untolerated taint(s).'",
+  "structured_actions": [
+    {
+      "action": "Patch the pending-cpu deployment's app container CPU request and limit from 100 to a realistic schedulable value (e.g. 2 cores).",
+      "target": "deployment/pending-cpu in namespace faults (container app)",
+      "reason": "Pod requests 100 CPU while each node has only 24 cores allocatable, causing FailedScheduling Insufficient cpu; QoS is Guaranteed so request and limit must both be lowered.",
+      "requires_approval": true,
+      "operation": "patch_resources",
+      "namespace": "faults",
+      "deployment": "pending-cpu",
+      "params": {
+        "cpu_request": "2",
+        "cpu_limit": "2",
+        "container": "app"
+      }
+    }
+  ],
+  "actions_count": 2,
+  "text_only_actions": [
+    {
+      "action": "Alternatively, add a node or larger node pool with sufficient allocatable CPU for the workload's real requirement.",
+      "target": "cluster capacity",
+      "reason": "If the 100-core request reflects a genuine requirement, the cluster must be scaled to accommodate it; this has no supported structured operation and requires human planning.",
+      "requires_approval": true,
+      "operation": "",
+      "namespace": "",
+      "deployment": "",
+      "params": {}
+    }
+  ],
+  "evidence_sources": [
+    "query_metrics: kube_pod_status_phase{namespace=\"faults\",phase=\"Pending\"} == 1",
+    "k8s_describe: pod faults/pending-cpu-dbb65f567-l78jt",
+    "k8s_events: Pod faults/pending-cpu-dbb65f567-l78jt",
+    "query_metrics: sum by (pod) (kube_pod_container_resource_requests{namespace=\"faults\",resource=\"cpu\"})",
+    "query_metrics: kube_node_status_allocatable{resource=\"cpu\"}",
+    "query_metrics: kube_pod_container_resource_limits{namespace=\"faults\",pod=\"pending-cpu-dbb65f567-l78jt\",resource=\"cpu\"}",
+    "query_metrics: sum by (phase) (kube_pod_status_phase{namespace=\"faults\"})",
+    "k8s_describe: deployment faults/pending-cpu",
+    "runbooks/kubernetes/pod-pending.md#Variant A: Insufficient CPU",
+    "runbooks/kubernetes/pod-pending.md#Evidence checklist",
+    "runbooks/kubernetes/pod-pending.md#Resolution"
+  ],
+  "tools": [
+    "k8s_describe",
+    "k8s_events",
+    "query_metrics",
+    "search_runbook",
+    "validate_runbook_citations"
+  ],
+  "steps": 6,
+  "tool_calls": 10,
+  "live_executor_old_prompt": {
+    "url": "http://127.0.0.1:18070",
+    "state": "pending_approval",
+    "prompt_version": "2026-12-19.1",
+    "created_at": "2026-12-19T14:26:35.671791Z"
+  },
+  "consumer": {
+    "cmd": "python -m edap.consumer",
+    "group": "memory-pending-live",
+    "incidents_topic": "incidents",
+    "actions_topic": "actions_real",
+    "memory_enabled": false,
+    "log": "eval/results/memory-pending-cpu/consumer.log"
+  },
+  "notes": [
+    "Action was NOT approved by memory; approval and verification are left to root/executor-real.",
+    "The same deterministic action_id (uuid5 of incident_id) was produced on the live actions topic by the old live agent consumer (prompt 2026-12-19.1); the actions_real copy is the new structured one (prompt 2026-12-19.2).",
+    "Agent called validate_runbook_citations (new MCP tool) before finalizing.",
+    "Root approved action 72da934c-... at 14:31:44Z; executor :18071 executed the real K8s patch and verified it (generation 2/2, replicas 1/1, verification 521ms). The pre-approval pending_approval snapshot was captured at 14:30:53Z; final state is in executor_isolated_action_final.json."
+  ],
+  "snapshot_note": "executor state fields below were captured BEFORE root approval; the final post-approval snapshot is in executor_isolated_action_final.json and executor_isolated_audit.json",
+  "isolated_executor_pre_approval": {
+    "url": "http://127.0.0.1:18071",
+    "state": "pending_approval",
+    "operation": "patch_resources",
+    "created_at": "2026-12-19T14:30:53.915221Z",
+    "approved_at": null,
+    "executed_at": null
+  },
+  "isolated_executor_final": {
+    "url": "http://127.0.0.1:18071",
+    "state": "executed",
+    "approved_at": "2026-12-19T14:31:43.761621Z",
+    "executed_at": "2026-12-19T14:31:44.295999Z",
+    "approved_by": "root",
+    "decision_note": "P0 real-agent closed-loop approval",
+    "execution_mode": "kubernetes",
+    "simulated": false,
+    "verification_verified": true,
+    "verification_summary": "all 1 operation(s) verified within 1m0s",
+    "verification_checks": [
+      {
+        "name": "deployment_observed_generation",
+        "passed": true,
+        "detail": "observedGeneration=2 generation=2"
+      },
+      {
+        "name": "deployment_updated_replicas",
+        "passed": true,
+        "detail": "updatedReplicas=1 desired=1"
+      },
+      {
+        "name": "deployment_replicas",
+        "passed": true,
+        "detail": "replicas=1 desired=1"
+      },
+      {
+        "name": "deployment_available_replicas",
+        "passed": true,
+        "detail": "availableReplicas=1 desired=1"
+      },
+      {
+        "name": "pods_running_ready",
+        "passed": true,
+        "detail": "1/1 matching Running+Ready pod(s): pending-cpu-9fc64f5c5-r9gp5"
+      }
+    ],
+    "verification_ms": 521,
+    "execution_summary": "applied and verified 1 operation(s) for incident 8a6a66db-6564-550b-9565-b10c63dc96f0; verification took 521ms",
+    "audit_events": [
+      [
+        "executed",
+        "executor",
+        "2026-12-19T14:31:44.295999Z"
+      ],
+      [
+        "approved",
+        "root",
+        "2026-12-19T14:31:43.761621Z"
+      ],
+      [
+        "pending_approval",
+        "system",
+        "2026-12-19T14:30:53.938162Z"
+      ],
+      [
+        "proposed",
+        "system",
+        "2026-12-19T14:30:53.915221Z"
+      ]
+    ]
+  },
+  "root_remediation_evidence": [
+    "logs/remediation/real-agent-approve-response.json",
+    "logs/remediation/real-agent-approve-final.json",
+    "logs/remediation/real-agent-k8s-after.txt"
+  ]
+}

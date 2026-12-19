@@ -1,0 +1,44 @@
+{
+  "generated_at": "2026-12-19T14:37:01.215Z",
+  "memory_dir": ".edap\\memory",
+  "executor_url": "http://127.0.0.1:18071",
+  "input": "",
+  "dry_run": false,
+  "create_missing": true,
+  "actions_total": 7,
+  "candidates": 1,
+  "written": 1,
+  "created_cases": 1,
+  "skipped_unchanged": 0,
+  "skipped_not_decided": 0,
+  "unmatched": 0,
+  "errors": [],
+  "results": [
+    {
+      "action_id": "72da934c-1ee0-51f7-b36a-d80912ac99bb",
+      "incident_id": "8a6a66db-6564-550b-9565-b10c63dc96f0",
+      "case_id": "cd859b09-21ac-5491-b09e-5325c4754eea",
+      "decision": "verified",
+      "outcome_state": "verified",
+      "executed": true,
+      "verified": true,
+      "execution_mode": "kubernetes"
+    }
+  ],
+  "audit_events": 28,
+  "stats": {
+    "directory": ".edap\\memory",
+    "cases_path": ".edap\\memory\\cases.jsonl",
+    "feedback_path": ".edap\\memory\\feedback.jsonl",
+    "cases": 16,
+    "outcomes": {
+      "unknown": 15,
+      "verified": 1
+    },
+    "sources": {
+      "e2_seed": 15,
+      "executor_feedback": 1
+    },
+    "feedback_events": 1
+  }
+}

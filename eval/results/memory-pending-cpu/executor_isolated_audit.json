@@ -1,0 +1,133 @@
+[
+  {
+    "id": 28,
+    "action_id": "72da934c-1ee0-51f7-b36a-d80912ac99bb",
+    "incident_id": "8a6a66db-6564-550b-9565-b10c63dc96f0",
+    "event": "executed",
+    "actor": "executor",
+    "from_state": "approved",
+    "to_state": "executed",
+    "detail": {
+      "action_count": 2,
+      "action_created_at": "2026-12-19T14:30:53.903144Z",
+      "duration_ms": 533,
+      "execution_mode": "kubernetes",
+      "mttr_seconds": 50.3928557,
+      "operations": [
+        "patch_resources"
+      ],
+      "policy": {
+        "allow": true,
+        "decisions": [
+          {
+            "allow": true,
+            "deployment": "pending-cpu",
+            "namespace": "faults",
+            "operation": "patch_resources",
+            "reasons": []
+          }
+        ],
+        "evaluated": 1,
+        "policy": "edap.remediation"
+      },
+      "result": "executed",
+      "rollback_needed": false,
+      "summary": "applied and verified 1 operation(s) for incident 8a6a66db-6564-550b-9565-b10c63dc96f0; verification took 521ms",
+      "verification": {
+        "checks": [
+          {
+            "detail": "observedGeneration=2 generation=2",
+            "name": "deployment_observed_generation",
+            "passed": true
+          },
+          {
+            "detail": "updatedReplicas=1 desired=1",
+            "name": "deployment_updated_replicas",
+            "passed": true
+          },
+          {
+            "detail": "replicas=1 desired=1",
+            "name": "deployment_replicas",
+            "passed": true
+          },
+          {
+            "detail": "availableReplicas=1 desired=1",
+            "name": "deployment_available_replicas",
+            "passed": true
+          },
+          {
+            "detail": "1/1 matching Running+Ready pod(s): pending-cpu-9fc64f5c5-r9gp5",
+            "name": "pods_running_ready",
+            "passed": true
+          }
+        ],
+        "duration_ms": 521,
+        "rollback_needed": false,
+        "summary": "all 1 operation(s) verified within 1m0s",
+        "verified": true,
+        "verified_at": "2026-12-19T14:31:44.2959997Z"
+      },
+      "verification_duration_ms": 521,
+      "verification_verified": true
+    },
+    "created_at": "2026-12-19T14:31:44.295999Z"
+  },
+  {
+    "id": 27,
+    "action_id": "72da934c-1ee0-51f7-b36a-d80912ac99bb",
+    "incident_id": "8a6a66db-6564-550b-9565-b10c63dc96f0",
+    "event": "approved",
+    "actor": "root",
+    "from_state": "pending_approval",
+    "to_state": "approved",
+    "detail": {
+      "execution_mode": "kubernetes",
+      "note": "P0 real-agent closed-loop approval",
+      "policy": {
+        "allow": true,
+        "decisions": [
+          {
+            "allow": true,
+            "deployment": "pending-cpu",
+            "namespace": "faults",
+            "operation": "patch_resources",
+            "reasons": []
+          }
+        ],
+        "evaluated": 1,
+        "policy": "edap.remediation"
+      },
+      "source": "api"
+    },
+    "created_at": "2026-12-19T14:31:43.761621Z"
+  },
+  {
+    "id": 26,
+    "action_id": "72da934c-1ee0-51f7-b36a-d80912ac99bb",
+    "incident_id": "8a6a66db-6564-550b-9565-b10c63dc96f0",
+    "event": "pending_approval",
+    "actor": "system",
+    "from_state": "proposed",
+    "to_state": "pending_approval",
+    "detail": {
+      "requires_approval": true
+    },
+    "created_at": "2026-12-19T14:30:53.938162Z"
+  },
+  {
+    "id": 25,
+    "action_id": "72da934c-1ee0-51f7-b36a-d80912ac99bb",
+    "incident_id": "8a6a66db-6564-550b-9565-b10c63dc96f0",
+    "event": "proposed",
+    "actor": "system",
+    "to_state": "proposed",
+    "detail": {
+      "group": "executor-real",
+      "offset": 3,
+      "partition": 2,
+      "requires_approval": true,
+      "topic": "actions_real"
+    },
+    "created_at": "2026-12-19T14:30:53.915221Z"
+  }
+]

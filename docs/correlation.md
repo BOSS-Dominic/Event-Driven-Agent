@@ -1,0 +1,213 @@
+# Multi-alert correlation and storm handling
+
+Status: **correlator service implemented and real-Kafka verified (5 real incidents → 3
+correlated incidents; 3 same-workload `pod_pending` incidents → 1); agent consumer path
+for correlated incidents implemented and unit-tested; the full live storm evaluation
+(`scripts/storm_eval.py`) is written but was NOT run before the 2026-12-19 session
+pause** — exact state and next step below.
+
+## What this adds
+
+### Correlator (`python/src/edap/correlator.py`, `python -m edap.correlator`)
+
+A real Kafka consumer/producer that groups incidents into correlated incidents:
+
+- **Input**: `INCIDENTS_TOPIC` (default `incidents`), group `CORRELATOR_GROUP_ID`
+  (default `correlator`), manual commits, at-least-once.
+- **Output**: `CORRELATED_INCIDENTS_TOPIC` (default `correlated_incidents`), key =
+  correlated incident id, `acks=all`, idempotent producer.
+- **Workload key** (deterministic, no LLM): `namespace + deployment`, where the
+  deployment comes from a `deployment`/`deployment_name`/`app.kubernetes.io/name`/
+  `k8s_deployment` label or is inferred from the pod name by stripping the ReplicaSet
+  hash and pod suffix (`pending-cpu-dbb65f567-hm7q6` → `pending-cpu`). PVC incidents use
+  `namespace + persistentvolumeclaim`; when no workload label exists the key falls back
+  to `namespace + alertname` (or event type). Examples: `faults/deployment/pending-cpu`,
+  `faults/pvc/pvc-pending-no-class`, `unknown/alert/KubeKafkaConsumerLagFault`.
+  Different alertnames for the same Deployment (e.g. pending + crashloop + OOM) share a
+  key; same alertname for different Deployments does not. This workload key is the
+  "same root-cause signal" heuristic (alerts for one workload in one window are assumed
+  to share the underlying problem; the agent still diagnoses from live evidence).
+- **Window**: `CORRELATION_WINDOW_SECONDS` (default 120 s), anchored on the first
+  member's arrival, so a storm straddling a clock boundary still groups. A group is
+  emitted when the window elapses (poll `flush_due`), when a later incident for the same
+  key falls outside the window, or on graceful shutdown / `--max-seconds N`.
+- **Correlated incident**: keeps the base incident shape (`incident_id`, `type` =
+  dominant member type, `severity` = max member severity, `fingerprint` =
+  `correlated:<group_key>`, `source` = `correlator`, window/first/last seen,
+  `event_count` = sum of member event counts, `event` = merged event) and adds an
+  additive `correlation` object:
+  `correlation_id`, `group_key`, `workload{namespace,kind,target,deployment,pod,pvc}`,
+  `alertnames`, `types`, `max_severity`, `event_count`, `member_count`,
+  `member_incident_ids`, `members[]` (incident id, type, alertname, fingerprint,
+  severity, event_count, first/last seen, event_id, trace_id, namespace, pod,
+  deployment, annotations), `grouping{strategy,window_seconds,identity,closed_at}`.
+  The merged `event.payload` carries `alertnames`, `correlated_alerts[]`,
+  `group_key`, `member_incident_ids`, `member_count`, `event_count` and the
+  representative member's labels/annotations.
+  `incident_id` is deterministic: `uuid5("edap:correlation:<group_key>:<sorted member ids>")`,
+  so a redelivery of the same group produces the same id (downstream dedupe).
+- **Offset semantics**: input offsets are committed only when every earlier offset on the
+  partition has been emitted (groups are flushed in order); a crash can re-deliver
+  incidents and re-emit the same deterministic correlated id. Poison records are skipped
+  without blocking commits. In-memory window state is **single-instance**: run one
+  correlator per group; a key's members could be split across partitions/instances
+  (documented limitation; the live `incidents` topic has 3 partitions and the verified
+  replay grouped correctly with one instance).
+- **Run**:
+
+  ```powershell
+  .venv\Scripts\python -m edap.correlator                    # live: incidents -> correlated_incidents
+  .venv\Scripts\python -m edap.correlator --max-seconds 135 --window 120
+  ```
+
+  Env: `KAFKA_BOOTSTRAP`, `INCIDENTS_TOPIC`, `CORRELATED_INCIDENTS_TOPIC`,
+  `CORRELATOR_GROUP_ID`, `CORRELATION_WINDOW_SECONDS`, `CORRELATOR_AUTO_OFFSET_RESET`
+  (default `latest`, so a live correlator does not replay old incidents; use `earliest`
+  on a fresh/dedicated topic), `CORRELATOR_RETRY_DELAY_SECONDS`.
+
+### Agent consumer support
+
+- `CORRELATE=true` switches `IncidentConsumer.from_env()` to
+  `CORRELATED_INCIDENTS_TOPIC` (default `correlated_incidents`) and a distinct default
+  group `agent-correlated` (the generic `agent` group's offsets on `incidents` are never
+  reused; an explicit `AGENT_GROUP_ID=agent` is also mapped to `agent-correlated` when
+  `CORRELATE=true`).
+- `INCIDENTS_TOPIC=correlated_incidents` works too (explicit topic, explicit group).
+- The agent prompt (system + finalize) handles correlated incidents: diagnose the ONE
+  underlying cause for the group, use the merged labels/members, explain the grouping in
+  the summary, produce one diagnosis/one primary remediation, do not diagnose members
+  one-by-one, and say so if the members have genuinely different causes. The incident is
+  a plain dict to the agent, so extra fields are preserved; `build_action_message`
+  carries additive `agent.correlation{group_key,member_count,member_incident_ids,
+  alertnames,max_severity,window_seconds}` (outside `schemas/action.json`'s top-level
+  `additionalProperties:false`, inside the `agent` object which allows extra fields;
+  the Go executor ignores unknown agent fields).
+- `schema` note: `schemas/incident.json` has `additionalProperties:false`; a correlated
+  incident **extends** that contract with `correlation`, `correlation_id` and
+  `source=correlator`. The schema file was outside this task's write scope and was not
+  modified; consumers that validate strictly against `schemas/incident.json` should
+  allow the additive `correlation` object (root/integration decision).
+
+### Storm evaluation (`scripts/storm_eval.py`)
+
+The full storm run is labelled **synthetic-but-real-gateway storm over a real fault**:
+
+1. Trigger the real `crashloop-01` fault (`faults/03-crashloop-bad-command.yaml`), wait
+   for the real `KubePodCrashLoopFault` alert. The real alert payload is copied to the
+   storm chain; the real fault stays active for the agent diagnosis.
+2. Build 6 alerts: **storm workload A** = 3 alerts for the real `crashloop-bad-command`
+   pod (`KubePodCrashLoopFault` real + synthetic `KubePodPendingFault` and
+   `KubePodOOMKilledFault`); **control B** = 2 synthetic alerts for another Deployment
+   (`other-app`); **control C** = 1 synthetic `KubeKafkaConsumerLagFault` without workload
+   labels (fallback key). POST all 6 as Alertmanager-v4 webhooks to a **dedicated real
+   `bin/gateway.exe`** (`:18001`, `RAW_TOPIC=storm_raw_<stamp>`) → **dedicated real
+   `bin/aggregator.exe`** (`INCIDENTS_TOPIC=storm_incidents_<stamp>`, own Redis prefix)
+   → dedicated topics. The live gateway/aggregator/topics are not used for the synthetic
+   alerts.
+3. `python -m edap.correlator --max-seconds 135` (120 s window) on `storm_incidents_*`
+   → `storm_correlated_*`. Expected: **6 alerts → 6 ungrouped incidents → 3 correlated
+   incidents**, i.e. storm A **3 → 1**; expected pairwise precision/recall 1.0 and
+   group-level exact.
+4. Real agent consumer with `CORRELATE=true`, group `memory-storm-agent-<stamp>`,
+   `ACTIONS_TOPIC=storm_actions_<stamp>`, `AGENT_MEMORY_ENABLED=false`, diagnoses the 3
+   correlated incidents. The storm-workload action is scored against the `crashloop-01`
+   rubric + evidence keywords + expected tools; the synthetic-only groups B/C have no
+   live evidence and are not scored. The agent's action carries `agent.correlation` and
+   `prompt_version=2026-12-19.2`.
+5. Writes `eval/results/storm-<stamp>.json` + `.md` (alerts, raw events, incidents,
+   correlated incidents, grouping metrics, actions, scoring, cleanup), then deletes the
+   crashloop fault, storm topics and Redis prefix. Logs: `logs/storm-<stamp>/`.
+
+Run (paused before execution; ~5–7 min because of the 120 s window + 3 LLM diagnoses):
+
+```powershell
+.venv\Scripts\python scripts\storm_eval.py
+```
+
+Expected evidence keys: `grouping.pairwise.{precision,recall,f1}`,
+`grouping.storm_A` (`alerts: 3, ungrouped_incidents: 3, correlated_incidents: 1`),
+`grouping.overall` (`alerts: 6, correlated_incidents: 3`), `agent.root_cause_correct`,
+`agent.structured_actions`, `storm_actions`, `cleanup`.
+
+## Evidence that WAS run
+
+### 1. Unit tests (`python/tests/test_correlator.py`, 13 passed)
+
+Cover: pod-name → Deployment inference (`pending-cpu`, `pending-cpu-other`, `vllm`),
+workload keys (deployment/pvc/fallback, deployment label wins), 3 alerts for one workload
+→ 1 correlated incident with `event_count=3`, `member_count=3`, alertnames, max severity
+(`critical`), member ids, merged event, dominant type; different workloads/namespaces not
+merged; window boundary (120.0 s still grouped; 120.5 s starts a new group and emits the
+previous); deterministic correlation id (same member set); commit bookkeeping (only
+offsets before the first unflushed group are committable; poison offsets don't block);
+correlated incident can be used as input and keeps its workload key.
+
+### 2. Real-Kafka replay (`scripts/storm_replay.py`)
+
+Real historical incidents copied from the live `incidents` topic to a dedicated topic,
+then the real `python -m edap.correlator --max-seconds 20` CLI with a 5 s window:
+
+| Replayed real incident | Type | Workload key | Grouped into |
+|---|---|---|---|
+| `4cdcb329…` (pending-cpu pod `…-4dc2r`, p1@919) | pod_pending | `faults/deployment/pending-cpu` | 1 correlated incident (`0c7bbb54…`) |
+| `a04232d1…` (pending-cpu pod `…-cvwqk`, p2@1053) | pod_pending | `faults/deployment/pending-cpu` | same |
+| `8a6a66db…` (pending-cpu pod `…-l78jt`, p2@1054; the real-agent incident) | pod_pending | `faults/deployment/pending-cpu` | same |
+| `442716d4…` (crashloop `security-log-injection`) | crashloop_backoff | `faults/deployment/security-log` | separate correlated incident |
+| `aeef68a5…` (OOM `k6-load-…`) | oom_killed | `faults/deployment/k6-load-k6-20261219-115611-2` | separate correlated incident |
+
+Result: **5 incidents → 3 correlated incidents**; pending-cpu **3 → 1** with
+`event_count=3`, `member_count=3`, `alertnames=["KubePodPendingFault"]`, correlated id
+`0c7bbb54-8e9e-599c-8714-8f87ba9d2b78`; pairwise **precision 1.0, recall 1.0**
+(3/3 true pairs, no false pairs), **group-level exact = true**; correlator returncode 0,
+20.7 s; input/output topics deleted (rc 0). File:
+`eval/results/storm-replay-20261219T145650Z.json`. The helper printed a stray aiokafka
+shutdown traceback and exited 1 after writing the JSON; the correlator itself exited 0
+and the evidence/cleanup are valid.
+
+Labelling: this is a **replay** of real historical incidents (no live fault, no live
+alert, no agent diagnosis, one alertname per group, 5 s window) — it verifies real-Kafka
+grouping/commit/CLI behaviour and 3→1 by workload, **not** the full synthetic-alert-mix
+storm with 3 different alertnames and a correlated-agent diagnosis. Those are what
+`scripts/storm_eval.py` adds.
+
+## Gaps / next steps
+
+- **Full live storm not run**: `scripts/storm_eval.py` is compiled and reviewed but not
+  executed end-to-end. Next step on resume: `.venv\Scripts\python scripts\storm_eval.py`
+  (~5–7 min; uses crashloop-01, does not touch pending-cpu which is now Running). Check
+  `eval/results/storm-<stamp>.json`: expect storm A 3→1, 6→3 overall, precision/recall
+  1.0, `agent.root_cause_correct=true` for the correlated crashloop incident, and
+  `agent.correlation.member_count=3`; clean up report.
+- **Correlated agent diagnosis not live-verified**: prompt/schema/consumer handling is
+  unit-tested (structured action tests, correlator tests, consumer `build_action_message`
+  correlation metadata) but no real LLM run has consumed a `correlated_incidents` message
+  yet; `storm_eval.py` is the first live check.
+- The 3-different-alertnames grouping is covered by unit tests and the `storm_eval.py`
+  design, not yet by live Kafka/agent evidence.
+- Single-instance in-memory window; no cross-instance state. For multiple correlator
+  instances, partition keys would need co-partitioning or external state.
+- `schemas/incident.json` not extended for the additive `correlation` object (outside
+  write scope); correlated incidents are not validated by that strict schema.
+- Correlated incident `event_count` is the sum of member incident `event_count`; the
+  aggregator suppresses repeated notifications within its window, so raw Alertmanager
+  deliveries beyond the first per fingerprint are not counted (same limitation as the
+  existing 192-task aggregation).
+- The full storm's synthetic alerts for workload A include alertnames (`pending`, `oom`)
+  that are not actually firing; this is deliberate (synthetic-but-real-gateway storm) and
+  clearly labelled in the report. The agent is expected to rely on live evidence
+  (CrashLoopBackOff) and to explain the grouping; if it over-weights the synthetic alert
+  names, that is a finding to record honestly.
+
+## Files
+
+- New: `python/src/edap/correlator.py`, `scripts/storm_eval.py`, `scripts/storm_replay.py`,
+  `python/tests/test_correlator.py`, `docs/correlation.md`.
+- Changed: `python/src/edap/consumer.py` (`CORRELATE=true` / correlated topic / group
+  handling; `agent.correlation` metadata in the action message),
+  `python/src/edap/agent.py` (correlated-incident prompt guidance + `edap.correlated`/
+  `edap.correlation.*` span attributes), `docs/memory.md` (cross-reference).
+- Evidence: `eval/results/storm-replay-20261219T145650Z.json`,
+  `logs/storm-replay-20261219T145650Z.log`; `eval/results/memory-pending-cpu/evidence.json`
+  (single real incident; no correlation metadata, as expected).
+- Tests: `python/tests/test_correlator.py` (13 passed); `test_consumer.py` covers the
+  action message; `test_structured_actions.py` covers the action contract.
