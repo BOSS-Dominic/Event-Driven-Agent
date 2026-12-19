@@ -1,0 +1,88 @@
+# Argo CD Sync hook: create the EDAP topics on MSK with the partition counts the
+# platform expects. MSK auto-creates unknown topics with 1 partition, which
+# would make KEDA's maxReplicaCount (6) and the 3-partition assumptions in the
+# local Compose stack meaningless. raw_events gets 6 partitions so up to 6
+# aggregator replicas can hold partitions.
+#
+#   raw_events  6 partitions  (gateway -> aggregator; KEDA scales on this lag)
+#   incidents   3 partitions  (aggregator -> agent-consumer)
+#   actions     3 partitions  (agent-consumer -> executor)
+#   dead_letter 1 partition   (aggregator + executor DLQ)
+#
+# Replication factor 3 matches the three MSK brokers (one per AZ). The hook
+# runs before wave 0 (sync-wave -5) and is recreated on every sync
+# (BeforeHookCreation). The Job image matches the Compose Kafka version.
+# The placeholder is replaced by scripts/cloud/render-gitops-aws.ps1.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: edap-kafka-init
+  namespace: edap
+  annotations:
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+    argocd.argoproj.io/sync-wave: "-5"
+  labels:
+    app.kubernetes.io/part-of: edap
+    app.kubernetes.io/component: kafka-init
+spec:
+  backoffLimit: 3
+  ttlSecondsAfterFinished: 600
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/part-of: edap
+        app.kubernetes.io/component: kafka-init
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: kafka-init
+          image: apache/kafka:3.9.0
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          env:
+            - name: KAFKA_BOOTSTRAP
+              value: "REPLACE_AFTER_APPLY_MSK_BOOTSTRAP"
+            - name: HOME
+              value: /tmp
+            - name: JAVA_TOOL_OPTIONS
+              value: "-Djava.io.tmpdir=/tmp"
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              K=/opt/kafka/bin/kafka-topics.sh
+              for spec in raw_events:6 incidents:3 actions:3 dead_letter:1; do
+                topic=${spec%%:*}
+                parts=${spec##*:}
+                echo "creating $topic ($parts partitions)"
+                $K --bootstrap-server "$KAFKA_BOOTSTRAP" \
+                  --create --if-not-exists --topic "$topic" \
+                  --partitions "$parts" --replication-factor 3
+              done
+              $K --bootstrap-server "$KAFKA_BOOTSTRAP" --describe --topic raw_events
+              $K --bootstrap-server "$KAFKA_BOOTSTRAP" --list
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+      volumes:
+        - name: tmp
+          emptyDir: {}

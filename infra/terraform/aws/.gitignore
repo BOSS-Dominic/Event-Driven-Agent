@@ -1,0 +1,21 @@
+# Local Terraform state, plans, variable files and provider cache.
+# Never commit tfstate: it contains generated secrets (RDS password, tool key,
+# Grafana admin password) and Terraform's copy of every resource attribute.
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan*
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Real variable files are gitignored; terraform.tfvars.example is tracked.
+terraform.tfvars
+*.auto.tfvars
+*.auto.tfvars.json
+
+# Keep .terraform.lock.hcl tracked once generated for your target platforms.

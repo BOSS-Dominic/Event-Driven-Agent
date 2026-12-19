@@ -1,0 +1,40 @@
+# KEDA Helm values shared by dev/staging/prod.
+# Chart: kedacore/keda 2.21.2 (same version verified in kind, see
+# deploy/helm/keda/values.yaml). Image tags are pinned explicitly because the
+# chart's appVersion default is what produced the verified kind install.
+#
+# KEDA only reads Kafka consumer lag and scales the aggregator Deployment; it
+# needs no AWS credentials. The aggregator's Kafka endpoint comes from the
+# ScaledObject rendered by the edap chart (external.kafkaBootstrap).
+watchNamespace: ""
+
+crds:
+  install: true
+
+image:
+  keda:
+    registry: ghcr.io
+    repository: kedacore/keda
+    tag: "2.21.2"
+  metricsApiServer:
+    registry: ghcr.io
+    repository: kedacore/keda-metrics-apiserver
+    tag: "2.21.2"
+  webhooks:
+    registry: ghcr.io
+    repository: kedacore/keda-admission-webhooks
+    tag: "2.21.2"
+  # Keep IfNotPresent: the tags are pinned and immutable in practice; pulling
+  # on every start adds latency to a control-plane component.
+  pullPolicy: IfNotPresent
+
+metricsServer:
+  enabled: true
+  registerAPIService: true
+
+webhooks:
+  enabled: true
+
+# Operator/webhook replicas default to 1, so PDBs are deliberately omitted
+# (a minAvailable: 1 PDB on a 1-replica Deployment would block node drains).
+# If you raise replicas, enable the matching podDisruptionBudget entries.

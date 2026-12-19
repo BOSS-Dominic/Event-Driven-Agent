@@ -1,0 +1,81 @@
+# Argo CD AppProject for the EDAP platform.
+#
+# Apply once to the cluster running Argo CD:
+#   kubectl apply -f deploy/gitops/argocd/projects/edap-project.yaml
+# before applying the root app (deploy/gitops/argocd/root-apps/<env>.yaml).
+#
+# Scope: one Argo CD instance per environment/cluster (the root app and the
+# child apps pin the repo revision and env-specific values). The project allows
+# only this repository and the four upstream Helm chart repositories the
+# platform installs; cluster-scoped resources are an explicit allow-list.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: edap
+  namespace: argocd
+  finalizers:
+    # Keep applications and their resources when the project is deleted.
+    - resources-finalizer.argocd.argoproj.io
+  labels:
+    app.kubernetes.io/part-of: edap
+spec:
+  description: EDAP event-driven agent platform (workloads, monitoring, External Secrets, KEDA)
+
+  sourceRepos:
+    - https://github.com/BOSS-Dominic/Event-Driven-Agent.git
+    - https://charts.external-secrets.io
+    - https://kedacore.github.io/charts
+    - https://prometheus-community.github.io/helm-charts
+
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: argocd
+    - server: https://kubernetes.default.svc
+      namespace: edap
+    - server: https://kubernetes.default.svc
+      namespace: monitoring
+    - server: https://kubernetes.default.svc
+      namespace: external-secrets
+    - server: https://kubernetes.default.svc
+      namespace: keda
+
+  # Cluster-scoped resources the upstream charts and the overlays may create.
+  # Everything else cluster-scoped (ClusterRole admin bindings, webhooks for
+  # other namespaces, CRDs from arbitrary sources, ...) is rejected by Argo CD.
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRole
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRoleBinding
+    - group: admissionregistration.k8s.io
+      kind: ValidatingWebhookConfiguration
+    - group: admissionregistration.k8s.io
+      kind: MutatingWebhookConfiguration
+    - group: apiregistration.k8s.io
+      kind: APIService
+    - group: external-secrets.io
+      kind: ClusterSecretStore
+    - group: storage.k8s.io
+      kind: StorageClass
+    - group: scheduling.k8s.io
+      kind: PriorityClass
+
+  # Namespaced resources inside the allow-listed destinations are permitted
+  # (Deployments, Services, PDBs, NetworkPolicies, PrometheusRules, ...).
+  namespaceResourceWhitelist:
+    - group: "*"
+      kind: "*"
+
+  # Optional production change freeze. Uncomment and adapt for your on-call
+  # calendar; syncs outside the window are blocked (manual sync can override
+  # only with `argocd app sync --force` / an allowed window).
+  # syncWindows:
+  #   - kind: deny
+  #     schedule: "0 0 * * 5"        # Fridays
+  #     duration: 48h
+  #     applications: ["edap-prod"]
+  #     manualSync: true

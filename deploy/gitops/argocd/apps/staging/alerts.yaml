@@ -1,0 +1,40 @@
+# Existing PrometheusRule manifests from the alerts/ directory (fault, Kafka
+# runtime, platform and SLO rules). All of them are namespaced to monitoring, so
+# the monitoring app (wave -10) must have installed the Prometheus operator CRDs
+# and namespace before this app syncs (wave -5).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: alerts-staging
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+  labels:
+    app.kubernetes.io/part-of: edap
+    edap/environment: staging
+spec:
+  project: edap
+  source:
+    repoURL: https://github.com/BOSS-Dominic/Event-Driven-Agent.git
+    targetRevision: main
+    path: alerts
+    directory:
+      recurse: false
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ApplyOutOfSyncOnly=true
+    retry:
+      limit: 5
+      backoff:
+        duration: 15s
+        factor: 2
+        maxDuration: 5m

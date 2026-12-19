@@ -1,0 +1,45 @@
+# KEDA operator + CRDs. The edap app's ScaledObject (wave -20) needs the
+# keda.sh CRDs, so KEDA syncs at wave -25. Chart version matches the
+# deploy/helm/keda/values.yaml version verified in kind (2.21.2).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: keda-staging
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-25"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+  labels:
+    app.kubernetes.io/part-of: edap
+    edap/environment: staging
+spec:
+  project: edap
+  sources:
+    - repoURL: https://kedacore.github.io/charts
+      chart: keda
+      targetRevision: 2.21.2
+      helm:
+        releaseName: keda
+        valueFiles:
+          - $values/deploy/gitops/values/keda/values.yaml
+    - repoURL: https://github.com/BOSS-Dominic/Event-Driven-Agent.git
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: keda
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
+      - ApplyOutOfSyncOnly=true
+    retry:
+      limit: 5
+      backoff:
+        duration: 15s
+        factor: 2
+        maxDuration: 5m

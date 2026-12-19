@@ -1,0 +1,82 @@
+# Staging overlay: same shape as prod (securityContext baseline, executor DSN
+# secretKeyRef, gp3 StorageClass, MSK topic-init hook) but rendered with
+# deploy/gitops/overlays/staging/values.yaml and the edap/staging/app secret.
+#
+# Render locally:
+#   kustomize build --enable-helm --load-restrictor LoadRestrictionsNone \
+#     deploy/gitops/overlays/staging
+# Argo CD needs the same flags in argocd-cm (deploy/gitops/argocd/install/argocd-values.yaml).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: edap
+
+helmGlobals:
+  chartHome: ../../../helm
+
+helmCharts:
+  - name: edap
+    releaseName: edap
+    namespace: edap
+    valuesFile: values.yaml
+
+resources:
+  - storageclass-gp3.yaml
+  - kafka-init-job.yaml
+
+patches:
+  - target:
+      kind: Deployment
+      name: "edap-.*"
+    patch: |-
+      - op: add
+        path: /spec/template/spec/securityContext
+        value:
+          runAsNonRoot: true
+          seccompProfile:
+            type: RuntimeDefault
+      - op: add
+        path: /spec/template/spec/containers/0/securityContext
+        value:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop: ["ALL"]
+          seccompProfile:
+            type: RuntimeDefault
+
+  - target:
+      kind: Deployment
+      name: "edap-(mcp|agent-consumer|agent-api)"
+    patch: |-
+      - op: add
+        path: /spec/template/spec/volumes/-
+        value:
+          name: tmp
+          emptyDir: {}
+      - op: add
+        path: /spec/template/spec/containers/0/volumeMounts/-
+        value:
+          name: tmp
+          mountPath: /tmp
+
+  - target:
+      kind: Deployment
+      name: edap-executor
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: edap-executor
+      spec:
+        template:
+          spec:
+            containers:
+              - name: executor
+                env:
+                  - name: POSTGRES_DSN
+                    value: null
+                    valueFrom:
+                      secretKeyRef:
+                        name: edap-secrets
+                        key: POSTGRES_DSN

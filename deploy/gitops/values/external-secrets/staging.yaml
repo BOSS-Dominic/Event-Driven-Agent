@@ -1,0 +1,44 @@
+# External Secrets Operator (chart 2.15.0) — staging.
+# Same shape as prod.yaml; the IRSA role and ClusterSecretStore region are
+# filled from the staging Terraform outputs. Reads edap/staging/app only.
+fullnameOverride: external-secrets
+
+installCRDs: true
+
+replicaCount: 2
+
+serviceAccount:
+  create: true
+  name: external-secrets
+  annotations:
+    eks.amazonaws.com/role-arn: "REPLACE_AFTER_APPLY_ESO_ROLE_ARN"
+
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+extraObjects:
+  - apiVersion: external-secrets.io/v1
+    kind: ClusterSecretStore
+    metadata:
+      name: aws-secrets-manager
+      labels:
+        app.kubernetes.io/part-of: edap
+    spec:
+      provider:
+        aws:
+          service: SecretsManager
+          region: "REPLACE_AFTER_APPLY_AWS_REGION"
+          auth:
+            jwt:
+              serviceAccountRef:
+                name: external-secrets
+                namespace: external-secrets

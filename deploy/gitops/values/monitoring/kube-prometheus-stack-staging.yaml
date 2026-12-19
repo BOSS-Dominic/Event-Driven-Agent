@@ -1,0 +1,122 @@
+# kube-prometheus-stack 96.8.2 (app v0.96.0) — staging.
+# Release name must be `monitoring` (pinned in apps/staging/monitoring.yaml):
+# the edap ServiceMonitors carry `release: monitoring`, which the chart's
+# default serviceMonitorSelector (NilUsesHelmValues=true) selects.
+#
+# Storage: gp3 StorageClass from the edap overlay (synced at wave -20, before
+# this app at wave -10); EBS CSI driver IRSA role comes from Terraform.
+# Alertmanager mirrors the kind routing: only the *Fault alertnames are posted
+# to the in-cluster gateway webhook; everything else goes to the null receiver.
+# Platform/Kafka/SLO alerts are loaded by the alerts app but not paged here
+# (no pager sink is shipped; see docs/cloud.md "Gaps").
+
+alertmanager:
+  enabled: true
+  alertmanagerSpec:
+    replicas: 1
+    retention: 120h
+    resources:
+      requests:
+        cpu: 50m
+        memory: 128Mi
+      limits:
+        cpu: 500m
+        memory: 512Mi
+    storage:
+      volumeClaimTemplate:
+        spec:
+          storageClassName: gp3
+          accessModes: ["ReadWriteOnce"]
+          resources:
+            requests:
+              storage: 5Gi
+  config:
+    global:
+      resolve_timeout: 5m
+    route:
+      receiver: 'null'
+      group_by: ['alertname', 'namespace', 'pod']
+      group_wait: 0s
+      group_interval: 1m
+      repeat_interval: 1h
+      routes:
+        - receiver: gateway-webhook
+          matchers:
+            - alertname=~"KubePodPendingFault|KubePodCrashLoopFault|KubePodImagePullFault|KubePodOOMKilledFault|KubePVCPendingFault|KubeKafkaConsumerLagFault|KubeHTTP5xxFault|VLLMTTFTDegradation"
+    receivers:
+      - name: 'null'
+      - name: gateway-webhook
+        webhook_configs:
+          # In-cluster Service; the gateway NetworkPolicy allows ingress from
+          # the monitoring namespace (values-prod.yaml networkPolicy.gateway).
+          - url: 'http://edap-gateway.edap.svc.cluster.local:18000/webhook'
+            send_resolved: true
+
+grafana:
+  enabled: true
+  # Password is projected by the monitoring-secrets ExternalSecret from
+  # Secrets Manager edap/staging/app (key GRAFANA_ADMIN_PASSWORD). No credential
+  # in Git. Admin user is `admin`.
+  admin:
+    existingSecret: grafana-admin
+    userKey: admin-user
+    passwordKey: admin-password
+  persistence:
+    enabled: true
+    storageClassName: gp3
+    size: 10Gi
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+  # No public ingress by default: port-forward or add your ingress controller
+  # values (and NetworkPolicy/ingress rules) before exposing the UI.
+  ingress:
+    enabled: false
+  sidecar:
+    dashboards:
+      enabled: true
+      label: grafana_dashboard
+      labelValue: "1"
+      searchNamespace: ALL
+
+prometheus:
+  enabled: true
+  prometheusSpec:
+    replicas: 1
+    retention: 7d
+    retentionSize: 15GB
+    resources:
+      requests:
+        cpu: 250m
+        memory: 1Gi
+      limits:
+        cpu: "1"
+        memory: 2Gi
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          storageClassName: gp3
+          accessModes: ["ReadWriteOnce"]
+          resources:
+            requests:
+              storage: 20Gi
+    # Same selection semantics as kind: PrometheusRules from all namespaces
+    # (the alerts/ directory is namespaced to monitoring), ServiceMonitors
+    # selected by `release: monitoring` from all namespaces, so the edap
+    # namespace ServiceMonitors (gateway/aggregator/lag-exporter/tool-service)
+    # are scraped.
+    ruleSelectorNilUsesHelmValues: false
+    ruleNamespaceSelector: {}
+    serviceMonitorSelectorNilUsesHelmValues: true
+    serviceMonitorNamespaceSelector: {}
+    scrapeInterval: 15s
+    evaluationInterval: 15s
+    # NOTE: MSK open monitoring (if enabled in Terraform) and the local
+    # kafka-exporter are not scraped by this chart; app-level lag metrics come
+    # from the edap lag-exporter ServiceMonitor. See docs/cloud.md "Gaps".
+
+# node-exporter and kube-state-metrics stay at chart defaults (enabled).

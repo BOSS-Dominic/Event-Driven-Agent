@@ -1,0 +1,354 @@
+{{- /*
+NetworkPolicies for the EDAP namespace (opt-in: .Values.networkPolicy.enabled).
+
+Baseline:
+  * default-deny Ingress for every pod in the release namespace;
+  * explicit ingress allows only where a component needs them:
+      - gateway   <- Alertmanager/ingress controllers on the HTTP port,
+                     Prometheus on the metrics port;
+      - aggregator, lag-exporter, tool-service, executor, mcp, agent-api,
+        fault-http <- Prometheus on their metrics port where one exists;
+      - tool-service, mcp, fault-http <- pods in the same namespace;
+      - executor, agent-api <- ingress controller / admin peers;
+      - agent-consumer accepts no ingress (it only consumes Kafka);
+  * optional default-deny Egress (networkPolicy.egress.enabled) with explicit
+    allows for DNS, the VPC CIDR (MSK brokers, RDS, ElastiCache, monitoring
+    pods), the EKS service CIDR (Kubernetes API + in-cluster Services) and
+    HTTPS 443 to the internet (LLM endpoints). Kafka/RDS/Redis reachability is
+    additionally enforced by AWS security groups (see infra/terraform/aws).
+
+Not rendered here: egress restrictions for monitoring/other namespaces (owned
+by those namespaces), and node/kubelet traffic (health probes, port-forward),
+which does not originate from a pod. Validate on a staging cluster before
+relying on the egress baseline; set networkPolicy.egress.enabled=false to roll
+back to ingress-only enforcement.
+*/ -}}
+{{- define "edap.npNamespacePeers" -}}
+{{- range $ns := . }}
+- namespaceSelector:
+    matchLabels:
+      kubernetes.io/metadata.name: {{ $ns | quote }}
+{{- end }}
+{{- end -}}
+{{- $np := .Values.networkPolicy | default dict -}}
+{{- if $np.enabled -}}
+{{- $metrics := $np.metrics | default dict -}}
+{{- $metricsNs := $metrics.namespaces | default list -}}
+{{- $internal := $np.internal | default dict -}}
+{{- $allowSameNamespace := $internal.allowSameNamespace | default false -}}
+{{- $gw := $np.gateway | default dict -}}
+{{- $ex := $np.executor | default dict -}}
+{{- $api := $np.agentApi | default dict -}}
+{{- $egress := $np.egress | default dict -}}
+---
+# Default deny all ingress in the namespace. Every allowed path is listed in a
+# component policy below; anything else (including unexpected pods) is dropped.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "edap.fullname" . }}-default-deny-ingress
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "edap.labels" . | nindent 4 }}
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+{{- if $egress.enabled }}
+---
+# Optional default deny egress for every pod, with explicit allows below.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "edap.fullname" . }}-default-deny-egress
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "edap.labels" . | nindent 4 }}
+spec:
+  podSelector: {}
+  policyTypes:
+    - Egress
+  egress:
+    # DNS to any resolver (keeps cluster DNS working regardless of CNI DNAT order).
+    - ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+{{- if $egress.vpcCidrs }}
+    # VPC: MSK brokers (9092), RDS Postgres (5432), ElastiCache Redis (6379),
+    # Prometheus/Tempo/OTLP peers, and any AWS interface endpoints in the VPC.
+    - to:
+{{- range $cidr := $egress.vpcCidrs }}
+        - ipBlock:
+            cidr: {{ $cidr | quote }}
+{{- end }}
+{{- end }}
+{{- if $egress.clusterServiceCidrs }}
+    # EKS service CIDR: kube-apiserver ClusterIP used by client-go in
+    # tool-service/executor, plus all in-cluster Services.
+    - to:
+{{- range $cidr := $egress.clusterServiceCidrs }}
+        - ipBlock:
+            cidr: {{ $cidr | quote }}
+{{- end }}
+{{- end }}
+{{- if $egress.httpsCidrs }}
+    # HTTPS to external LLM APIs and other AWS public endpoints (NAT egress).
+    - to:
+{{- range $cidr := $egress.httpsCidrs }}
+        - ipBlock:
+            cidr: {{ $cidr | quote }}
+{{- end }}
+      ports:
+        - protocol: TCP
+          port: 443
+{{- end }}
+{{- with $egress.extraRules }}
+{{- toYaml . | nindent 4 }}
+{{- end }}
+{{- end }}
+{{- if or $gw.namespaces $gw.extraPeers $metricsNs }}
+---
+# Gateway: HTTP webhooks from Alertmanager/ingress controllers; metrics scrape.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "edap.fullname" . }}-gateway
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "edap.labels" . | nindent 4 }}
+    app.kubernetes.io/component: gateway
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "edap.selectorLabels" (dict "root" . "component" "gateway") | nindent 6 }}
+  policyTypes:
+    - Ingress
+  ingress:
+{{- if or $gw.namespaces $gw.extraPeers }}
+    - from:
+{{- with $gw.namespaces }}
+{{- include "edap.npNamespacePeers" . | nindent 10 }}
+{{- end }}
+{{- with $gw.extraPeers }}
+{{- toYaml . | nindent 10 }}
+{{- end }}
+      ports:
+        - protocol: TCP
+          port: {{ .Values.gateway.httpPort }}
+{{- end }}
+{{- with $metricsNs }}
+    - from:
+{{- include "edap.npNamespacePeers" . | nindent 10 }}
+      ports:
+        - protocol: TCP
+          port: {{ $.Values.gateway.metricsPort }}
+{{- end }}
+{{- end }}
+{{- if $metricsNs }}
+---
+# Aggregator and lag-exporter expose only metrics; Kafka/Redis are egress.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "edap.fullname" . }}-aggregator
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "edap.labels" . | nindent 4 }}
+    app.kubernetes.io/component: aggregator
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "edap.selectorLabels" (dict "root" . "component" "aggregator") | nindent 6 }}
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+{{- include "edap.npNamespacePeers" $metricsNs | nindent 10 }}
+      ports:
+        - protocol: TCP
+          port: {{ .Values.aggregator.metricsPort }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "edap.fullname" . }}-lag-exporter
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "edap.labels" . | nindent 4 }}
+    app.kubernetes.io/component: lag-exporter
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "edap.selectorLabels" (dict "root" . "component" "lag-exporter") | nindent 6 }}
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+{{- include "edap.npNamespacePeers" $metricsNs | nindent 10 }}
+      ports:
+        - protocol: TCP
+          port: {{ .Values.lagExporter.metricsPort }}
+{{- end }}
+{{- if or $allowSameNamespace $metricsNs }}
+---
+# tool-service: gRPC from pods in this namespace (agent, MCP, API); metrics scrape.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "edap.fullname" . }}-tool-service
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "edap.labels" . | nindent 4 }}
+    app.kubernetes.io/component: tool-service
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "edap.selectorLabels" (dict "root" . "component" "tool-service") | nindent 6 }}
+  policyTypes:
+    - Ingress
+  ingress:
+{{- if $allowSameNamespace }}
+    - from:
+        - podSelector: {}
+      ports:
+        - protocol: TCP
+          port: {{ .Values.toolService.grpcPort }}
+{{- end }}
+{{- with $metricsNs }}
+    - from:
+{{- include "edap.npNamespacePeers" . | nindent 10 }}
+      ports:
+        - protocol: TCP
+          port: {{ $.Values.toolService.metricsPort }}
+{{- end }}
+{{- end }}
+{{- if or $ex.namespaces $ex.extraPeers $metricsNs }}
+---
+# executor: approval API/console from the ingress controller or admin peers; metrics scrape.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "edap.fullname" . }}-executor
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "edap.labels" . | nindent 4 }}
+    app.kubernetes.io/component: executor
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "edap.selectorLabels" (dict "root" . "component" "executor") | nindent 6 }}
+  policyTypes:
+    - Ingress
+  ingress:
+{{- if or $ex.namespaces $ex.extraPeers }}
+    - from:
+{{- with $ex.namespaces }}
+{{- include "edap.npNamespacePeers" . | nindent 10 }}
+{{- end }}
+{{- with $ex.extraPeers }}
+{{- toYaml . | nindent 10 }}
+{{- end }}
+      ports:
+        - protocol: TCP
+          port: {{ .Values.executor.httpPort }}
+{{- end }}
+{{- with $metricsNs }}
+    - from:
+{{- include "edap.npNamespacePeers" . | nindent 10 }}
+      ports:
+        - protocol: TCP
+          port: {{ $.Values.executor.metricsPort }}
+{{- end }}
+{{- end }}
+{{- if or $api.namespaces $api.extraPeers }}
+---
+# agent-api: diagnosis HTTP API from the ingress controller or admin peers.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "edap.fullname" . }}-agent-api
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "edap.labels" . | nindent 4 }}
+    app.kubernetes.io/component: agent-api
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "edap.selectorLabels" (dict "root" . "component" "agent-api") | nindent 6 }}
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+{{- with $api.namespaces }}
+{{- include "edap.npNamespacePeers" . | nindent 10 }}
+{{- end }}
+{{- with $api.extraPeers }}
+{{- toYaml . | nindent 10 }}
+{{- end }}
+      ports:
+        - protocol: TCP
+          port: {{ .Values.agentApi.port }}
+{{- end }}
+{{- if and .Values.mcp.enabled (or $allowSameNamespace $metricsNs) }}
+---
+# MCP server: HTTP MCP from agent pods in this namespace.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "edap.fullname" . }}-mcp
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "edap.labels" . | nindent 4 }}
+    app.kubernetes.io/component: mcp
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "edap.selectorLabels" (dict "root" . "component" "mcp") | nindent 6 }}
+  policyTypes:
+    - Ingress
+  ingress:
+{{- if $allowSameNamespace }}
+    - from:
+        - podSelector: {}
+      ports:
+        - protocol: TCP
+          port: {{ .Values.mcp.port }}
+{{- end }}
+{{- end }}
+{{- if and .Values.faultHttp.enabled (or $allowSameNamespace $metricsNs) }}
+---
+# fault-http (optional in-cluster fault target; disabled in prod): same-namespace
+# callers and Prometheus scrapes only.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "edap.fullname" . }}-fault-http
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "edap.labels" . | nindent 4 }}
+    app.kubernetes.io/component: fault-http
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "edap.selectorLabels" (dict "root" . "component" "fault-http") | nindent 6 }}
+  policyTypes:
+    - Ingress
+  ingress:
+{{- if $allowSameNamespace }}
+    - from:
+        - podSelector: {}
+      ports:
+        - protocol: TCP
+          port: {{ .Values.faultHttp.port }}
+{{- end }}
+{{- with $metricsNs }}
+    - from:
+{{- include "edap.npNamespacePeers" . | nindent 10 }}
+      ports:
+        - protocol: TCP
+          port: {{ $.Values.faultHttp.port }}
+{{- end }}
+{{- end }}
+{{- end }}

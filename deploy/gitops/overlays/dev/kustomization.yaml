@@ -1,0 +1,25 @@
+# Dev overlay: local kind cluster + Compose data plane (same topology as
+# deploy/helm/edap/values.yaml, managed by Argo CD instead of
+# scripts/tier3-deploy.ps1). No ESO, no AWS endpoints, no securityContext/
+# readOnlyRootFilesystem patches (local images are loaded into kind and the
+# kind CNI does not enforce NetworkPolicies). PDB/NetworkPolicy stay disabled.
+#
+# Render locally:
+#   kustomize build --enable-helm --load-restrictor LoadRestrictionsNone \
+#     deploy/gitops/overlays/dev
+# Or install directly without Argo CD:
+#   helm upgrade --install edap deploy/helm/edap -n edap --create-namespace \
+#     -f deploy/gitops/overlays/dev/values.yaml
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: edap
+
+helmGlobals:
+  chartHome: ../../../helm
+
+helmCharts:
+  - name: edap
+    releaseName: edap
+    namespace: edap
+    valuesFile: values.yaml

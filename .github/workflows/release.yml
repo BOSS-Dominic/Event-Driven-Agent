@@ -1,0 +1,488 @@
+name: Release images
+
+# Build, scan, sign and publish the EDAP container images, then promote the
+# immutable SHA tag through GitOps:
+#   * push to main  -> build/push sha-<sha>, open a PR that updates the
+#                      STAGING overlay (deploy/gitops/overlays/staging/values.yaml)
+#   * push tag v*   -> build/push sha-<sha>, open a PR that updates the
+#                      PRODUCTION values (deploy/helm/edap/values-prod.yaml),
+#                      and attach the SBOM/scan artifacts to a GitHub Release
+#   * pull_request  -> build the images only (no push, no registry/scan/sign)
+#   * workflow_dispatch -> build/push; optionally open the GitOps PR
+#
+# No cloud credentials are used or required. GHCR uses the workflow's own
+# GITHUB_TOKEN; cosign uses GitHub OIDC (keyless); image promotion is a Git PR
+# reviewed under branch protection. The production AWS deploy is done by Argo CD
+# from the Git commit (deploy/gitops), not by this workflow.
+#
+# Required repository settings (docs/cloud.md "Release pipeline"):
+#   * branch protection on main: PRs required, no direct pushes, status checks
+#     from CI and "Release images" required;
+#   * optional secret GITOPS_PR_TOKEN: a fine-grained PAT / GitHub App token
+#     with contents:write + pull-requests:write, used to open the GitOps PR.
+#     Without it the PR is opened with GITHUB_TOKEN (no CI re-run is triggered
+#     by a GITHUB_TOKEN-authored PR);
+#   * Actions -> General: allow GitHub Actions to create and approve pull
+#     requests (when using GITHUB_TOKEN), and "Read and write permissions"
+#     only if not overridden by the job-level permissions below;
+#   * GHCR packages: after the first push, set package visibility to public so
+#     EKS nodes can pull without imagePullSecrets (the chart does not support
+#     pull secrets; see docs/cloud.md "Gaps").
+#
+# Third-party actions are pinned to full commit SHAs (resolved 2026-12-19) with
+# the release tag in a comment; Dependabot can be enabled for actions.
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    paths:
+      - ".github/workflows/release.yml"
+      - "deploy/Dockerfile"
+      - "deploy/python.Dockerfile"
+      - "infra/images/**"
+      - "cmd/**"
+      - "internal/**"
+      - "python/**"
+      - "go.mod"
+      - "go.sum"
+      - "scripts/cloud/update_image_tags.py"
+  workflow_dispatch:
+    inputs:
+      update_gitops:
+        description: "Open the GitOps image-tag PR (staging when dispatched from a branch)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  meta:
+    name: Compute image tag
+    runs-on: ubuntu-latest
+    outputs:
+      image_prefix: ${{ steps.meta.outputs.image_prefix }}
+      image_tag: ${{ steps.meta.outputs.image_tag }}
+      extra_tag: ${{ steps.meta.outputs.extra_tag }}
+      sha_short: ${{ steps.meta.outputs.sha_short }}
+    steps:
+      - name: Derive lowercase GHCR prefix and tags
+        id: meta
+        run: |
+          set -euo pipefail
+          image_prefix="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/edap"
+          image_tag="sha-${GITHUB_SHA}"
+          # On main: also tag `latest`. On a version tag: also tag the version.
+          # On PRs: only the SHA tag (build only, nothing is pushed).
+          if [ "${GITHUB_EVENT_NAME}" = "pull_request" ]; then
+            extra_tag="${image_tag}"
+          elif [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            extra_tag="${GITHUB_REF_NAME}"
+          else
+            extra_tag="latest"
+          fi
+          {
+            echo "image_prefix=${image_prefix}"
+            echo "image_tag=${image_tag}"
+            echo "extra_tag=${extra_tag}"
+            echo "sha_short=${GITHUB_SHA::7}"
+          } >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Build ${{ matrix.image }}
+    needs: meta
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    env:
+      IMAGE_PREFIX: ${{ needs.meta.outputs.image_prefix }}
+      IMAGE_TAG: ${{ needs.meta.outputs.image_tag }}
+      EXTRA_TAG: ${{ needs.meta.outputs.extra_tag }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: gateway
+            context: .
+            file: deploy/Dockerfile
+            build_args: SERVICE=gateway
+          - image: aggregator
+            context: .
+            file: deploy/Dockerfile
+            build_args: SERVICE=aggregator
+          - image: lag-exporter
+            context: .
+            file: deploy/Dockerfile
+            build_args: SERVICE=lag-exporter
+          - image: tool-service
+            context: .
+            file: deploy/Dockerfile
+            build_args: SERVICE=tool-service
+          - image: executor
+            context: .
+            file: deploy/Dockerfile
+            build_args: SERVICE=executor
+          - image: fault-http
+            context: .
+            file: deploy/Dockerfile
+            build_args: SERVICE=fault-http
+          - image: python
+            context: python
+            file: deploy/python.Dockerfile
+            build_args: PIP_INDEX_URL=https://pypi.org/simple
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+
+      - name: Log in to GHCR
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push ${{ matrix.image }}
+        id: build
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          push: ${{ github.event_name != 'pull_request' }}
+          load: ${{ github.event_name == 'pull_request' }}
+          tags: |
+            ${{ env.IMAGE_PREFIX }}/${{ matrix.image }}:${{ env.IMAGE_TAG }}
+            ${{ env.IMAGE_PREFIX }}/${{ matrix.image }}:${{ env.EXTRA_TAG }}
+          build-args: ${{ matrix.build_args }}
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image }}
+          provenance: true
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.title=edap-${{ matrix.image }}
+            org.opencontainers.image.description=EDAP event-driven agent platform image
+
+      # SBOM, vulnerability scan and signing run on published images only
+      # (main/tag/dispatch). Pull requests just prove the image builds.
+      - name: Generate SBOM (Syft, SPDX-JSON)
+        if: github.event_name != 'pull_request'
+        uses: anchore/sbom-action@e22c389904149dbc22b58101806040fa8d37a610 # v0
+        with:
+          image: ${{ env.IMAGE_PREFIX }}/${{ matrix.image }}:${{ env.IMAGE_TAG }}
+          format: spdx-json
+          output-file: sbom-${{ matrix.image }}.spdx.json
+          upload-artifact: false
+
+      - name: Vulnerability scan (Trivy, gate on CRITICAL/HIGH)
+        if: github.event_name != 'pull_request'
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ env.IMAGE_PREFIX }}/${{ matrix.image }}:${{ env.IMAGE_TAG }}
+          format: sarif
+          output: trivy-${{ matrix.image }}.sarif
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"
+
+      - name: Upload SBOM and scan report
+        if: always() && github.event_name != 'pull_request'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: sbom-${{ matrix.image }}
+          path: |
+            sbom-${{ matrix.image }}.spdx.json
+            trivy-${{ matrix.image }}.sarif
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Install cosign
+        if: github.event_name != 'pull_request'
+        uses: sigstore/cosign-installer@398d4b0eeef1380460a10c8013a76f728fb906ac # v3
+
+      - name: Sign image (keyless, GitHub OIDC)
+        if: github.event_name != 'pull_request'
+        env:
+          IMAGE: ${{ env.IMAGE_PREFIX }}/${{ matrix.image }}:${{ env.IMAGE_TAG }}
+        run: |
+          set -euo pipefail
+          cosign sign --yes "$IMAGE"
+          cosign verify \
+            --certificate-identity-regexp "^https://github.com/${GITHUB_REPOSITORY}/" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            "$IMAGE"
+
+  vllm:
+    name: Build vllm image (best effort)
+    needs: meta
+    if: github.event_name != 'pull_request'
+    # The vLLM image is a ~25 GB thin re-tag of upstream vllm/vllm-openai. It is
+    # deliberately not on the release critical path: a slow/failed upstream pull
+    # must not block the Go/Python images. See docs/cloud.md "Gaps" (no GPU node
+    # group or vLLM Deployment is shipped by this package).
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    env:
+      IMAGE_PREFIX: ${{ needs.meta.outputs.image_prefix }}
+      IMAGE_TAG: ${{ needs.meta.outputs.image_tag }}
+      EXTRA_TAG: ${{ needs.meta.outputs.extra_tag }}
+      VLLM_VERSION: v0.31.0
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push vllm
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: infra/images
+          file: infra/images/vllm.Dockerfile
+          push: true
+          tags: |
+            ${{ env.IMAGE_PREFIX }}/vllm:${{ env.IMAGE_TAG }}
+            ${{ env.IMAGE_PREFIX }}/vllm:${{ env.EXTRA_TAG }}
+          build-args: VLLM_VERSION=${{ env.VLLM_VERSION }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.title=edap-vllm
+
+      - name: Install cosign
+        uses: sigstore/cosign-installer@398d4b0eeef1380460a10c8013a76f728fb906ac # v3
+
+      - name: Sign vllm image (keyless)
+        env:
+          IMAGE: ${{ env.IMAGE_PREFIX }}/vllm:${{ env.IMAGE_TAG }}
+        run: |
+          set -euo pipefail
+          cosign sign --yes "$IMAGE"
+
+  smoke:
+    name: Smoke test published images
+    needs: [meta, build]
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: read
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: edap
+          POSTGRES_PASSWORD: edap-smoke-only
+          POSTGRES_DB: edap
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U edap -d edap"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      IMAGE_PREFIX: ${{ needs.meta.outputs.image_prefix }}
+      IMAGE_TAG: ${{ needs.meta.outputs.image_tag }}
+    steps:
+      - name: Checkout (migrations for the executor smoke)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Log in to GHCR
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Gateway /healthz
+        run: |
+          set -euo pipefail
+          docker run -d --name smoke-gateway --network host \
+            -e KAFKA_BOOTSTRAP=127.0.0.1:9092 \
+            "${IMAGE_PREFIX}/gateway:${IMAGE_TAG}"
+          ok=0
+          for _ in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:18000/healthz >/dev/null 2>&1; then ok=1; break; fi
+            sleep 1
+          done
+          if [ "$ok" -ne 1 ]; then echo "gateway did not become healthy"; docker logs smoke-gateway; exit 1; fi
+          curl -fsS http://127.0.0.1:18000/healthz | grep -q '^ok$'
+          echo "gateway healthy"
+
+      - name: Executor /healthz with Postgres migrations
+        run: |
+          set -euo pipefail
+          docker run -d --name smoke-executor --network host \
+            -e POSTGRES_DSN='postgres://edap:edap-smoke-only@127.0.0.1:5433/edap?sslmode=disable' \
+            -e KAFKA_BOOTSTRAP=127.0.0.1:9092 \
+            -e EXECUTOR_MIGRATIONS_DIR=/migrations \
+            -v "${PWD}/deploy/postgres/migrations:/migrations:ro" \
+            "${IMAGE_PREFIX}/executor:${IMAGE_TAG}"
+          ok=0
+          for _ in $(seq 1 45); do
+            if curl -fsS http://127.0.0.1:18070/healthz >/dev/null 2>&1; then ok=1; break; fi
+            sleep 1
+          done
+          if [ "$ok" -ne 1 ]; then echo "executor did not become healthy"; docker logs smoke-executor; exit 1; fi
+          curl -fsS http://127.0.0.1:18070/healthz
+          echo "executor healthy (Postgres + migrations applied)"
+
+      - name: Python image imports (MCP/agent/consumer/API modules)
+        env:
+          PY_IMAGE: ${{ env.IMAGE_PREFIX }}/python:${{ env.IMAGE_TAG }}
+        run: |
+          set -euo pipefail
+          docker run --rm --entrypoint python "$PY_IMAGE" -c \
+            "import edap, edap.agent, edap.consumer, edap.api; print('python imports ok')"
+
+      - name: Container logs on failure
+        if: failure()
+        run: |
+          docker logs smoke-gateway || true
+          docker logs smoke-executor || true
+
+      - name: Cleanup
+        if: always()
+        run: docker rm -f smoke-gateway smoke-executor || true
+
+  gitops-tag-update:
+    name: Open GitOps image-tag PR
+    needs: [meta, build]
+    if: >-
+      (github.event_name == 'push') ||
+      (github.event_name == 'workflow_dispatch' && inputs.update_gitops)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.10"
+
+      - name: Rewrite immutable SHA tags (no third-party deps)
+        id: rewrite
+        run: |
+          set -euo pipefail
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            target="deploy/helm/edap/values-prod.yaml"
+            branch="release/prod-images-${GITHUB_SHA::7}"
+            envname="prod"
+          else
+            target="deploy/gitops/overlays/staging/values.yaml"
+            branch="release/staging-images-${GITHUB_SHA::7}"
+            envname="staging"
+          fi
+          python scripts/cloud/update_image_tags.py \
+            --values-file "$target" \
+            --tag "sha-${GITHUB_SHA}" \
+            --images gateway,aggregator,lag-exporter,tool-service,executor,fault-http,python
+          {
+            echo "target=${target}"
+            echo "branch=${branch}"
+            echo "envname=${envname}"
+          } >> "$GITHUB_OUTPUT"
+          git --no-pager diff --stat
+
+      - name: Open pull request
+        uses: peter-evans/create-pull-request@22a9089034f40e5a961c8808d113e2c98fb63676 # v7
+        with:
+          # Use a PAT/App token when available so CI runs on the PR; the
+          # workflow's GITHUB_TOKEN is the fallback (PR is still created, but
+          # GITHUB_TOKEN-authored PRs do not trigger other workflows).
+          token: ${{ secrets.GITOPS_PR_TOKEN || secrets.GITHUB_TOKEN }}
+          branch: ${{ steps.rewrite.outputs.branch }}
+          base: main
+          add-paths: ${{ steps.rewrite.outputs.target }}
+          commit-message: "chore(gitops): ${{ steps.rewrite.outputs.envname }} images sha-${{ github.sha }}"
+          title: "chore(gitops): promote ${{ steps.rewrite.outputs.envname }} images sha-${{ github.sha }}"
+          body: |
+            Automated image-tag update from [workflow run ${{ github.run_id }}](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}).
+
+            - target: `${{ steps.rewrite.outputs.target }}`
+            - environment: `${{ steps.rewrite.outputs.envname }}`
+            - images: `gateway, aggregator, lag-exporter, tool-service, executor, fault-http, python`
+            - tag: `sha-${{ github.sha }}`
+
+            Images were built, SBOM-scanned (Syft), vulnerability-scanned (Trivy,
+            CRITICAL/HIGH) and signed keyless with cosign in this run. Argo CD
+            reconciles the change after this PR is merged; merging is the
+            deployment approval for the target environment.
+          delete-branch: true
+
+  release:
+    name: GitHub release (version tag)
+    needs: [meta, build]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Download SBOM and scan artifacts
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: sbom-*
+          path: release-artifacts
+          merge-multiple: true
+
+      - name: Create GitHub Release with SBOMs and scan reports
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
+        with:
+          generate_release_notes: true
+          append_body: true
+          files: release-artifacts/*
+          body: |
+
+            ## Container images
+
+            Published to GHCR under `ghcr.io/${{ github.repository_owner }}/edap/` with immutable tag `sha-${{ github.sha }}`
+            (and `${{ github.ref_name }}`) by [run ${{ github.run_id }}](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}).
+
+            Images: `gateway`, `aggregator`, `lag-exporter`, `tool-service`, `executor`, `fault-http`, `python` (plus best-effort `vllm`).
+
+            Each image was signed keyless with cosign (GitHub OIDC). Verify with:
+
+            ```bash
+            cosign verify \
+              --certificate-identity-regexp "^https://github.com/${{ github.repository }}/" \
+              --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+              ghcr.io/${{ github.repository_owner }}/edap/gateway:sha-${{ github.sha }}
+            ```
+
+            SBOMs (SPDX-JSON) and Trivy SARIF reports are attached to this release.
+            Promotion to production is the GitOps tag PR opened from this tag
+            (`deploy/helm/edap/values-prod.yaml`), not part of the release itself.

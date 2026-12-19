@@ -1,0 +1,84 @@
+# Helm values for installing Argo CD itself (argo-cd chart) on the cloud
+# cluster. This is bootstrap infrastructure, not managed by the app-of-apps.
+#
+#   helm repo add argo https://argoproj.github.io/argo-helm
+#   helm repo update
+#   helm upgrade --install argocd argo/argo-cd \
+#     --namespace argocd --create-namespace \
+#     --version 10.20.12 \
+#     -f deploy/gitops/argocd/install/argocd-values.yaml
+#
+# (Chart 10.20.12 was the current argo-cd chart when this package was written;
+#  change the version deliberately. Argo CD itself is out of scope for the
+#  Terraform stack: the EKS API endpoint is reachable from your admin CIDR, and
+#  the root Application is applied with kubectl.)
+#
+# REQUIRED for the edap app: Kustomize inflates the Helm chart in
+# deploy/gitops/overlays/<env>, which needs --enable-helm, and reads the chart
+# and values files from the parent deploy/helm directory, which needs the
+# load-restrictor override. See the supply-chain note in docs/cloud.md:
+# --enable-helm can execute repo content in the repo-server, so keep write
+# access to the Git repository restricted (branch protection + reviewed PRs).
+
+configs:
+  cm:
+    kustomize.buildOptions: "--enable-helm --load-restrictor LoadRestrictionsNone"
+    # Optional: shorten default reconciliation/health checks.
+    timeout.reconciliation: 180s
+    # SSO/OIDC for the Argo CD UI is intentionally left to your identity
+    # provider; do not expose the admin password. See docs/cloud.md.
+  params:
+    server.insecure: "false"
+
+server:
+  replicas: 2
+  service:
+    type: ClusterIP
+  # Expose the UI through your ingress controller / VPN, not a public LB.
+  ingress:
+    enabled: false
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+controller:
+  replicas: 1
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: "1"
+      memory: 1Gi
+
+repoServer:
+  replicas: 2
+  resources:
+    requests:
+      cpu: 250m
+      memory: 256Mi
+    limits:
+      cpu: "1"
+      memory: 1Gi
+  # The repo-server is the component that runs Helm/Kustomize builds. It needs
+  # the Helm binary (bundled in the image) and no cloud credentials.
+  # Do NOT mount cloud credentials or the AWS IRSA role into the repo-server.
+
+applicationSet:
+  replicas: 1
+
+notifications:
+  enabled: false
+
+redis:
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 200m
+      memory: 256Mi

@@ -1,0 +1,282 @@
+# Production values for the EDAP Helm chart — AWS reference stack.
+#
+# Render / deploy path:
+#   * Argo CD: deploy/gitops/overlays/prod (Kustomize + Helm chart inflation).
+#     The overlay renders this chart with this file AND patches the executor's
+#     POSTGRES_DSN env to a secretKeyRef against `edap-secrets` (the DSN carries
+#     a password, so it never appears in Git).
+#   * Static validation only: `helm lint deploy/helm/edap -f values-prod.yaml`
+#     and `helm template ...` — the placeholder endpoints below are intentional
+#     until Terraform has been applied and scripts/cloud/render-gitops-aws.ps1
+#     (or the documented manual PR) fills them from `terraform output`.
+#
+# What replaces the local Compose stack:
+#   Kafka  -> Amazon MSK (plaintext 9092 inside the VPC, SG-restricted to nodes)
+#   Redis  -> ElastiCache Redis (6379, SG-restricted; TLS/AUTH off while the
+#             aggregator has no password/TLS configuration — see docs/cloud.md)
+#   Postgres -> RDS PostgreSQL (TLS enforced, sslmode=require; secretKeyRef)
+#   Prometheus -> kube-prometheus-stack installed by the monitoring Argo CD app
+#
+# Placeholders are ALL-CAPS REPLACE_AFTER_APPLY_* / REPLACE_AFTER_FIRST_RELEASE
+# tokens; scripts/cloud/render-gitops-aws.ps1 rewrites the endpoints and
+# `.github/workflows/release.yml` rewrites the image tags (SHA tags).
+
+external:
+  # AWS MSK bootstrap brokers from `terraform output msk_bootstrap_brokers`
+  # (host:9092, comma-separated). The Go clients speak plaintext only; the MSK
+  # security group allows 9092 from the EKS node security group only.
+  kafkaBootstrap: "REPLACE_AFTER_APPLY_MSK_BOOTSTRAP"
+  # ElastiCache primary endpoint + :6379 from
+  # `terraform output redis_addr` (REDIS_ADDR is host:port; no TLS/AUTH yet).
+  redisAddr: "REPLACE_AFTER_APPLY_REDIS_ENDPOINT:6379"
+  # NOT a real credential: the prod overlay replaces this env var with a
+  # secretKeyRef (edap-secrets/POSTGRES_DSN). The real DSN
+  # (postgres://edap:<generated>@<rds>:5432/edap?sslmode=require) is written by
+  # Terraform to Secrets Manager and synced by External Secrets Operator.
+  postgresDsn: "postgres://edap:REPLACE_VIA_SECRET_REF@REPLACE_AFTER_APPLY_RDS_ENDPOINT:5432/edap?sslmode=require"
+  # In-cluster Prometheus from the monitoring Argo CD app (release name
+  # `monitoring`, kube-prometheus-stack). Surfaces the same metrics the kind
+  # stack scrapes, so tool-service query_metrics works without host.docker.internal.
+  prometheusURL: "http://monitoring-kube-prometheus-prometheus.monitoring:9090"
+
+images:
+  # Production pulls the immutable SHA tag written by the release workflow.
+  # Always: a node that restarted must re-resolve the tag rather than trust a
+  # cached layer. The chart does not support imagePullSecrets; the GHCR
+  # packages must be public (or add an overlay patch for a pull secret).
+  pullPolicy: Always
+  gateway:
+    repository: ghcr.io/boss-dominic/edap/gateway
+    tag: "REPLACE_AFTER_FIRST_RELEASE"
+  aggregator:
+    repository: ghcr.io/boss-dominic/edap/aggregator
+    tag: "REPLACE_AFTER_FIRST_RELEASE"
+  lagExporter:
+    repository: ghcr.io/boss-dominic/edap/lag-exporter
+    tag: "REPLACE_AFTER_FIRST_RELEASE"
+  toolService:
+    repository: ghcr.io/boss-dominic/edap/tool-service
+    tag: "REPLACE_AFTER_FIRST_RELEASE"
+  executor:
+    repository: ghcr.io/boss-dominic/edap/executor
+    tag: "REPLACE_AFTER_FIRST_RELEASE"
+  faultHttp:
+    repository: ghcr.io/boss-dominic/edap/fault-http
+    tag: "REPLACE_AFTER_FIRST_RELEASE"
+  python:
+    repository: ghcr.io/boss-dominic/edap/python
+    tag: "REPLACE_AFTER_FIRST_RELEASE"
+
+# Secret material never lives in Git. `edap-secrets` is created in-cluster by
+# the ExternalSecret in templates/externalsecret.yaml (Secrets Manager
+# edap/prod/app via the ESO IRSA role). Every existing secretKeyRef is optional
+# so pods still start if the secret is briefly unavailable.
+secrets:
+  existingSecret: edap-secrets
+
+# Migrations ConfigMap is rendered from the bundled files/migrations copy (the
+# same SQL as deploy/postgres/migrations). No external ConfigMap is required.
+migrations:
+  existingConfigMap: ""
+
+gateway:
+  replicas: 3
+  httpPort: 18000
+  metricsPort: 9101
+
+aggregator:
+  # KEDA owns the replica count after the ScaledObject reconciles; 2 is the
+  # steady-state floor (minReplicaCount 2, maxReplicaCount 6) so a rolling
+  # update or single-pod failure never leaves the consumer group unowned.
+  replicas: 2
+  # Fresh MSK cluster, so the local Compose group/prefix can be reused; change
+  # them only if you share the MSK cluster with another environment.
+  groupId: aggregator
+  redisPrefix: edap
+  aggregationWindow: "300"
+  idempotencyTtl: 24h
+  metricsPort: 9102
+
+lagExporter:
+  replicas: 2
+  metricsPort: 9103
+  pollInterval: 15s
+
+toolService:
+  replicas: 2
+  grpcPort: 50051
+  metricsPort: 9104
+  # P0 real remediation only touches the `faults` namespace; keep it narrow.
+  allowedNamespaces: faults
+  rateLimitQps: 10
+  rateLimitBurst: 20
+  requestTimeout: 10s
+  rbac:
+    create: true
+
+executor:
+  replicas: 2
+  httpPort: 18070
+  metricsPort: 9106
+  # Never auto-approve in production: every proposed action waits for a human
+  # approval (or an authenticated API call) before execution.
+  autoApprove: false
+
+faultHttp:
+  # The fault-injection service is a demo/soak-test artifact; it is not part of
+  # the production data path. Keep it off in prod.
+  enabled: false
+  replicas: 0
+  port: 9105
+  mode: ok
+
+mcp:
+  enabled: true
+  replicas: 2
+  port: 18065
+  # GAP: the RAG index and ONNX embedding model are not baked into the image.
+  # With autoIngest false, search_runbook returns an empty result set. Enable
+  # only after providing a prebuilt index (see docs/cloud.md "Gaps"). This is
+  # deliberate: downloading a model at pod start is slow and unverified here.
+  ragAutoIngest: false
+
+agentConsumer:
+  enabled: true
+  replicas: 2
+  groupId: agent
+  autoOffsetReset: earliest
+  retryDelaySeconds: "2"
+  # RAG stays off until the index is provisioned (same gap as mcp above).
+  ragEnabled: false
+
+agentApi:
+  enabled: true
+  replicas: 2
+  port: 18066
+  ragEnabled: false
+
+keda:
+  enabled: true
+  pollingInterval: 15
+  # Longer cooldown than kind: avoid scale-down churn on bursty traffic.
+  cooldownPeriod: 300
+  # Replicas = ceil(raw_events lag / lagThreshold), clamped to [2, 6].
+  # The kafka-init Job (deploy/gitops/overlays/prod/kafka-init-job.yaml) creates
+  # raw_events with 6 partitions, so all 6 replicas can hold partitions.
+  minReplicaCount: 2
+  maxReplicaCount: 6
+  lagThreshold: "100"
+  activationLagThreshold: "50"
+  # KEDA default (verified against Kafka 3.9 in kind); MSK 3.9 is protocol
+  # compatible. Raise only if the scaler logs a metadata/version error.
+  kafkaVersion: "1.0.0"
+
+# ServiceMonitors are picked up by the monitoring Argo CD app's Prometheus:
+# its release name is `monitoring`, and kube-prometheus-stack's default
+# serviceMonitorSelector NilUsesHelmValues selects `release: monitoring`.
+serviceMonitor:
+  enabled: true
+  releaseLabel: monitoring
+  interval: 15s
+  scrapeTimeout: 10s
+
+# Per-component resource limits are not available in the current chart (only
+# the two shared blocks below). Python gets more headroom for chromadb/onnx;
+# Go services are small. See docs/cloud.md "Gaps".
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+pythonResources:
+  requests:
+    cpu: 100m
+    memory: 384Mi
+  limits:
+    cpu: "1"
+    memory: 1Gi
+
+# --- Production availability / security baseline -----------------------------
+
+# One PDB per replicated component. Components with a single replica must not
+# be listed: minAvailable: 1 on a 1-replica Deployment blocks node drains.
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+  unhealthyPodEvictionPolicy: AlwaysAllow
+  components:
+    - gateway
+    - aggregator
+    - lag-exporter
+    - tool-service
+    - executor
+    - mcp
+    - agent-consumer
+    - agent-api
+
+networkPolicy:
+  enabled: true
+  # Prometheus (monitoring namespace) may scrape every metrics port and
+  # Alertmanager (same namespace) may POST webhooks to the gateway.
+  metrics:
+    namespaces:
+      - monitoring
+  gateway:
+    # Alertmanager webhooks + external ingress controller. Replace/add your
+    # ingress namespace (or use extraPeers for ALB/VPC CIDRs) before exposing
+    # the gateway; no ingress controller is installed by this package.
+    namespaces:
+      - monitoring
+      - ingress-nginx
+    extraPeers: []
+  executor:
+    # Approval console/API: ingress controller in front, or add admin CIDRs /
+    # a bastion namespace via extraPeers. kubectl port-forward is node-originated
+    # and not governed by pod ingress rules (verify in your CNI version).
+    namespaces:
+      - ingress-nginx
+    extraPeers: []
+  agentApi:
+    namespaces:
+      - ingress-nginx
+    extraPeers: []
+  internal:
+    # tool-service gRPC, MCP HTTP and fault-http are reachable only from pods
+    # in the edap namespace (agent-consumer, agent-api, mcp).
+    allowSameNamespace: true
+  egress:
+    # Default-deny egress + explicit allows. Enabled here as the production
+    # baseline; static-validated only (not live-tested on EKS). Roll back with
+    # `egress.enabled: false` (ingress-only enforcement) if your CNI/DNS setup
+    # needs different rules. See docs/cloud.md "NetworkPolicy".
+    enabled: true
+    # MSK brokers, RDS, ElastiCache and monitoring pods (Prometheus/Tempo/OTLP)
+    # all live inside the VPC. Filled from `terraform output vpc_cidr`.
+    vpcCidrs:
+      - "REPLACE_AFTER_APPLY_VPC_CIDR"
+    # EKS service CIDR: kube-apiserver ClusterIP (client-go in tool-service /
+    # executor) and in-cluster Services. Filled from `terraform output service_cidr`.
+    clusterServiceCidrs:
+      - "REPLACE_AFTER_APPLY_SERVICE_CIDR"
+    # External LLM APIs (OpenAI-compatible base URL) and AWS public endpoints
+    # reached through NAT. Narrow this to your LLM/provider CIDRs if required.
+    httpsCidrs:
+      - "0.0.0.0/0"
+    extraRules: []
+
+externalSecrets:
+  enabled: true
+  apiVersion: external-secrets.io/v1
+  refreshInterval: 1h
+  secretStoreRef:
+    # ClusterSecretStore created by the external-secrets Argo CD app
+    # (deploy/gitops/values/external-secrets/prod.yaml).
+    name: aws-secrets-manager
+    kind: ClusterSecretStore
+  # Must match Terraform's edap/<environment>/app secret name.
+  remoteSecretKey: edap/prod/app
+  creationPolicy: Owner
+  deletionPolicy: Retain

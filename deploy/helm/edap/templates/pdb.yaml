@@ -1,0 +1,42 @@
+{{- /*
+PodDisruptionBudgets for the EDAP components.
+
+Opt-in: renders only when .Values.podDisruptionBudget.enabled is true. The
+production values file (values-prod.yaml) enables one PDB per replicated
+component with minAvailable: 1. Single-replica deployments should not be listed
+(a minAvailable: 1 PDB on a 1-replica Deployment blocks node drains).
+
+The selector matches the same three labels as the Deployments/Services/
+ServiceMonitors. `unhealthyPodEvictionPolicy` defaults to AlwaysAllow so a
+stuck/unhealthy pod can still be evicted during a drain.
+*/ -}}
+{{- $pdb := .Values.podDisruptionBudget | default dict -}}
+{{- if $pdb.enabled -}}
+{{- $minAvailable := $pdb.minAvailable | default 1 -}}
+{{- range $component := ($pdb.components | default list) -}}
+{{- $enabled := true -}}
+{{- if eq $component "fault-http" -}}{{- $enabled = $.Values.faultHttp.enabled -}}{{- end -}}
+{{- if eq $component "mcp" -}}{{- $enabled = $.Values.mcp.enabled -}}{{- end -}}
+{{- if eq $component "agent-consumer" -}}{{- $enabled = $.Values.agentConsumer.enabled -}}{{- end -}}
+{{- if eq $component "agent-api" -}}{{- $enabled = $.Values.agentApi.enabled -}}{{- end -}}
+{{- if $enabled }}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "edap.fullname" $ }}-{{ $component }}
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "edap.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: {{ $component }}
+spec:
+  minAvailable: {{ $minAvailable }}
+  {{- with $pdb.unhealthyPodEvictionPolicy }}
+  unhealthyPodEvictionPolicy: {{ . }}
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "edap.selectorLabels" (dict "root" $ "component" $component) | nindent 6 }}
+{{- end }}
+{{- end }}
+{{- end }}

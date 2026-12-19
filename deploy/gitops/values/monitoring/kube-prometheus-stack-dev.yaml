@@ -1,0 +1,74 @@
+# kube-prometheus-stack — dev (local kind `aiops` + Compose).
+# Mirrors deploy/helm/kube-prometheus-stack-values.yaml (the verified kind
+# install) so the Argo CD dev overlay can replace the manual Helm install.
+# Release name `monitoring`; no gp3 StorageClass / PVCs (kind uses emptyDir);
+# Docker Hub images are kept at docker.io because that is what this environment
+# can pull; alert responses go to the host gateway on host.docker.internal.
+#
+# Rollback note: do NOT run this Argo CD app and the manual
+# `helm install monitoring` from scripts/tier3-install* at the same time; pick
+# one owner for the release.
+
+grafana:
+  enabled: true
+  adminPassword: aiops
+  image:
+    registry: docker.io
+    repository: grafana/grafana
+    tag: latest
+
+prometheus:
+  prometheusSpec:
+    image:
+      registry: docker.io
+      repository: prom/prometheus
+      tag: v3.15.1
+    ruleSelectorNilUsesHelmValues: false
+    ruleNamespaceSelector: {}
+    serviceMonitorSelectorNilUsesHelmValues: true
+    serviceMonitorNamespaceSelector: {}
+    scrapeInterval: 15s
+    evaluationInterval: 15s
+    additionalScrapeConfigs:
+      - job_name: edap-go-services
+        scrape_interval: 15s
+        static_configs:
+          - targets:
+              - host.docker.internal:9101
+              - host.docker.internal:9102
+              - host.docker.internal:9103
+              - host.docker.internal:9104
+              - host.docker.internal:9105
+              - host.docker.internal:18080
+      - job_name: kafka-exporter
+        scrape_interval: 15s
+        static_configs:
+          - targets:
+              - host.docker.internal:9308
+
+alertmanager:
+  enabled: true
+  alertmanagerSpec:
+    image:
+      registry: docker.io
+      repository: prom/alertmanager
+      tag: v0.35.1
+  config:
+    global:
+      resolve_timeout: 5m
+    route:
+      receiver: 'null'
+      group_by: ['alertname', 'namespace', 'pod']
+      group_wait: 0s
+      group_interval: 1m
+      repeat_interval: 1h
+      routes:
+        - receiver: webhook
+          matchers:
+            - alertname=~"KubePodPendingFault|KubePodCrashLoopFault|KubePodImagePullFault|KubePodOOMKilledFault|KubePVCPendingFault|KubeKafkaConsumerLagFault|KubeHTTP5xxFault|VLLMTTFTDegradation"
+    receivers:
+      - name: 'null'
+      - name: webhook
+        webhook_configs:
+          - url: 'http://host.docker.internal:18000/webhook'
+            send_resolved: true

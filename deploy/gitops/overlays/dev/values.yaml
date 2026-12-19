@@ -1,0 +1,145 @@
+# Dev overlay values: local kind `aiops` + Compose data plane on the Docker
+# Desktop host. Mirrors deploy/helm/edap/values.yaml (the verified kind stack)
+# so Argo CD can reproduce it; no AWS/IRSA/ExternalSecret is involved.
+# Images are built locally and imported into kind (scripts/tier3-build-images.ps1).
+external:
+  kafkaBootstrap: host.docker.internal:29093
+  redisAddr: host.docker.internal:6380
+  # Non-secret local Compose credentials (same as deploy/compose.yml and the
+  # committed default in values.yaml). Never use this DSN outside local dev.
+  postgresDsn: "postgres://edap:edap@host.docker.internal:5433/edap?sslmode=disable"
+  prometheusURL: http://monitoring-kube-prometheus-prometheus.monitoring:9090
+
+images:
+  pullPolicy: IfNotPresent
+  gateway:
+    repository: edap-gateway
+    tag: tier3
+  aggregator:
+    repository: edap-aggregator
+    tag: tier3
+  lagExporter:
+    repository: edap-lag-exporter
+    tag: tier3
+  toolService:
+    repository: edap-tool-service
+    tag: tier3
+  executor:
+    repository: edap-executor
+    tag: tier3
+  faultHttp:
+    repository: edap-fault-http
+    tag: tier3
+  python:
+    repository: edap-python
+    tag: tier3
+
+secrets:
+  existingSecret: edap-secrets
+
+migrations:
+  existingConfigMap: ""
+
+gateway:
+  replicas: 1
+  httpPort: 18000
+  metricsPort: 9101
+
+aggregator:
+  replicas: 1
+  groupId: aggregator-k8s
+  redisPrefix: edap-k8s
+  aggregationWindow: "300"
+  idempotencyTtl: 24h
+  metricsPort: 9102
+
+lagExporter:
+  replicas: 1
+  metricsPort: 9103
+  pollInterval: 15s
+
+toolService:
+  replicas: 1
+  grpcPort: 50051
+  metricsPort: 9104
+  allowedNamespaces: faults
+  rateLimitQps: 10
+  rateLimitBurst: 20
+  requestTimeout: 10s
+  rbac:
+    create: true
+
+executor:
+  replicas: 1
+  httpPort: 18070
+  metricsPort: 9106
+  autoApprove: false
+
+faultHttp:
+  enabled: true
+  replicas: 1
+  port: 9105
+  mode: ok
+
+mcp:
+  enabled: true
+  replicas: 1
+  port: 18065
+  ragAutoIngest: false
+
+agentConsumer:
+  enabled: true
+  replicas: 1
+  groupId: agent-k8s
+  autoOffsetReset: latest
+  retryDelaySeconds: "2"
+  ragEnabled: false
+
+agentApi:
+  enabled: true
+  replicas: 1
+  port: 18066
+  ragEnabled: false
+
+keda:
+  enabled: true
+  pollingInterval: 10
+  cooldownPeriod: 30
+  minReplicaCount: 0
+  maxReplicaCount: 3
+  lagThreshold: "100"
+  activationLagThreshold: "50"
+  kafkaVersion: "1.0.0"
+
+serviceMonitor:
+  enabled: true
+  releaseLabel: monitoring
+  interval: 15s
+  scrapeTimeout: 10s
+
+resources:
+  requests:
+    cpu: 10m
+    memory: 32Mi
+  limits:
+    cpu: 500m
+    memory: 256Mi
+
+pythonResources:
+  requests:
+    cpu: 50m
+    memory: 192Mi
+  limits:
+    cpu: "1"
+    memory: 768Mi
+
+# Explicitly off in dev: kind's kindnet does not enforce NetworkPolicies, and
+# there is no External Secrets Operator or PDB requirement for local work.
+podDisruptionBudget:
+  enabled: false
+
+networkPolicy:
+  enabled: false
+
+externalSecrets:
+  enabled: false

@@ -1,0 +1,35 @@
+# App-of-apps root for the staging environment. Apply this once to a cluster
+# running Argo CD (`kubectl apply -n argocd -f`); it creates the child
+# Applications under deploy/gitops/argocd/apps/staging.
+# Point `targetRevision` at a release tag instead of main for pinned prod sync.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: edap-root-staging
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+  labels:
+    app.kubernetes.io/part-of: edap
+    edap/environment: staging
+spec:
+  project: edap
+  source:
+    repoURL: https://github.com/BOSS-Dominic/Event-Driven-Agent.git
+    targetRevision: main
+    path: deploy/gitops/argocd/apps/staging
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - ApplyOutOfSyncOnly=true
+    retry:
+      limit: 5
+      backoff:
+        duration: 15s
+        factor: 2
+        maxDuration: 5m

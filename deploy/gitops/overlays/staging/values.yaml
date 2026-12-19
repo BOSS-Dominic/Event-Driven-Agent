@@ -1,0 +1,192 @@
+# Staging values for the EDAP chart — AWS reference stack, staging environment.
+# Same structure as deploy/helm/edap/values-prod.yaml with smaller replicas and
+# the edap/staging/app Secrets Manager secret. Rendered by
+# deploy/gitops/overlays/staging (which also patches POSTGRES_DSN to a
+# secretKeyRef and applies the securityContext baseline).
+#
+# Placeholders: REPLACE_AFTER_APPLY_* are filled from `terraform output` for the
+# staging state by scripts/cloud/render-gitops-aws.ps1 -Environment staging;
+# image tags are updated by the release workflow on pushes to main.
+
+external:
+  kafkaBootstrap: "REPLACE_AFTER_APPLY_MSK_BOOTSTRAP"
+  redisAddr: "REPLACE_AFTER_APPLY_REDIS_ENDPOINT:6379"
+  # Replaced by the staging overlay with secretKeyRef(edap-secrets/POSTGRES_DSN).
+  postgresDsn: "postgres://edap:REPLACE_VIA_SECRET_REF@REPLACE_AFTER_APPLY_RDS_ENDPOINT:5432/edap?sslmode=require"
+  prometheusURL: "http://monitoring-kube-prometheus-prometheus.monitoring:9090"
+
+images:
+  pullPolicy: Always
+  gateway:
+    repository: ghcr.io/boss-dominic/edap/gateway
+    tag: "REPLACE_AFTER_FIRST_RELEASE"
+  aggregator:
+    repository: ghcr.io/boss-dominic/edap/aggregator
+    tag: "REPLACE_AFTER_FIRST_RELEASE"
+  lagExporter:
+    repository: ghcr.io/boss-dominic/edap/lag-exporter
+    tag: "REPLACE_AFTER_FIRST_RELEASE"
+  toolService:
+    repository: ghcr.io/boss-dominic/edap/tool-service
+    tag: "REPLACE_AFTER_FIRST_RELEASE"
+  executor:
+    repository: ghcr.io/boss-dominic/edap/executor
+    tag: "REPLACE_AFTER_FIRST_RELEASE"
+  faultHttp:
+    repository: ghcr.io/boss-dominic/edap/fault-http
+    tag: "REPLACE_AFTER_FIRST_RELEASE"
+  python:
+    repository: ghcr.io/boss-dominic/edap/python
+    tag: "REPLACE_AFTER_FIRST_RELEASE"
+
+secrets:
+  existingSecret: edap-secrets
+
+migrations:
+  existingConfigMap: ""
+
+gateway:
+  replicas: 2
+  httpPort: 18000
+  metricsPort: 9101
+
+aggregator:
+  replicas: 2
+  groupId: aggregator-staging
+  redisPrefix: edap-staging
+  aggregationWindow: "300"
+  idempotencyTtl: 24h
+  metricsPort: 9102
+
+lagExporter:
+  replicas: 1
+  metricsPort: 9103
+  pollInterval: 15s
+
+toolService:
+  replicas: 2
+  grpcPort: 50051
+  metricsPort: 9104
+  allowedNamespaces: faults
+  rateLimitQps: 10
+  rateLimitBurst: 20
+  requestTimeout: 10s
+  rbac:
+    create: true
+
+executor:
+  replicas: 2
+  httpPort: 18070
+  metricsPort: 9106
+  autoApprove: false
+
+faultHttp:
+  enabled: false
+  replicas: 0
+  port: 9105
+  mode: ok
+
+mcp:
+  enabled: true
+  replicas: 1
+  port: 18065
+  ragAutoIngest: false
+
+agentConsumer:
+  enabled: true
+  replicas: 1
+  groupId: agent-staging
+  autoOffsetReset: earliest
+  retryDelaySeconds: "2"
+  ragEnabled: false
+
+agentApi:
+  enabled: true
+  replicas: 1
+  port: 18066
+  ragEnabled: false
+
+keda:
+  enabled: true
+  pollingInterval: 15
+  cooldownPeriod: 180
+  minReplicaCount: 2
+  maxReplicaCount: 4
+  lagThreshold: "100"
+  activationLagThreshold: "50"
+  kafkaVersion: "1.0.0"
+
+serviceMonitor:
+  enabled: true
+  releaseLabel: monitoring
+  interval: 15s
+  scrapeTimeout: 10s
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+pythonResources:
+  requests:
+    cpu: 100m
+    memory: 384Mi
+  limits:
+    cpu: "1"
+    memory: 1Gi
+
+# Only components with replicas >= 2 are listed (a minAvailable: 1 PDB on a
+# 1-replica Deployment blocks node drains).
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+  unhealthyPodEvictionPolicy: AlwaysAllow
+  components:
+    - gateway
+    - aggregator
+    - tool-service
+    - executor
+
+networkPolicy:
+  enabled: true
+  metrics:
+    namespaces:
+      - monitoring
+  gateway:
+    namespaces:
+      - monitoring
+      - ingress-nginx
+    extraPeers: []
+  executor:
+    namespaces:
+      - ingress-nginx
+    extraPeers: []
+  agentApi:
+    namespaces:
+      - ingress-nginx
+    extraPeers: []
+  internal:
+    allowSameNamespace: true
+  egress:
+    enabled: true
+    vpcCidrs:
+      - "REPLACE_AFTER_APPLY_VPC_CIDR"
+    clusterServiceCidrs:
+      - "REPLACE_AFTER_APPLY_SERVICE_CIDR"
+    httpsCidrs:
+      - "0.0.0.0/0"
+    extraRules: []
+
+externalSecrets:
+  enabled: true
+  apiVersion: external-secrets.io/v1
+  refreshInterval: 1h
+  secretStoreRef:
+    name: aws-secrets-manager
+    kind: ClusterSecretStore
+  remoteSecretKey: edap/staging/app
+  creationPolicy: Owner
+  deletionPolicy: Retain

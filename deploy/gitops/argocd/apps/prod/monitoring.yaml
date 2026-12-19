@@ -1,0 +1,46 @@
+# kube-prometheus-stack (Prometheus operator + Prometheus + Alertmanager +
+# Grafana + node-exporter + kube-state-metrics). Release name must stay
+# `monitoring`: the edap ServiceMonitors carry `release: monitoring`.
+# Syncs at wave -10, after ESO/KEDA and before the alerts app (wave -5).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: monitoring-prod
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-10"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+  labels:
+    app.kubernetes.io/part-of: edap
+    edap/environment: prod
+spec:
+  project: edap
+  sources:
+    - repoURL: https://prometheus-community.github.io/helm-charts
+      chart: kube-prometheus-stack
+      targetRevision: 96.8.2
+      helm:
+        releaseName: monitoring
+        valueFiles:
+          - $values/deploy/gitops/values/monitoring/kube-prometheus-stack-prod.yaml
+    - repoURL: https://github.com/BOSS-Dominic/Event-Driven-Agent.git
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
+      - ApplyOutOfSyncOnly=true
+    retry:
+      limit: 5
+      backoff:
+        duration: 15s
+        factor: 2
+        maxDuration: 5m

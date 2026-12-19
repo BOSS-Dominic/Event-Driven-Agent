@@ -1,0 +1,52 @@
+# External Secrets Operator (chart 2.15.0, appVersion v2.15.0) — prod.
+# Values file referenced by deploy/gitops/argocd/apps/prod/external-secrets.yaml.
+#
+# The controller's ServiceAccount is the IRSA identity created by Terraform
+# (aws_iam_role.irsa["eso"], trust sub = external-secrets/external-secrets).
+# It can read exactly one secret: edap/prod/app. The ClusterSecretStore is
+# created by the chart's extraObjects so it lands with the operator (and after
+# the CRDs) with no extra Argo CD app.
+fullnameOverride: external-secrets
+
+installCRDs: true
+
+replicaCount: 2
+
+serviceAccount:
+  create: true
+  name: external-secrets
+  annotations:
+    eks.amazonaws.com/role-arn: "REPLACE_AFTER_APPLY_ESO_ROLE_ARN"
+
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+# ClusterSecretStore `aws-secrets-manager` trusted by both ExternalSecrets:
+#   * edap/edap-app        -> edap-secrets (POSTGRES_DSN, TOOL_API_KEY, LLM_*)
+#   * monitoring/grafana-admin -> grafana-admin (admin-user/admin-password)
+extraObjects:
+  - apiVersion: external-secrets.io/v1
+    kind: ClusterSecretStore
+    metadata:
+      name: aws-secrets-manager
+      labels:
+        app.kubernetes.io/part-of: edap
+    spec:
+      provider:
+        aws:
+          service: SecretsManager
+          region: "REPLACE_AFTER_APPLY_AWS_REGION"
+          auth:
+            jwt:
+              serviceAccountRef:
+                name: external-secrets
+                namespace: external-secrets

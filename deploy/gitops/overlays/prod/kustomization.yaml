@@ -1,0 +1,102 @@
+# Production overlay: inflates deploy/helm/edap with values-prod.yaml, adds the
+# gp3 StorageClass and the MSK topic-init hook, patches the executor DSN to a
+# secretKeyRef, and applies the pod/container securityContext baseline.
+#
+# Render locally (helm + kustomize on PATH):
+#   kustomize build --enable-helm --load-restrictor LoadRestrictionsNone \
+#     deploy/gitops/overlays/prod
+# Argo CD needs the same flags in argocd-cm (deploy/gitops/argocd/install/argocd-values.yaml).
+#
+# Prerequisites in the cluster (see docs/cloud.md):
+#   * External Secrets Operator + ClusterSecretStore `aws-secrets-manager`
+#     (external-secrets app, wave -30) and the edap ExternalSecret (this
+#     overlay, wave -1) must have synced `edap-secrets` before executor pods
+#     can start (POSTGRES_DSN secretKeyRef is not optional: fail closed).
+#   * EBS CSI driver addon (Terraform) for the gp3 StorageClass.
+#   * VPC CNI network-policy agent (Terraform addon config) for the chart's
+#     NetworkPolicies to be enforced.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: edap
+
+helmGlobals:
+  chartHome: ../../../helm
+
+helmCharts:
+  - name: edap
+    releaseName: edap
+    namespace: edap
+    valuesFile: ../../../helm/edap/values-prod.yaml
+
+resources:
+  - storageclass-gp3.yaml
+  - kafka-init-job.yaml
+
+patches:
+  # --- Pod/container security baseline for every Deployment -----------------
+  # Images already run as non-root (Go: 65534, Python: 10001); runAsNonRoot
+  # lets the image USER apply. readOnlyRootFilesystem is safe for the Go
+  # binaries (static, no writes) and for Python once /tmp is an emptyDir
+  # (patched below); the RAG cache is already an emptyDir at /tmp/rag.
+  - target:
+      kind: Deployment
+      name: "edap-.*"
+    patch: |-
+      - op: add
+        path: /spec/template/spec/securityContext
+        value:
+          runAsNonRoot: true
+          seccompProfile:
+            type: RuntimeDefault
+      - op: add
+        path: /spec/template/spec/containers/0/securityContext
+        value:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop: ["ALL"]
+          seccompProfile:
+            type: RuntimeDefault
+
+  # --- Python images: writable /tmp for HOME/chromadb/onnx scratch ----------
+  - target:
+      kind: Deployment
+      name: "edap-(mcp|agent-consumer|agent-api)"
+    patch: |-
+      - op: add
+        path: /spec/template/spec/volumes/-
+        value:
+          name: tmp
+          emptyDir: {}
+      - op: add
+        path: /spec/template/spec/containers/0/volumeMounts/-
+        value:
+          name: tmp
+          mountPath: /tmp
+
+  # --- Executor DSN: replace the non-secret placeholder env with a Secret ---
+  # Strategic-merge patch; `value: null` removes the chart's placeholder value
+  # and valueFrom takes over. The Secret key comes from the ExternalSecret
+  # (Secrets Manager edap/prod/app -> POSTGRES_DSN). Not optional: the executor
+  # must fail closed rather than fall back to a default DSN.
+  - target:
+      kind: Deployment
+      name: edap-executor
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: edap-executor
+      spec:
+        template:
+          spec:
+            containers:
+              - name: executor
+                env:
+                  - name: POSTGRES_DSN
+                    value: null
+                    valueFrom:
+                      secretKeyRef:
+                        name: edap-secrets
+                        key: POSTGRES_DSN

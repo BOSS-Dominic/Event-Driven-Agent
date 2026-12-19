@@ -1,0 +1,38 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: edap-staging
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-20"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+  labels:
+    app.kubernetes.io/part-of: edap
+    edap/environment: staging
+spec:
+  project: edap
+  source:
+    repoURL: https://github.com/BOSS-Dominic/Event-Driven-Agent.git
+    targetRevision: main
+    path: deploy/gitops/overlays/staging
+    # Kustomize inflates deploy/helm/edap via helmCharts (--enable-helm) and
+    # adds patches/hooks. Requires the argocd-cm build option in
+    # deploy/gitops/argocd/install/argocd-values.yaml.
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: edap
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ApplyOutOfSyncOnly=true
+      - PruneLast=true
+    retry:
+      limit: 5
+      backoff:
+        duration: 15s
+        factor: 2
+        maxDuration: 5m
