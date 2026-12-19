@@ -57,7 +57,35 @@
     "event_count": {
       "type": "integer",
       "minimum": 1,
-      "description": "Always 1 today: the incident is emitted for the first event of the window and later events are suppressed."
+      "description": "For aggregator incidents this is always 1 today (the incident is emitted for the first event of the window and later events are suppressed). Correlated incidents (optional `correlation` object) sum member event counts."
+    },
+    "correlation": {
+      "type": "object",
+      "description": "Optional additive object produced by the opt-in correlator (`python -m edap.correlator`). Absent on normal aggregator incidents. Groups multiple incidents for one workload/window into one correlated incident; the top-level event is a merged event and event_count is the sum of members.",
+      "required": ["correlation_id", "group_key", "workload", "alertnames", "member_count", "member_incident_ids"],
+      "properties": {
+        "correlation_id": {"type": "string"},
+        "group_key": {"type": "string"},
+        "workload": {
+          "type": "object",
+          "properties": {
+            "namespace": {"type": "string"},
+            "kind": {"type": "string"},
+            "target": {"type": "string"},
+            "deployment": {"type": "string"},
+            "pod": {"type": "string"},
+            "pvc": {"type": "string"}
+          }
+        },
+        "alertnames": {"type": "array", "items": {"type": "string"}},
+        "types": {"type": "array", "items": {"type": "string"}},
+        "max_severity": {"type": "string"},
+        "event_count": {"type": "integer", "minimum": 1},
+        "member_count": {"type": "integer", "minimum": 1},
+        "member_incident_ids": {"type": "array", "items": {"type": "string"}},
+        "members": {"type": "array", "items": {"type": "object"}},
+        "grouping": {"type": "object"}
+      }
     },
     "first_seen": {
       "type": "string",

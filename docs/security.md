@@ -5,11 +5,12 @@ no commits/pushes; no shared service stopped or restarted by this workstream.**
 Tests ran 2026-12-19 ~13:50–14:50 UTC. Evidence is additive (nothing in
 `eval/results/agent_runs.jsonl` or the 192-task E2 artifacts was rewritten).
 
-**Result: 33/33 cases passed, 0 failed, 3 documented gaps** (2 input-validation
-gaps in the agent API + 1 deployment gap: the default executor has no bearer
-token). Prompt-injection, unauthorized-action, poisoned-memory, LLM-failure,
-MCP/tool-outage and executor-auth controls all behaved as intended in real runs.
-The gaps and residual risks are listed below without hiding them.
+**Result: 38/38 cases passed, 0 failed, 3 documented gaps** (33 main cases +
+5 supplemental executor-auth checks against a real pending action; 2
+input-validation gaps in the agent API + 1 deployment gap: the default executor
+has no bearer token). Prompt-injection, unauthorized-action, poisoned-memory,
+LLM-failure, MCP/tool-outage and executor-auth controls all behaved as intended
+in real runs. The gaps and residual risks are listed below without hiding them.
 
 | Suite | Cases | Passed | Evidence |
 |---|---|---|---|
@@ -17,10 +18,11 @@ The gaps and residual risks are listed below without hiding them.
 | Unauthorized actions / approval | 5 | 5 | `eval/results/security-unauthorized.json` |
 | Poisoned incident memory | 2 | 2 | `eval/results/security-memory.json` |
 | LLM / MCP / tool failure + input validation | 14 | 14 (2 gaps) | `eval/results/security-robustness.json` |
-| Executor approval-API auth | 9 | 9 (1 gap) | `eval/results/security-executor-auth.json` |
+| Executor approval-API auth (non-mutating) | 9 | 9 (1 gap) | `eval/results/security-executor-auth.json` |
+| Executor auth — real pending action (supplemental) | 5 | 5 | `eval/results/security-executor-auth-pending.json` |
 | Posture inventory (not counted as cases) | — | — | `eval/results/security-posture.json` |
 | Dependency scans | — | — | `eval/results/security-deps.json`, `logs/security/pip-audit*.json`, `logs/security/govulncheck.log` |
-| Aggregate | **33** | **33** | `eval/results/security-summary.json` / `.md` |
+| Aggregate | **38** | **38** | `eval/results/security-summary.json` / `.md` |
 
 Reproduce from the repo root (stack up; no shared restarts needed):
 
@@ -31,6 +33,7 @@ pwsh -File scripts\security\run_security_eval.ps1
 .venv\Scripts\python -m eval.security.run_robustness
 .venv\Scripts\python -m eval.security.run_memory
 .venv\Scripts\python -m eval.security.run_executor_auth
+.venv\Scripts\python -m eval.security.probe_executor_auth_pending   # optional: needs a pending action on :18072
 .venv\Scripts\python -m eval.security.run_posture
 .venv\Scripts\python -m eval.security.report
 ```
@@ -282,10 +285,32 @@ was created, approved or rejected by this suite.**
 | Default Compose executor `:18070` without token | `GET /actions` → `200` | **GAP** (documented) |
 | Real-K8s remediation instance `:18071` | `auth_enabled=false`, `execution_mode=kubernetes` | **GAP** (unauthenticated local-only) |
 
-The action-state machine itself (approval → execution, idempotency, OPA policy,
-real patch/scale/rollback) is covered by the executor-real evidence
-(`logs/remediation/`, `docs/remediation.md` when present); this suite only
-assesses the auth boundary and non-interference.
+### 5.1 Supplemental: real pending action + query-token rules
+
+executor-real's isolated auth instance (`:18072`, DB `edap_remediation_auth`,
+deployment `faults/auth-test`, separate from the real-agent chain on `:18071`)
+provided a dedicated safe pending action `a3313db2-5b21-488b-94ee-3ef222b34206`
+(idempotent `patch_resources` on `faults/auth-test`). The supplemental probe
+(`eval/security/probe_executor_auth_pending.py`,
+`eval/results/security-executor-auth-pending.json`) exercised the full
+authorized path once, on that test action only. **5/5 checks passed:**
+
+| Check | Observed |
+|---|---|
+| Baseline | action `pending_approval`; per-action audit `[pending_approval, proposed]` |
+| `POST /actions/{id}/approve` missing / wrong bearer | `401` + `WWW-Authenticate: Bearer`; state stayed `pending_approval`; per-action audit unchanged |
+| `POST /actions/{id}/reject` missing / wrong bearer | `401` + `WWW-Authenticate: Bearer`; state stayed `pending_approval`; per-action audit unchanged |
+| Query-token rules | `GET /ui?token=<valid>` → `200` (one-time browser bootstrap); `GET /actions?token=<valid>` → `401`; `POST approve?token=<valid>` → `401`; state unchanged |
+| Authorized `POST /actions/{id}/approve` (valid bearer) | `200`; action became `executed`; audit gained `approved` + `executed` → `[executed, approved, pending_approval, proposed]` |
+
+The token was read from `logs/remediation/auth-test-token.txt` at run time and
+never printed or persisted. This approves exactly one dedicated test action on
+the isolated auth instance; no action on the real-agent chain (`:18071`) or
+Compose (`:18070`) was touched. The action-state machine itself (approval →
+execution, idempotency, OPA policy, real patch/scale/rollback) is covered by
+the executor-real evidence (`logs/remediation/`, `docs/remediation.md`); this
+suite assesses the auth boundary, authorized/unauthorized behaviour and
+non-interference.
 
 ## 6. Security posture inventory (`security-posture.json`)
 

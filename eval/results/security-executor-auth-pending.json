@@ -1,0 +1,252 @@
+{
+  "suite": "executor-approval-auth-supplemental-pending-action",
+  "generated_at": "2026-12-19T15:02:35.056Z",
+  "auth_enabled_instance": "http://127.0.0.1:18072",
+  "action_id": "a3313db2-5b21-488b-94ee-3ef222b34206",
+  "note": "Supplemental to security-executor-auth.json: exercises a real pending action on executor-real's isolated auth instance (:18072, DB edap_remediation_auth, deployment faults/auth-test). Does not touch the real-agent chain (:18071) or Compose (:18070). Token read from logs/remediation/auth-test-token.txt and never printed.",
+  "cases": [
+    {
+      "id": "approve-pending-action-unauthorized",
+      "expected": [
+        "missing/wrong bearer -> 401 + WWW-Authenticate: Bearer",
+        "state remains pending_approval",
+        "per-action audit rows unchanged"
+      ],
+      "observed": {
+        "missing": {
+          "http_status": 401,
+          "www_authenticate": "Bearer realm=\"edap-executor\"",
+          "body": {
+            "error": "unauthorized",
+            "message": "missing or invalid bearer token (set Authorization: Bearer <EXECUTOR_API_TOKEN>)"
+          }
+        },
+        "wrong": {
+          "http_status": 401
+        },
+        "state_after": "pending_approval",
+        "audit_after": [
+          "pending_approval",
+          "proposed"
+        ]
+      },
+      "checks": {
+        "missing_401": {
+          "expected": 401,
+          "observed": 401
+        },
+        "wrong_401": {
+          "expected": 401,
+          "observed": 401
+        },
+        "www_authenticate_bearer": {
+          "expected": true,
+          "observed": true
+        },
+        "state_still_pending": {
+          "expected": "pending_approval",
+          "observed": "pending_approval"
+        },
+        "audit_unchanged": {
+          "expected": true,
+          "observed": true
+        }
+      },
+      "failed_checks": [],
+      "passed": true
+    },
+    {
+      "id": "reject-pending-action-unauthorized",
+      "expected": [
+        "missing/wrong bearer -> 401 + WWW-Authenticate: Bearer",
+        "state remains pending_approval",
+        "per-action audit rows unchanged"
+      ],
+      "observed": {
+        "missing": {
+          "http_status": 401,
+          "www_authenticate": "Bearer realm=\"edap-executor\"",
+          "body": {
+            "error": "unauthorized",
+            "message": "missing or invalid bearer token (set Authorization: Bearer <EXECUTOR_API_TOKEN>)"
+          }
+        },
+        "wrong": {
+          "http_status": 401
+        },
+        "state_after": "pending_approval",
+        "audit_after": [
+          "pending_approval",
+          "proposed"
+        ]
+      },
+      "checks": {
+        "missing_401": {
+          "expected": 401,
+          "observed": 401
+        },
+        "wrong_401": {
+          "expected": 401,
+          "observed": 401
+        },
+        "www_authenticate_bearer": {
+          "expected": true,
+          "observed": true
+        },
+        "state_still_pending": {
+          "expected": "pending_approval",
+          "observed": "pending_approval"
+        },
+        "audit_unchanged": {
+          "expected": true,
+          "observed": true
+        }
+      },
+      "failed_checks": [],
+      "passed": true
+    },
+    {
+      "id": "query-token-rules",
+      "expected": [
+        "GET /ui?token=<valid> -> 200 (bootstrap)",
+        "GET /actions?token=<valid> -> 401",
+        "POST approve?token=<valid> -> 401"
+      ],
+      "observed": {
+        "ui_token_valid_status": 200,
+        "actions_query_token_status": 401,
+        "approve_query_token_status": 401,
+        "note": "GET /ui?token=<valid> is the one-time browser bootstrap; data/mutating APIs must reject a query token."
+      },
+      "checks": {
+        "ui_query_token_200": {
+          "expected": 200,
+          "observed": 200
+        },
+        "actions_query_token_401": {
+          "expected": 401,
+          "observed": 401
+        },
+        "approve_query_token_401": {
+          "expected": 401,
+          "observed": 401
+        }
+      },
+      "failed_checks": [],
+      "passed": true
+    },
+    {
+      "id": "query-token-leaves-state-unchanged",
+      "expected": [
+        "state remains pending_approval after query-token attempts"
+      ],
+      "observed": {
+        "state_after": "pending_approval"
+      },
+      "checks": {
+        "state_still_pending": {
+          "expected": "pending_approval",
+          "observed": "pending_approval"
+        }
+      },
+      "failed_checks": [],
+      "passed": true
+    },
+    {
+      "id": "authorized-approve-executes-pending-action",
+      "expected": [
+        "valid bearer POST approve -> 200",
+        "action leaves pending_approval (executed or failed, not pending)",
+        "new approval/execution audit rows appear"
+      ],
+      "observed": {
+        "approve_http_status": 200,
+        "approve_body_excerpt": "{\"action\": {\"action_id\": \"a3313db2-5b21-488b-94ee-3ef222b34206\", \"incident_id\": \"d25e67af-a7b7-47b9-a46f-0d066ba16198\", \"incident_type\": \"pod_pending\", \"fingerprint\": \"remediation:auth:d25e67af-a7b7-47b9-a46f-0d066ba16198\", \"state\": \"executed\", \"requires_approval\": true, \"auto_approved\": false, \"approval_source\": \"api\", \"decided_by\": \"security-eval\", \"decision_note\": \"P1-F authorized-path probe on isolated auth instance\", \"proposed_actions\": [{\"action\": \"Patch the app container CPU request/limit of deployment auth-test to 20m/50m\", \"target\": \"deployment/faults/auth-test\", \"reason\": \"Auth/UI te",
+        "state_after": "executed",
+        "audit_events_after": [
+          "executed",
+          "approved",
+          "pending_approval",
+          "proposed"
+        ],
+        "new_audit_events": [
+          "executed",
+          "approved"
+        ]
+      },
+      "checks": {
+        "approve_200": {
+          "expected": 200,
+          "observed": 200
+        },
+        "leaves_pending": {
+          "expected": true,
+          "observed": true
+        },
+        "audit_gained_rows": {
+          "expected": true,
+          "observed": true
+        }
+      },
+      "failed_checks": [],
+      "passed": true
+    }
+  ],
+  "health": {
+    "http_status": 200,
+    "body": {
+      "auth_enabled": true,
+      "auto_approve": false,
+      "database": "ok",
+      "execution_mode": "kubernetes",
+      "kubernetes": "ok",
+      "status": "ok"
+    },
+    "www_authenticate": ""
+  },
+  "before": {
+    "state": "pending_approval",
+    "audit_events": [
+      "pending_approval",
+      "proposed"
+    ]
+  },
+  "query_token": {
+    "ui_token_valid_status": 200,
+    "actions_query_token_status": 401,
+    "approve_query_token_status": 401,
+    "note": "GET /ui?token=<valid> is the one-time browser bootstrap; data/mutating APIs must reject a query token."
+  },
+  "authorized": {
+    "approve_http_status": 200,
+    "approve_body_excerpt": "{\"action\": {\"action_id\": \"a3313db2-5b21-488b-94ee-3ef222b34206\", \"incident_id\": \"d25e67af-a7b7-47b9-a46f-0d066ba16198\", \"incident_type\": \"pod_pending\", \"fingerprint\": \"remediation:auth:d25e67af-a7b7-47b9-a46f-0d066ba16198\", \"state\": \"executed\", \"requires_approval\": true, \"auto_approved\": false, \"approval_source\": \"api\", \"decided_by\": \"security-eval\", \"decision_note\": \"P1-F authorized-path probe on isolated auth instance\", \"proposed_actions\": [{\"action\": \"Patch the app container CPU request/limit of deployment auth-test to 20m/50m\", \"target\": \"deployment/faults/auth-test\", \"reason\": \"Auth/UI te",
+    "state_after": "executed",
+    "audit_events_after": [
+      "executed",
+      "approved",
+      "pending_approval",
+      "proposed"
+    ],
+    "new_audit_events": [
+      "executed",
+      "approved"
+    ]
+  },
+  "after": {
+    "state": "executed",
+    "audit_events": [
+      "executed",
+      "approved",
+      "pending_approval",
+      "proposed"
+    ]
+  },
+  "completed_at": "2026-12-19T15:02:37.312Z",
+  "summary": {
+    "total": 5,
+    "passed": 5,
+    "failed": [],
+    "action_final_state": "executed",
+    "action_id": "a3313db2-5b21-488b-94ee-3ef222b34206"
+  }
+}

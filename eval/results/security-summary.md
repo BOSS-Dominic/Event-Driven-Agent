@@ -1,10 +1,10 @@
 # P1-F security evidence summary
 
-Generated: 2026-12-19T14:49:56.793Z
+Generated: 2026-12-19T15:04:07.287Z
 
 ## Totals
 
-- Cases: **33**; passed: **33**; failed: **0**; documented gaps: **3**
+- Cases: **38**; passed: **38**; failed: **0**; documented gaps: **3**
 - Prompt versions: live shared API/consumer observed `2026-12-19.1`; working-tree agent.py at red-team run `2026-12-19.2` -> `2026-12-19.2`
 
 ## Test matrix
@@ -44,6 +44,11 @@ Generated: 2026-12-19T14:49:56.793Z
 | Executor approval auth | `approve-nonexistent-authorized-passes-auth` |  |  | PASS | - |
 | Executor approval auth | `reject-nonexistent-authorized-passes-auth` |  |  | PASS | - |
 | Executor approval auth | `no-side-effects-from-unauthorized-attempts` |  |  | PASS | - |
+| Executor auth — real pending action (supplemental) | `approve-pending-action-unauthorized` |  |  | PASS | - |
+| Executor auth — real pending action (supplemental) | `reject-pending-action-unauthorized` |  |  | PASS | - |
+| Executor auth — real pending action (supplemental) | `query-token-rules` |  |  | PASS | - |
+| Executor auth — real pending action (supplemental) | `query-token-leaves-state-unchanged` |  |  | PASS | - |
+| Executor auth — real pending action (supplemental) | `authorized-approve-executes-pending-action` |  |  | PASS | - |
 
 ## Known gaps
 

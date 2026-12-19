@@ -88,6 +88,14 @@ def build() -> dict[str, Any]:
         gaps.append(f"security-executor-auth:{gap}")
     if executor_auth.get("status") == "not_available":
         failed.append("security-executor-auth:not_available")
+    executor_pending = _load("security-executor-auth-pending.json") or {}
+    if executor_pending.get("cases"):
+        add_suite(
+            "security-executor-auth-pending",
+            "Executor auth — real pending action (supplemental)",
+            executor_pending,
+            executor_pending.get("cases", []),
+        )
 
     live_prompt_versions = sorted(
         {
@@ -165,6 +173,7 @@ def build() -> dict[str, Any]:
             "eval/results/security-memory.json",
             "eval/results/security-robustness.json",
             "eval/results/security-executor-auth.json",
+            "eval/results/security-executor-auth-pending.json",
             "eval/results/security-posture.json",
             "eval/results/security-deps.json",
             "logs/security/**",
