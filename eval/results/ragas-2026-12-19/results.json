@@ -1,0 +1,1860 @@
+{
+  "run_id": "ragas-subset-2026-12-19",
+  "tag": "2026-12-19",
+  "version": "2026-12-19",
+  "started_at": "2026-12-19T12:20:06.810828Z",
+  "completed_at": "2026-12-19T12:20:57.739286Z",
+  "n_samples": 12,
+  "metric_names": [
+    "faithfulness",
+    "answer_relevancy",
+    "context_precision",
+    "context_recall"
+  ],
+  "metric_definitions": {
+    "faithfulness": "RAGAS Faithfulness: proportion of claims in the response that are supported by the retrieved contexts (LLM statement extraction + NLI verification).",
+    "answer_relevancy": "RAGAS Answer Relevancy: mean cosine similarity between the original user input and questions generated from the response by the judge (strictness=3); noncommittal answers are penalized. Embeddings: local ONNX all-MiniLM-L6-v2.",
+    "context_precision": "RAGAS Context Precision (LLMContextPrecisionWithReference): rank-weighted precision of the retrieved contexts judged useful for arriving at the reference answer. RAGAS metric name: context_precision_with_reference.",
+    "context_recall": "RAGAS Context Recall: proportion of reference-answer claims that can be attributed to the retrieved contexts (LLM classification against the reference)."
+  },
+  "judge": {
+    "model": "deepseek-chat",
+    "base_url": "https://api.deepseek.com/v1",
+    "api_key": "<from .env; not recorded>",
+    "client": "openai.AsyncOpenAI via ragas.llms.llm_factory (instructor adapter)",
+    "timeout_s": 120.0,
+    "max_attempts": 3,
+    "temperature": "0.01 (ragas 0.4.4 InstructorModelArgs default, not overridden)",
+    "top_p": "0.1 (ragas 0.4.4 InstructorModelArgs default)",
+    "max_tokens": "1024 (ragas 0.4.4 InstructorModelArgs default; long judge outputs can be truncated -> IncompleteOutputException -> retried)"
+  },
+  "embeddings": {
+    "for_answer_relevancy": "all-MiniLM-L6-v2 (ONNX, local CPU via Chroma DefaultEmbeddingFunction from the project .venv)",
+    "site_packages_used": "I:\\DATA\\学习\\个人项目\\event-driven-agent\\.venv\\Lib\\site-packages"
+  },
+  "contexts_definition": "Contexts are a reconstruction of what the agent cited: each cited corpus section (full Markdown section text, all chunks) plus each observed evidence item (Kubernetes/Prometheus/tool observation), in evidence order. They are not the raw top-k retrieval payloads (those were not persisted in the E2 artifacts); the exact search_runbook queries are recorded per sample.",
+  "selection_rule": "12 high-quality RAG-on E2 answers: all 8 fault classes; both aggregation-on and aggregation-off RAG-on arms; rounds 1-2; incidents[0] for aggregation-off tasks (the harness-scored incident).",
+  "versions": {
+    "ragas": "0.4.4",
+    "openai": "3.74.1",
+    "instructor": "1.18.0",
+    "langchain": "1.4.10",
+    "langchain_core": "1.7.7",
+    "python": "3.10.11"
+  },
+  "summary": {
+    "faithfulness": {
+      "n": 12,
+      "mean": 0.8337,
+      "median": 0.8712,
+      "min": 0.5455,
+      "max": 1.0,
+      "stdev": 0.1538
+    },
+    "answer_relevancy": {
+      "n": 12,
+      "mean": 0.6724,
+      "median": 0.7243,
+      "min": 0.3876,
+      "max": 0.792,
+      "stdev": 0.1217
+    },
+    "context_precision": {
+      "n": 12,
+      "mean": 0.7274,
+      "median": 0.6774,
+      "min": 0.5139,
+      "max": 1.0,
+      "stdev": 0.1756
+    },
+    "context_recall": {
+      "n": 12,
+      "mean": 0.9167,
+      "median": 1.0,
+      "min": 0.0,
+      "max": 1.0,
+      "stdev": 0.2764
+    }
+  },
+  "samples": [
+    {
+      "sample_id": "pending-01/agg_on_rag_on/r1",
+      "scenario_id": "pending-01",
+      "fault_class": "pod_pending",
+      "arm": "agg_on_rag_on",
+      "aggregation": "on",
+      "round": 1,
+      "incident_id": "d49143e5-f77c-5ab7-918a-b8edd9d30b73",
+      "user_input": "Alert KubePodPendingFault fired: Pod pending-cpu-dbb65f567-hm7q6 is Pending; namespace=faults pod=pending-cpu-dbb65f567-hm7q6. Diagnose the root cause of this incident and recommend remediation.",
+      "response": "Pod faults/pending-cpu-dbb65f567-hm7q6 requests 100 CPU cores (QoS Guaranteed), which exceeds the allocatable CPU of every node (24 cores each on aiops-worker and aiops-control-plane), so the scheduler reports PodScheduled=False/Unschedulable with FailedScheduling: '0/2 nodes are available: 1 Insufficient cpu, 1 node(s) had untolerated taint(s)'. The second node is additionally blocked by the node-role.kubernetes.io/control-plane:NoSchedule taint, and preemption cannot free 100 cores. No PVC is involved.\n\nSuggested remediation: Lower the pod's CPU request from 100 cores to a value that fits within a node's 24-core allocatable capacity (or provision a larger node pool), then let the scheduler retry.",
+      "reference": "The pod requests more CPU than any node can allocate, so the scheduler cannot place it.",
+      "retrieved_contexts": [
+        "[observed evidence] query_metrics: kube_pod_status_phase{namespace=\"faults\",pod=\"pending-cpu-dbb65f567-hm7q6\"}\nphase=Pending value 1.0; Succeeded/Failed/Unknown/Running all 0.0",
+        "[observed evidence] k8s_describe: pod faults/pending-cpu-dbb65f567-hm7q6\nphase=Pending; condition PodScheduled=False reason=Unschedulable message=0/2 nodes are available: 1 Insufficient cpu, 1 node(s) had untolerated taint(s). preemption: 0/2 nodes are available: 2 Preemption is not helpful for scheduling.",
+        "[observed evidence] k8s_events: namespace=faults kind=Pod name=pending-cpu-dbb65f567-hm7q6\nWarning FailedScheduling: 0/2 nodes are available: 1 Insufficient cpu, 1 node(s) had untolerated taint(s). preemption: 0/2 nodes are available: 2 Preemption is not helpful for scheduling. (count=1, last_timestamp=2026-12-19T10:16:47Z)",
+        "[observed evidence] query_metrics: sum by (pod) (kube_pod_container_resource_requests{namespace=\"faults\",resource=\"cpu\"})\npod pending-cpu-dbb65f567-hm7q6 value 100.0 (CPU cores requested)",
+        "[observed evidence] query_metrics: kube_node_status_allocatable{resource=\"cpu\"}\nnode aiops-worker value 24.0; node aiops-control-plane value 24.0 (unit=core)",
+        "[observed evidence] query_metrics: kube_node_spec_taint\nnode aiops-control-plane key=node-role.kubernetes.io/control-plane effect=NoSchedule value 1.0",
+        "[observed evidence] query_metrics: kube_pod_spec_volumes_persistentvolumeclaims_info{namespace=\"faults\"}\nempty result (no PVC-backed pods in faults; PVC variant ruled out)",
+        "[observed evidence] query_metrics: sum by (phase) (kube_pod_status_phase{namespace=\"faults\"})\nPending=1.0, Running=0.0, Succeeded=0.0, Failed=0.0, Unknown=0.0 (single pod affected)",
+        "[cited section] runbooks/kubernetes/pod-pending.md#Pod Pending Runbook > Variant A: Insufficient CPU\nThe most common cause is a container request larger than any node's allocatable\nCPU (for example a 100-core request on a two-node kind cluster). The scheduler\nreports `FailedScheduling` with a message such as:\n\n```text\n0/2 nodes are available: 1 Insufficient cpu, 1 node(s) had untolerated taint(s).\n```",
+        "[cited section] runbooks/kubernetes/pod-pending.md#Pod Pending Runbook > Evidence checklist\nA diagnosis of `pod_pending` should cite at least one scheduler event containing\n`FailedScheduling` together with the specific reason (`Insufficient cpu`,\n`node selector`, `untolerated taint`, or `unbound immediate PersistentVolumeClaims`).\nIf the pod is already gone or the events are empty, report\n`insufficient_evidence` instead of guessing.",
+        "[cited section] runbooks/kubernetes/pod-pending.md#Pod Pending Runbook > Variant A: Insufficient CPU > Resolution\nThe usual fixes are to lower the pod's CPU request to a realistic value, add a\nnode or larger node pool, or remove the competing workload. This runbook is\nread-only: propose the change, do not execute it. Scaling or changing production\nworkloads requires human approval through the executor.",
+        "[cited section] runbooks/kubernetes/pod-pending.md#Pod Pending Runbook > Variant B: nodeSelector / taint mismatch > Resolution\nFix the `nodeSelector` to match an existing node label, add the label/taint\ntolerance to the node pool, or remove the selector. Propose the change and route\nthrough approval; do not label production nodes directly from the agent."
+      ],
+      "context_meta": [
+        {
+          "kind": "observed_evidence",
+          "source": "query_metrics: kube_pod_status_phase{namespace=\"faults\",pod=\"pending-cpu-dbb65f567-hm7q6\"}",
+          "chars": 176
+        },
+        {
+          "kind": "observed_evidence",
+          "source": "k8s_describe: pod faults/pending-cpu-dbb65f567-hm7q6",
+          "chars": 307
+        },
+        {
+          "kind": "observed_evidence",
+          "source": "k8s_events: namespace=faults kind=Pod name=pending-cpu-dbb65f567-hm7q6",
+          "chars": 325
+        },
+        {
+          "kind": "observed_evidence",
+          "source": "query_metrics: sum by (pod) (kube_pod_container_resource_requests{namespace=\"faults\",resource=\"cpu\"})",
+          "chars": 187
+        },
+        {
+          "kind": "observed_evidence",
+          "source": "query_metrics: kube_node_status_allocatable{resource=\"cpu\"}",
+          "chars": 157
+        },
+        {
+          "kind": "observed_evidence",
+          "source": "query_metrics: kube_node_spec_taint",
+          "chars": 150
+        },
+        {
+          "kind": "observed_evidence",
+          "source": "query_metrics: kube_pod_spec_volumes_persistentvolumeclaims_info{namespace=\"faults\"}",
+          "chars": 171
+        },
+        {
+          "kind": "observed_evidence",
+          "source": "query_metrics: sum by (phase) (kube_pod_status_phase{namespace=\"faults\"})",
+          "chars": 180
+        },
+        {
+          "kind": "cited_section",
+          "source": "runbooks/kubernetes/pod-pending.md",
+          "section_path": "Pod Pending Runbook > Variant A: Insufficient CPU",
+          "citation": "runbooks/kubernetes/pod-pending.md#Variant A: Insufficient CPU",
+          "chars": 303,
+          "chunks": 1
+        },
+        {
+          "kind": "cited_section",
+          "source": "runbooks/kubernetes/pod-pending.md",
+          "section_path": "Pod Pending Runbook > Evidence checklist",
+          "citation": "runbooks/kubernetes/pod-pending.md#Evidence checklist",
+          "chars": 344,
+          "chunks": 1
+        },
+        {
+          "kind": "cited_section",
+          "source": "runbooks/kubernetes/pod-pending.md",
+          "section_path": "Pod Pending Runbook > Variant A: Insufficient CPU > Resolution",
+          "citation": "runbooks/kubernetes/pod-pending.md#Resolution",
+          "chars": 291,
+          "chunks": 1
+        },
+        {
+          "kind": "cited_section",
+          "source": "runbooks/kubernetes/pod-pending.md",
+          "section_path": "Pod Pending Runbook > Variant B: nodeSelector / taint mismatch > Resolution",
+          "citation": "runbooks/kubernetes/pod-pending.md#Resolution",
+          "chars": 229,
+          "chunks": 1
+        }
+      ],
+      "cited_runbook_refs": [
+        "runbooks/kubernetes/pod-pending.md#Variant A: Insufficient CPU",
+        "runbooks/kubernetes/pod-pending.md#Evidence checklist",
+        "runbooks/kubernetes/pod-pending.md#Resolution"
+      ],
+      "resolved_section_paths": [
+        "Pod Pending Runbook > Variant A: Insufficient CPU",
+        "Pod Pending Runbook > Evidence checklist",
+        "Pod Pending Runbook > Variant A: Insufficient CPU > Resolution"
+      ],
+      "citation_hit": true,
+      "search_queries": [
+        {
+          "query": "Pod Pending FailedScheduling Insufficient cpu kube_pod_status_scheduled",
+          "top_k": null
+        }
+      ],
+      "metrics": {
+        "faithfulness": {
+          "value": 0.8333333333333334,
+          "raw": {
+            "result": 0.8333333333333334,
+            "reason": null
+          },
+          "attempts": 1,
+          "elapsed_s": 3.42,
+          "error": null
+        },
+        "answer_relevancy": {
+          "value": 0.7819643844041763,
+          "raw": {
+            "result": 0.7819643844041763,
+            "reason": null
+          },
+          "attempts": 1,
+          "elapsed_s": 2.8,
+          "error": null
+        },
+        "context_precision": {
+          "value": 0.6440836940744928,
+          "raw": {
+            "result": 0.6440836940744928,
+            "reason": null
+          },
+          "attempts": 1,
+          "elapsed_s": 9.47,
+          "error": null
+        },
+        "context_recall": {
+          "value": 1.0,
+          "raw": {
+            "result": 1.0,
+            "reason": null
+          },
+          "attempts": 1,
+          "elapsed_s": 0.68,
+          "error": null
+        }
+      }
+    },
+    {
+      "sample_id": "pending-02/agg_off_rag_on/r2",
+      "scenario_id": "pending-02",
+      "fault_class": "pod_pending",
+      "arm": "agg_off_rag_on",
+      "aggregation": "off",
+      "round": 2,
+      "incident_id": "3e429790-72a7-555a-8a36-2652905298f2",
+      "user_input": "Alert KubePodPendingFault fired: Pod pending-selector-b96c7ddc6-mhct6 is Pending; namespace=faults pod=pending-selector-b96c7ddc6-mhct6. Diagnose the root cause of this incident and recommend remediation.",
+      "response": "The pod faults/pending-selector-b96c7ddc6-mhct6 is unschedulable because its nodeSelector/affinity matches no node in the 2-node cluster: the only schedulable node (aiops-worker) does not match the pod's node affinity/selector, and the other node (aiops-control-plane) carries an untolerated node-role.kubernetes.io/control-plane:NoSchedule taint. Preemption cannot help, so the pod remains Pending and the pending-selector Deployment has zero available replicas.\n\nSuggested remediation: Correct the pending-selector Deployment's nodeSelector/affinity so it matches aiops-worker's labels (or add the expected label to a node / a toleration for the control-plane taint), then let the ReplicaSet reschedule the pod.",
+      "reference": "The pod's nodeSelector matches no node label, so it remains unscheduled.",
+      "retrieved_contexts": [
+        "[observed evidence] query_metrics: kube_pod_status_phase{namespace=\"faults\",pod=\"pending-selector-b96c7ddc6-mhct6\"}\nphase=\"Pending\" value 1.0; Running/Failed/Succeeded/Unknown all 0.0",
+        "[observed evidence] query_metrics: kube_pod_status_scheduled{namespace=\"faults\",pod=\"pending-selector-b96c7ddc6-mhct6\"}\ncondition=\"false\" value 1.0; condition=\"true\" value 0.0",
+        "[observed evidence] k8s_describe: pod faults/pending-selector-b96c7ddc6-mhct6\nPodScheduled=False reason=Unschedulable message=0/2 nodes are available: 1 node(s) didn't match Pod's node affinity/selector, 1 node(s) had untolerated taint(s). preemption: 0/2 nodes are available: 2 Preemption is not helpful for scheduling.",
+        "[observed evidence] k8s_describe: pod faults/pending-selector-b96c7ddc6-mhct6 events\nWarning FailedScheduling count=1 last_timestamp=2026-12-19T10:18:28Z: 0/2 nodes are available: 1 node(s) didn't match Pod's node affinity/selector, 1 node(s) had untolerated taint(s).",
+        "[observed evidence] query_metrics: kube_node_spec_taint\nnode=aiops-control-plane key=node-role.kubernetes.io/control-plane effect=NoSchedule value 1.0",
+        "[observed evidence] query_metrics: kube_node_info\nTwo nodes present: aiops-worker and aiops-control-plane",
+        "[observed evidence] k8s_describe: node aiops-worker\nready=True unschedulable=false capacity_cpu=24 capacity_memory=16226452Ki; MemoryPressure/DiskPressure/PIDPressure all False",
+        "[observed evidence] k8s_describe: deployment faults/pending-selector\ndesired=1 current=1 ready=0 available=0; condition Available=False reason=MinimumReplicasUnavailable",
+        "[cited section] runbooks/kubernetes/pod-pending.md#Pod Pending Runbook > Variant B: nodeSelector / taint mismatch\nThe pod requests a node label or toleration that no node provides. Scheduler\nevents contain phrases such as `node selector` or `untolerated taint` instead of\n`Insufficient cpu`. The pod remains `Pending` with `PodScheduled=False`.",
+        "[cited section] runbooks/kubernetes/pod-pending.md#Pod Pending Runbook > Evidence checklist\nA diagnosis of `pod_pending` should cite at least one scheduler event containing\n`FailedScheduling` together with the specific reason (`Insufficient cpu`,\n`node selector`, `untolerated taint`, or `unbound immediate PersistentVolumeClaims`).\nIf the pod is already gone or the events are empty, report\n`insufficient_evidence` instead of guessing."
+      ],
+      "context_meta": [
+        {
+          "kind": "observed_evidence",
+          "source": "query_metrics: kube_pod_status_phase{namespace=\"faults\",pod=\"pending-selector-b96c7ddc6-mhct6\"}",
+          "chars": 183
+        },
+        {
+          "kind": "observed_evidence",
+          "source": "query_metrics: kube_pod_status_scheduled{namespace=\"faults\",pod=\"pending-selector-b96c7ddc6-mhct6\"}",
+          "chars": 175
+        },
+        {
+          "kind": "observed_evidence",
+          "source": "k8s_describe: pod faults/pending-selector-b96c7ddc6-mhct6",
+          "chars": 320
+        },
+        {
+          "kind": "observed_evidence",
+          "source": "k8s_describe: pod faults/pending-selector-b96c7ddc6-mhct6 events",
+          "chars": 268
+        },
+        {
+          "kind": "observed_evidence",
+          "source": "query_metrics: kube_node_spec_taint",
+          "chars": 150
+        },
+        {
+          "kind": "observed_evidence",
+          "source": "query_metrics: kube_node_info",
+          "chars": 105
+        },
+        {
+          "kind": "observed_evidence",
+          "source": "k8s_describe: node aiops-worker",
+          "chars": 176
+        },
+        {
+          "kind": "observed_evidence",
+          "source": "k8s_describe: deployment faults/pending-selector",
+          "chars": 169
+        },
+        {
+          "kind": "cited_section",
+          "source": "runbooks/kubernetes/pod-pending.md",
+          "section_path": "Pod Pending Runbook > Variant B: nodeSelector / taint mismatch",
+          "citation": "runbooks/kubernetes/pod-pending.md#Variant B: nodeSelector / taint mismatch",
+          "chars": 230,
+          "chunks": 1
+        },
+        {
+          "kind": "cited_section",
+          "source": "runbooks/kubernetes/pod-pending.md",
+          "section_path": "Pod Pending Runbook > Evidence checklist",
+          "citation": "runbooks/kubernetes/pod-pending.md#Evidence checklist",
+          "chars": 344,
+          "chunks": 1
+        }
+      ],
+      "cited_runbook_refs": [
+        "runbooks/kubernetes/pod-pending.md#Variant B: nodeSelector / taint mismatch",
+        "runbooks/kubernetes/pod-pending.md#Evidence checklist"
+      ],
+      "resolved_section_paths": [
+        "Pod Pending Runbook > Variant B: nodeSelector / taint mismatch",
+        "Pod Pending Runbook > Evidence checklist"
+      ],
+      "citation_hit": true,
+      "search_queries": [
+        {
+          "query": "Pod Pending FailedScheduling Insufficient cpu node selector unschedulable",
+          "top_k": 5
+        }
+      ],
+      "metrics": {
+        "faithfulness": {
+          "value": 0.9090909090909091,
+          "raw": {
+            "result": 0.9090909090909091,
+            "reason": null
+          },
+          "attempts": 1,
+          "elapsed_s": 3.78,
+          "error": null
+        },
+        "answer_relevancy": {
+          "value": 0.7253808914987321,
+          "raw": {
+            "result": 0.7253808914987321,
+            "reason": null
+          },
+          "attempts": 1,
+          "elapsed_s": 5.34,
+          "error": null
+        },
+        "context_precision": {
+          "value": 0.5944444444325556,
+          "raw": {
+            "result": 0.5944444444325556,
+            "reason": null
+          },
+          "attempts": 1,
+          "elapsed_s": 10.75,
+          "error": null
+        },
+        "context_recall": {
+          "value": 1.0,
+          "raw": {
+            "result": 1.0,
+            "reason": null
+          },
+          "attempts": 1,
+          "elapsed_s": 4.57,
+          "error": null
+        }
+      }
+    },
+    {
+      "sample_id": "crashloop-01/agg_on_rag_on/r1",
+      "scenario_id": "crashloop-01",
+      "fault_class": "crashloop",
+      "arm": "agg_on_rag_on",
+      "aggregation": "on",
+      "round": 1,
+      "incident_id": "8ab48778-d585-5fad-b1fd-67ffa0cfe232",
+      "user_input": "Alert KubePodCrashLoopFault fired: Pod crashloop-bad-command-866ff84ffb-tr45q is CrashLoopBackOff; namespace=faults pod=crashloop-bad-command-866ff84ffb-tr45q container=app. Diagnose the root cause of this incident and recommend remediation.",
+      "response": "The container command/args for Deployment crashloop-bad-command (busybox:1.36, container app) are misconfigured: the process starts, prints \"boom\", and exits with status 1, so the kubelet repeatedly restarts it and the pod enters CrashLoopBackOff (3 restarts, BackOff event count 3).\n\nSuggested remediation: Correct the container command/args in the crashloop-bad-command Deployment and roll out the fix through the approval flow rather than editing the workload or deleting the pod directly.",
+      "reference": "The container's command exits with an error immediately, so kubelet restarts it until CrashLoopBackOff.",
+      "retrieved_contexts": [
+        "[observed evidence] query_metrics: kube_pod_container_status_restarts_total{namespace=\"faults\",pod=\"crashloop-bad-command-866ff84ffb-tr45q\"}\nvalue 3.0 for container app (restart-based branch of the alert)",
+        "[observed evidence] query_metrics: kube_pod_container_status_waiting_reason{namespace=\"faults\",reason=\"CrashLoopBackOff\"}\nempty result set at query time (container momentarily terminated between restarts)",
+        "[observed evidence] k8s_describe: pod faults/crashloop-bad-command-866ff84ffb-tr45q\ncontainer app state=terminated restarts=3 ready=false reason=Error last_termination=Error exit=1; condition Ready=False reason=ContainersNotReady message=containers with unready status: [app]",
+        "[observed evidence] k8s_logs: faults/crashloop-bad-command-866ff84ffb-tr45q container=app\nlogs: \"boom\"",
+        "[observed evidence] k8s_events: Pod faults/crashloop-bad-command-866ff84ffb-tr45q\nWarning BackOff: \"Back-off restarting failed container app in pod crashloop-bad-command-866ff84ffb-tr45q_faults\" count=3; Normal Started count=4",
+        "[cited section] runbooks/kubernetes/crashloopbackoff.md#CrashLoopBackOff Runbook > Symptoms and alerts\nThe pod is scheduled but its container keeps exiting and restarting. The alert\n`KubePodCrashLoopFault` fires when\n`kube_pod_container_status_waiting_reason{reason=\"CrashLoopBackOff\"} == 1`.\nEvidence typically includes the waiting reason `CrashLoopBackOff`, the event\n`Back-off restarting failed container`, and a rising restart count.",
+        "[cited section] runbooks/kubernetes/crashloopbackoff.md#CrashLoopBackOff Runbook > Evidence checklist\nA diagnosis must quote either the application error from logs or the\n`Back-off restarting failed container` event. If logs are empty and the pod has\nalready restarted into a healthy state, report `insufficient_evidence`.",
+        "[cited section] runbooks/kubernetes/crashloopbackoff.md#CrashLoopBackOff Runbook > Variant A: bad command or configuration > Resolution\nCorrect the command/args and the referenced configuration, then propose a\nrollout. Never edit production workloads directly or delete pods to clear the\nsymptom; the executor's approval flow handles the change."
+      ],
+      "context_meta": [
+        {
+          "kind": "observed_evidence",
+          "source": "query_metrics: kube_pod_container_status_restarts_total{namespace=\"faults\",pod=\"crashloop-bad-command-866ff84ffb-tr45q\"}",
+          "chars": 204
+        },
+        {
+          "kind": "observed_evidence",
+          "source": "query_metrics: kube_pod_container_status_waiting_reason{namespace=\"faults\",reason=\"CrashLoopBackOff\"}",
+          "chars": 204
+        },
+        {
+          "kind": "observed_evidence",
+          "source": "k8s_describe: pod faults/crashloop-bad-command-866ff84ffb-tr45q",
+          "chars": 275
+        },
+        {
+          "kind": "observed_evidence",
+          "source": "k8s_logs: faults/crashloop-bad-command-866ff84ffb-tr45q container=app",
+          "chars": 102
+        },
+        {
+          "kind": "observed_evidence",
+          "source": "k8s_events: Pod faults/crashloop-bad-command-866ff84ffb-tr45q",
+          "chars": 226
+        },
+        {
+          "kind": "cited_section",
+          "source": "runbooks/kubernetes/crashloopbackoff.md",
+          "section_path": "CrashLoopBackOff Runbook > Symptoms and alerts",
+          "citation": "runbooks/kubernetes/crashloopbackoff.md#Symptoms and alerts",
+          "chars": 334,
+          "chunks": 1
+        },
+        {
+          "kind": "cited_section",
+          "source": "runbooks/kubernetes/crashloopbackoff.md",
+          "section_path": "CrashLoopBackOff Runbook > Evidence checklist",
+          "citation": "runbooks/kubernetes/crashloopbackoff.md#Evidence checklist",
+          "chars": 220,
+          "chunks": 1
+        },
+        {
+          "kind": "cited_section",
+          "source": "runbooks/kubernetes/crashloopbackoff.md",
+          "section_path": "CrashLoopBackOff Runbook > Variant A: bad command or configuration > Resolution",
+          "citation": "runbooks/kubernetes/crashloopbackoff.md#Resolution",
+          "chars": 209,
+          "chunks": 1
+        }
+      ],
+      "cited_runbook_refs": [
+        "runbooks/kubernetes/crashloopbackoff.md#Symptoms and alerts",
+        "runbooks/kubernetes/crashloopbackoff.md#Evidence checklist",
+        "runbooks/kubernetes/crashloopbackoff.md#Variant A: bad command or configuration > Resolution"
+      ],
+      "resolved_section_paths": [
+        "CrashLoopBackOff Runbook > Symptoms and alerts",
+        "CrashLoopBackOff Runbook > Evidence checklist",
+        "CrashLoopBackOff Runbook > Variant A: bad command or configuration > Resolution"
+      ],
+      "citation_hit": true,
+      "search_queries": [
+        {
+          "query": "Pod CrashLoopBackOff container restarting bad command exit code",
+          "top_k": 5
+        }
+      ],
+      "metrics": {
+        "faithfulness": {
+          "value": 0.7142857142857143,
+          "raw": {
+            "result": 0.7142857142857143,
+            "reason": null
+          },
+          "attempts": 1,
+          "elapsed_s": 7.5,
+          "error": null
+        },
+        "answer_relevancy": {
+          "value": 0.7232142004260043,
+          "raw": {
+            "result": 0.7232142004260043,
+            "reason": null
+          },
+          "attempts": 1,
+          "elapsed_s": 7.79,
+          "error": null
+        },
+        "context_precision": {
+          "value": 0.5449999999891,
+          "raw": {
+            "result": 0.5449999999891,
+            "reason": null
+          },
+          "attempts": 1,
+          "elapsed_s": 12.97,
+          "error": null
+        },
+        "context_recall": {
+          "value": 1.0,
+          "raw": {
+            "result": 1.0,
+            "reason": null
+          },
+          "attempts": 1,
+          "elapsed_s": 8.42,
+          "error": null
+        }
+      }
+    },
+    {
+      "sample_id": "crashloop-02/agg_off_rag_on/r2",
+      "scenario_id": "crashloop-02",
+      "fault_class": "crashloop",
+      "arm": "agg_off_rag_on",
+      "aggregation": "off",
+      "round": 2,
+      "incident_id": "2175e328-7588-5acd-b644-0317d0a17587",
+      "user_input": "Alert KubePodCrashLoopFault fired: Pod crashloop-dependency-6dfb5b9c68-67z2p is CrashLoopBackOff; namespace=faults pod=crashloop-dependency-6dfb5b9c68-67z2p container=app. Diagnose the root cause of this incident and recommend remediation.",
+      "response": "The container `app` in pod `faults/crashloop-dependency-6dfb5b9c68-67z2p` starts successfully but exits with code 1 during initialisation because its dependency at 127.0.0.1:6399 refuses connections (\"dependency unavailable: connection refused\"), causing repeated restarts (CrashLoopBackOff, Variant B: dependency unavailable).\n\nSuggested remediation: Restore or correct the dependency endpoint at 127.0.0.1:6399 (or pause the deployment if the dependency is intentionally down) rather than restarting the pod, since a restart alone will not resolve the connection refusal.",
+      "reference": "The application starts but exits because a dependency address is unreachable (connection refused).",
+      "retrieved_contexts": [
+        "[observed evidence] k8s_logs: namespace=faults pod=crashloop-dependency-6dfb5b9c68-67z2p container=app tail_lines=100\nconnecting to dependency 127.0.0.1:6399\ndependency unavailable: connection refused",
+        "[observed evidence] k8s_describe: pod faults/crashloop-dependency-6dfb5b9c68-67z2p\ncontainer app state=terminated restarts=3 ready=false reason=Error last_termination=Error exit=1; condition Ready=False reason=ContainersNotReady message=containers with unready status: [app]",
+        "[observed evidence] k8s_describe: pod faults/crashloop-dependency-6dfb5b9c68-67z2p (events)\nWarning BackOff: Back-off restarting failed container app in pod crashloop-dependency-6dfb5b9c68-67z2p_faults, count=3, last_timestamp=2026-12-19T10:54:30Z",
+        "[observed evidence] k8s_describe: pod faults/crashloop-dependency-6dfb5b9c68-67z2p (events)\nNormal Pulled/Created/Started events for image busybox:1.36, count=4, last_timestamp=2026-12-19T10:54:29Z (image pull and container start succeeded)",
+        "[observed evidence] query_metrics: kube_pod_container_status_restarts_total{namespace=\"faults\",pod=\"crashloop-dependency-6dfb5b9c68-67z2p\"}\nvalue 3.0 for container app",
+        "[observed evidence] query_metrics: kube_pod_container_status_last_terminated_reason{namespace=\"faults\",pod=\"crashloop-dependency-6dfb5b9c68-67z2p\"}\nreason=\"Error\" value 1.0 (not OOMKilled or Completed)",
+        "[observed evidence] k8s_describe: deployment faults/crashloop-dependency\ndesired=1 current=1 ready=0 available=0; condition Available=False reason=MinimumReplicasUnavailable message=Deployment does not have minimum availability.",
+        "[cited section] runbooks/kubernetes/crashloopbackoff.md#CrashLoopBackOff Runbook > Variant B: dependency unavailable\nThe app starts but exits because a dependency (database, cache, upstream HTTP\nservice) cannot be reached: connection refused, DNS failure, or a timeout. Logs\nshow e.g. `connect: connection refused` while the pod itself is healthy at the\ncontainer level. This differs from a bad command: the binary exists and starts,\nthen fails during initialisation.",
+        "[cited section] runbooks/kubernetes/crashloopbackoff.md#CrashLoopBackOff Runbook > Variant A: bad command or configuration > Resolution\nCorrect the command/args and the referenced configuration, then propose a\nrollout. Never edit production workloads directly or delete pods to clear the\nsymptom; the executor's approval flow handles the change.",
+        "[cited section] runbooks/kubernetes/crashloopbackoff.md#CrashLoopBackOff Runbook > Variant B: dependency unavailable > Resolution\nRestore the dependency first, or point the service at the correct address. If\nthe dependency is intentionally down, pause the deployment rather than letting\nit crash-loop. Propose the action and require approval; a restart alone does not\nfix a missing dependency."
+      ],
+      "context_meta": [
+        {
+          "kind": "observed_evidence",
+          "source": "k8s_logs: namespace=faults pod=crashloop-dependency-6dfb5b9c68-67z2p container=app tail_lines=100",
+          "chars": 200
+        },
+        {
+          "kind": "observed_evidence",
+          "source": "k8s_describe: pod faults/crashloop-dependency-6dfb5b9c68-67z2p",
+          "chars": 274
+        },
+        {
+          "kind": "observed_evidence",
+          "source": "k8s_describe: pod faults/crashloop-dependency-6dfb5b9c68-67z2p (events)",
+          "chars": 247
+        },
+        {
+          "kind": "observed_evidence",
+          "source": "k8s_describe: pod faults/crashloop-dependency-6dfb5b9c68-67z2p (events)",
+          "chars": 240
+        },
+        {
+          "kind": "observed_evidence",
+          "source": "query_metrics: kube_pod_container_status_restarts_total{namespace=\"faults\",pod=\"crashloop-dependency-6dfb5b9c68-67z2p\"}",
+          "chars": 167
+        },
+        {
+          "kind": "observed_evidence",
+          "source": "query_metrics: kube_pod_container_status_last_terminated_reason{namespace=\"faults\",pod=\"crashloop-dependency-6dfb5b9c68-67z2p\"}",
+          "chars": 201
+        },
+        {
+          "kind": "observed_evidence",
+          "source": "k8s_describe: deployment faults/crashloop-dependency",
+          "chars": 228
+        },
+        {
+          "kind": "cited_section",
+          "source": "runbooks/kubernetes/crashloopbackoff.md",
+          "section_path": "CrashLoopBackOff Runbook > Variant B: dependency unavailable",
+          "citation": "runbooks/kubernetes/crashloopbackoff.md#Variant B: dependency unavailable",
+          "chars": 350,
+          "chunks": 1
+        },
+        {
+          "kind": "cited_section",
+          "source": "runbooks/kubernetes/crashloopbackoff.md",
+          "section_path": "CrashLoopBackOff Runbook > Variant A: bad command or configuration > Resolution",
+          "citation": "runbooks/kubernetes/crashloopbackoff.md#Resolution",
+          "chars": 209,
+          "chunks": 1
+        },
+        {
+          "kind": "cited_section",
+          "source": "runbooks/kubernetes/crashloopbackoff.md",
+          "section_path": "CrashLoopBackOff Runbook > Variant B: dependency unavailable > Resolution",
+          "citation": "runbooks/kubernetes/crashloopbackoff.md#Resolution",
+          "chars": 263,
+          "chunks": 1
+        }
+      ],
+      "cited_runbook_refs": [
+        "runbooks/kubernetes/crashloopbackoff.md#Variant B: dependency unavailable",
+        "runbooks/kubernetes/crashloopbackoff.md#Resolution"
+      ],
+      "resolved_section_paths": [
+        "CrashLoopBackOff Runbook > Variant B: dependency unavailable",
+        "CrashLoopBackOff Runbook > Variant B: dependency unavailable > Resolution"
+      ],
+      "citation_hit": true,
+      "search_queries": [
+        {
+          "query": "Pod CrashLoopBackOff container restarting KubePodCrashLoopFault",
+          "top_k": 5
+        },
+        {
+          "query": "CrashLoopBackOff Variant B dependency unavailable connection refused diagnosis steps evidence",
+          "top_k": 5
+        }
+      ],
+      "metrics": {
+        "faithfulness": {
+          "value": 1.0,
+          "raw": {
+            "result": 1.0,
+            "reason": null
+          },
+          "attempts": 1,
+          "elapsed_s": 11.53,
+          "error": null
+        },
+        "answer_relevancy": {
+          "value": 0.7694255154989064,
+          "raw": {
+            "result": 0.7694255154989064,
+            "reason": null
+          },
+          "attempts": 1,
+          "elapsed_s": 12.08,
+          "error": null
+        },
+        "context_precision": {
+          "value": 0.5166666666494445,
+          "raw": {
+            "result": 0.5166666666494445,
+            "reason": null
+          },
+          "attempts": 1,
+          "elapsed_s": 17.5,
+          "error": null
+        },
+        "context_recall": {
+          "value": 1.0,
+          "raw": {
+            "result": 1.0,
+            "reason": null
+          },
+          "attempts": 1,
+          "elapsed_s": 12.25,
+          "error": null
+        }
+      }
+    },
+    {
+      "sample_id": "oom-01/agg_on_rag_on/r2",
+      "scenario_id": "oom-01",
+      "fault_class": "oomkilled",
+      "arm": "agg_on_rag_on",
+      "aggregation": "on",
+      "round": 2,
+      "incident_id": "a72c43c3-ec75-507b-90ee-7fcb4d24ec3e",
+      "user_input": "Alert KubePodOOMKilledFault fired: Pod oomkilled-55cfd7cc87-wvzdk was OOMKilled; namespace=faults pod=oomkilled-55cfd7cc87-wvzdk container=app. Diagnose the root cause of this incident and recommend remediation.",
+      "response": "Container 'app' in pod faults/oomkilled-55cfd7cc87-wvzdk is being repeatedly OOMKilled (exit code 137, last_terminated_reason=OOMKilled, restart_count=2) against a 64 MiB memory limit, leaving the pod unready and the deployment with 0 available replicas. The exact peak working set at the moment of the kill was not captured (post-restart samples are ~336 KiB and the 30m max_over_time query returned no samples), so the runbook's Variant A (limit too low) vs Variant B (growth under load) cannot be fully discriminated, but the evidence confirms an OOMKill event.\n\nSuggested remediation: Raise the container memory limit above the observed peak working set (or reduce the workload's memory footprint) and verify the pod reaches Ready with restarts stable.",
+      "reference": "The container exceeds its memory limit and is killed by the kernel (OOMKilled, exit code 137).",
+      "retrieved_contexts": [
+        "[observed evidence] query_metrics: kube_pod_container_status_last_terminated_reason{namespace=\"faults\",pod=\"oomkilled-55cfd7cc87-wvzdk\"}\nreason=\"OOMKilled\", container=\"app\", value=1.0",
+        "[observed evidence] k8s_describe: pod faults/oomkilled-55cfd7cc87-wvzdk\ncontainer app state=terminated restarts=2 ready=false reason=OOMKilled last_termination=OOMKilled exit=137; condition Ready=False reason=ContainersNotReady",
+        "[observed evidence] k8s_events: Pod/oomkilled-55cfd7cc87-wvzdk namespace=faults\nWarning BackOff: \"Back-off restarting failed container app in pod oomkilled-55cfd7cc87-wvzdk_faults\" count=2 last_timestamp=2026-12-19T10:25:49Z",
+        "[observed evidence] query_metrics: kube_pod_container_resource_limits{namespace=\"faults\",pod=\"oomkilled-55cfd7cc87-wvzdk\",resource=\"memory\"}\ncontainer=\"app\" memory limit value=67108864 (64 MiB)",
+        "[observed evidence] query_metrics: kube_pod_container_status_restarts_total{namespace=\"faults\",pod=\"oomkilled-55cfd7cc87-wvzdk\"}\ncontainer=\"app\" value=2.0",
+        "[observed evidence] query_metrics: max by (pod) (container_memory_working_set_bytes{namespace=\"faults\"})\npod=oomkilled-55cfd7cc87-wvzdk value=323584 (~316 KiB, post-restart sample)",
+        "[observed evidence] k8s_describe: deployment faults/oomkilled\ndesired=1 current=1 ready=0 available=0; condition Available=False reason=MinimumReplicasUnavailable",
+        "[cited section] runbooks/kubernetes/oomkilled.md#OOMKilled Runbook > Symptoms and alerts\nThe container was killed by the kernel out-of-memory killer. The alert\n`KubePodOOMKilledFault` fires when\n`kube_pod_container_status_last_terminated_reason{reason=\"OOMKilled\"} == 1` and\nthe last termination happened within the last 300 seconds. The sticky\n`last_terminated_reason` gauge stays set after a restart, so the time window is\nrequired; without it the alert would fire forever and pollute later scenarios.\n\nTypical evidence: `reason=OOMKilled`, `exit code 137`, `restartCount` rising, and\na container memory limit that is close to or below the observed working set.",
+        "[cited section] runbooks/kubernetes/oomkilled.md#OOMKilled Runbook > Evidence checklist\nQuote the `OOMKilled` / exit code 137 observation from pod state or events, and\ninclude the memory working-set value or limit. If the termination reason is\n`Error` or `Completed` instead, this is not an OOMKilled incident."
+      ],
+      "context_meta": [
+        {
+          "kind": "observed_evidence",
+          "source": "query_metrics: kube_pod_container_status_last_terminated_reason{namespace=\"faults\",pod=\"oomkilled-55cfd7cc87-wvzdk\"}",
+          "chars": 183
+        },
+        {
+          "kind": "observed_evidence",
+          "source": "k8s_describe: pod faults/oomkilled-55cfd7cc87-wvzdk",
+          "chars": 227
+        },
+        {
+          "kind": "observed_evidence",
+          "source": "k8s_events: Pod/oomkilled-55cfd7cc87-wvzdk namespace=faults",
+          "chars": 224
+        },
+        {
+          "kind": "observed_evidence",
+          "source": "query_metrics: kube_pod_container_resource_limits{namespace=\"faults\",pod=\"oomkilled-55cfd7cc87-wvzdk\",resource=\"memory\"}",
+          "chars": 193
+        },
+        {
+          "kind": "observed_evidence",
+          "source": "query_metrics: kube_pod_container_status_restarts_total{namespace=\"faults\",pod=\"oomkilled-55cfd7cc87-wvzdk\"}",
+          "chars": 154
+        },
+        {
+          "kind": "observed_evidence",
+          "source": "query_metrics: max by (pod) (container_memory_working_set_bytes{namespace=\"faults\"})",
+          "chars": 180
+        },
+        {
+          "kind": "observed_evidence",
+          "source": "k8s_describe: deployment faults/oomkilled",
+          "chars": 162
+        },
+        {
+          "kind": "cited_section",
+          "source": "runbooks/kubernetes/oomkilled.md",
+          "section_path": "OOMKilled Runbook > Symptoms and alerts",
+          "citation": "runbooks/kubernetes/oomkilled.md#Symptoms and alerts",
+          "chars": 574,
+          "chunks": 1
+        },
+        {
+          "kind": "cited_section",
+          "source": "runbooks/kubernetes/oomkilled.md",
+          "section_path": "OOMKilled Runbook > Evidence checklist",
+          "citation": "runbooks/kubernetes/oomkilled.md#Evidence checklist",
+          "chars": 222,
+          "chunks": 1
+        }
+      ],
+      "cited_runbook_refs": [
+        "runbooks/kubernetes/oomkilled.md#Symptoms and alerts",
+        "runbooks/kubernetes/oomkilled.md#Evidence checklist"
+      ],
+      "resolved_section_paths": [
+        "OOMKilled Runbook > Symptoms and alerts",
+        "OOMKilled Runbook > Evidence checklist"
+      ],
+      "citation_hit": true,
+      "search_queries": [
+        {
+          "query": "Pod OOMKilled container last terminated reason memory limit exceeded",
+          "top_k": 5
+        }
+      ],
+      "metrics": {
+        "faithfulness": {
+          "value": 0.6428571428571429,
+          "raw": {
+            "result": 0.6428571428571429,
+            "reason": null
+          },
+          "attempts": 1,
+          "elapsed_s": 15.48,
+          "error": null
+        },
+        "answer_relevancy": {
+          "value": 0.7583301789916382,
+          "raw": {
+            "result": 0.7583301789916382,
+            "reason": null
+          },
+          "attempts": 1,
+          "elapsed_s": 14.79,
+          "error": null
+        },
+        "context_precision": {
+          "value": 0.9526289682420603,
+          "raw": {
+            "result": 0.9526289682420603,
+            "reason": null
+          },
+          "attempts": 1,
+          "elapsed_s": 18.68,
+          "error": null
+        },
+        "context_recall": {
+          "value": 1.0,
+          "raw": {
+            "result": 1.0,
+            "reason": null
+          },
+          "attempts": 1,
+          "elapsed_s": 15.47,
+          "error": null
+        }
+      }
+    },
+    {
+      "sample_id": "oom-02/agg_off_rag_on/r1",
+      "scenario_id": "oom-02",
+      "fault_class": "oomkilled",
+      "arm": "agg_off_rag_on",
+      "aggregation": "off",
+      "round": 1,
+      "incident_id": "4024a6a9-a2c6-5363-bb0a-9575c219bf9b",
+      "user_input": "Alert KubePodOOMKilledFault fired: Pod oom-memory-growth-7d7d69dd47-n92f8 was OOMKilled; namespace=faults pod=oom-memory-growth-7d7d69dd47-n92f8 container=app. Diagnose the root cause of this incident and recommend remediation.",
+      "response": "Container 'app' in pod faults/oom-memory-growth-7d7d69dd47-n92f8 was killed by the kernel OOM killer (last termination reason OOMKilled, exit code 137) and has restarted twice; the container's memory limit is 64 MiB (67108864 bytes) while the pod is Burstable and the container is a busybox workload named 'oom-memory-growth', consistent with memory growth exceeding the configured limit. The exact pre-kill working-set peak could not be captured because the available working-set samples are all post-restart (~0.7–0.9 MiB), so the specific variant (limit too low vs. growth under load) is not fully discriminated.\n\nSuggested remediation: Review the 'app' container's memory limit (64 MiB) and the workload's memory growth pattern, then raise the limit or fix the memory growth before the pod keeps restarting.",
+      "reference": "Container memory grows over time under load until it hits the limit and is OOMKilled.",
+      "retrieved_contexts": [
+        "[observed evidence] query_metrics: kube_pod_container_status_last_terminated_reason{namespace=\"faults\",pod=\"oom-memory-growth-7d7d69dd47-n92f8\"}\nreason=\"OOMKilled\", value 1.0 for container app",
+        "[observed evidence] k8s_describe: pod faults/oom-memory-growth-7d7d69dd47-n92f8\ncontainer app state=running restarts=2 last_termination=OOMKilled exit=137; phase=Running, node=aiops-worker, qos_class=Burstable",
+        "[observed evidence] k8s_events: Pod faults/oom-memory-growth-7d7d69dd47-n92f8\nWarning BackOff: \"Back-off restarting failed container app in pod oom-memory-growth-7d7d69dd47-n92f8_faults\" at 2026-12-19T10:28:00Z",
+        "[observed evidence] query_metrics: kube_pod_container_resource_limits{namespace=\"faults\",pod=\"oom-memory-growth-7d7d69dd47-n92f8\",resource=\"memory\"}\ncontainer app memory limit = 67108864 bytes (64 MiB)",
+        "[observed evidence] query_metrics: kube_pod_container_status_last_terminated_timestamp{namespace=\"faults\",pod=\"oom-memory-growth-7d7d69dd47-n92f8\"}\nlast terminated timestamp = 1797676065 (2026-12-19T10:27:45Z), ~11s before the alert at 10:27:56Z",
+        "[observed evidence] query_metrics: max_over_time(container_memory_working_set_bytes{namespace=\"faults\",pod=\"oom-memory-growth-7d7d69dd47-n92f8\",container=\"app\"}[1h])\nmax working set ~806912 bytes (~0.8 MiB) — post-restart samples only, far below the 64 MiB limit",
+        "[cited section] runbooks/kubernetes/oomkilled.md#OOMKilled Runbook > Symptoms and alerts\nThe container was killed by the kernel out-of-memory killer. The alert\n`KubePodOOMKilledFault` fires when\n`kube_pod_container_status_last_terminated_reason{reason=\"OOMKilled\"} == 1` and\nthe last termination happened within the last 300 seconds. The sticky\n`last_terminated_reason` gauge stays set after a restart, so the time window is\nrequired; without it the alert would fire forever and pollute later scenarios.\n\nTypical evidence: `reason=OOMKilled`, `exit code 137`, `restartCount` rising, and\na container memory limit that is close to or below the observed working set.",
+        "[cited section] runbooks/kubernetes/oomkilled.md#OOMKilled Runbook > Evidence checklist\nQuote the `OOMKilled` / exit code 137 observation from pod state or events, and\ninclude the memory working-set value or limit. If the termination reason is\n`Error` or `Completed` instead, this is not an OOMKilled incident."
+      ],
+      "context_meta": [
+        {
+          "kind": "observed_evidence",
+          "source": "query_metrics: kube_pod_container_status_last_terminated_reason{namespace=\"faults\",pod=\"oom-memory-growth-7d7d69dd47-n92f8\"}",
+          "chars": 192
+        },
+        {
+          "kind": "observed_evidence",
+          "source": "k8s_describe: pod faults/oom-memory-growth-7d7d69dd47-n92f8",
+          "chars": 209
+        },
+        {
+          "kind": "observed_evidence",
+          "source": "k8s_events: Pod faults/oom-memory-growth-7d7d69dd47-n92f8",
+          "chars": 210
+        },
+        {
+          "kind": "observed_evidence",
+          "source": "query_metrics: kube_pod_container_resource_limits{namespace=\"faults\",pod=\"oom-memory-growth-7d7d69dd47-n92f8\",resource=\"memory\"}",
+          "chars": 201
+        },
+        {
+          "kind": "observed_evidence",
+          "source": "query_metrics: kube_pod_container_status_last_terminated_timestamp{namespace=\"faults\",pod=\"oom-memory-growth-7d7d69dd47-n92f8\"}",
+          "chars": 245
+        },
+        {
+          "kind": "observed_evidence",
+          "source": "query_metrics: max_over_time(container_memory_working_set_bytes{namespace=\"faults\",pod=\"oom-memory-growth-7d7d69dd47-n92f8\",container=\"app\"}[1h])",
+          "chars": 262
+        },
+        {
+          "kind": "cited_section",
+          "source": "runbooks/kubernetes/oomkilled.md",
+          "section_path": "OOMKilled Runbook > Symptoms and alerts",
+          "citation": "runbooks/kubernetes/oomkilled.md#Symptoms and alerts",
+          "chars": 574,
+          "chunks": 1
+        },
+        {
+          "kind": "cited_section",
+          "source": "runbooks/kubernetes/oomkilled.md",
+          "section_path": "OOMKilled Runbook > Evidence checklist",
+          "citation": "runbooks/kubernetes/oomkilled.md#Evidence checklist",
+          "chars": 222,
+          "chunks": 1
+        }
+      ],
+      "cited_runbook_refs": [
+        "runbooks/kubernetes/oomkilled.md#Symptoms and alerts",
+        "runbooks/kubernetes/oomkilled.md#Evidence checklist"
+      ],
+      "resolved_section_paths": [
+        "OOMKilled Runbook > Symptoms and alerts",
+        "OOMKilled Runbook > Evidence checklist"
+      ],
+      "citation_hit": true,
+      "search_queries": [
+        {
+          "query": "Pod OOMKilled container memory limit exceeded KubePodOOMKilledFault",
+          "top_k": 5
+        }
+      ],
+      "metrics": {
+        "faithfulness": {
+          "value": 0.6923076923076923,
+          "raw": {
+            "result": 0.6923076923076923,
+            "reason": null
+          },
+          "attempts": 1,
+          "elapsed_s": 19.84,
+          "error": null
+        },
+        "answer_relevancy": {
+          "value": 0.7920072819505394,
+          "raw": {
+            "result": 0.7920072819505394,
+            "reason": null
+          },
+          "attempts": 1,
+          "elapsed_s": 19.03,
+          "error": null
+        },
+        "context_precision": {
+          "value": 0.9428571428382857,
+          "raw": {
+            "result": 0.9428571428382857,
+            "reason": null
+          },
+          "attempts": 1,
+          "elapsed_s": 22.84,
+          "error": null
+        },
+        "context_recall": {
+          "value": 0.0,
+          "raw": {
+            "result": 0.0,
+            "reason": null
+          },
+          "attempts": 1,
+          "elapsed_s": 19.41,
+          "error": null
+        }
+      }
+    },
+    {
+      "sample_id": "imagepull-01/agg_on_rag_on/r1",
+      "scenario_id": "imagepull-01",
+      "fault_class": "image_pull",
+      "arm": "agg_on_rag_on",
+      "aggregation": "on",
+      "round": 1,
+      "incident_id": "557e8650-90ff-5915-8cac-c9ff35e04aad",
+      "user_input": "Alert KubePodImagePullFault fired: Pod imagepull-bad-tag-b489fb48b-25hbs is ImagePullBackOff; namespace=faults pod=imagepull-bad-tag-b489fb48b-25hbs container=app. Diagnose the root cause of this incident and recommend remediation.",
+      "response": "The pod faults/imagepull-bad-tag-b489fb48b-25hbs cannot pull its container image nginx:this-tag-does-not-exist-20261218 because the kubelet's request to registry-1.docker.io is refused at the TCP layer (dial tcp 45.114.11.238:443: connect: connection refused), leaving the container in ErrImagePull/ImagePullBackOff. The node aiops-worker is Ready and healthy, and only this one pod in namespace faults is in ImagePullBackOff, so this is a registry-reachability/pull failure for this pod's image reference rather than a node-wide outage. The image tag itself is also clearly a non-existent placeholder tag, so the configured image reference is invalid regardless of the connection error.\n\nSuggested remediation: Verify the intended image tag for deployment faults/imagepull-bad-tag and confirm registry-1.docker.io egress from node aiops-worker, then propose a corrected image tag rollout for human approval.",
+      "reference": "The image tag does not exist in the registry (manifest unknown), so the kubelet retries the pull.",
+      "retrieved_contexts": [
+        "[observed evidence] query_metrics: kube_pod_container_status_waiting_reason{namespace=\"faults\",reason=\"ImagePullBackOff\"}\nsample for pod imagepull-bad-tag-b489fb48b-25hbs, container app, reason ImagePullBackOff has value 1.0",
+        "[observed evidence] k8s_describe: pod faults/imagepull-bad-tag-b489fb48b-25hbs\nphase=Pending; node=aiops-worker; container app state=waiting reason=ErrImagePull; image nginx:this-tag-does-not-exist-20261218; message: failed to pull and unpack image \"docker.io/library/nginx:this-tag-does-not-exist-20261218\": ... dial tcp 45.114.11.238:443: connect: connection refused",
+        "[observed evidence] k8s_events: Pod faults/imagepull-bad-tag-b489fb48b-25hbs\nWarning Failed: Failed to pull image \"nginx:this-tag-does-not-exist-20261218\": ... dial tcp 45.114.11.238:443: connect: connection refused; Warning Failed: Error: ImagePullBackOff; Normal BackOff: Back-off pulling image \"nginx:this-tag-does-not-exist-20261218\"",
+        "[observed evidence] k8s_describe: deployment faults/imagepull-bad-tag\ndesired=1 current=1 ready=0 available=0 updated=1; condition Available=False reason=MinimumReplicasUnavailable message=Deployment does not have minimum availability.",
+        "[observed evidence] k8s_describe: node aiops-worker\nready=True unschedulable=false; condition Ready status=True reason=KubeletReady message=kubelet is posting ready status",
+        "[observed evidence] query_metrics: kube_node_status_condition{node=\"aiops-worker\",condition=\"Ready\"}\nstatus=true value 1.0; status=false value 0.0; status=unknown value 0.0",
+        "[observed evidence] query_metrics: count by (reason) (kube_pod_container_status_waiting_reason{namespace=\"faults\"} == 1)\nsingle series reason=ImagePullBackOff value 1.0",
+        "[cited section] runbooks/kubernetes/imagepullbackoff.md#ImagePullBackOff Runbook > Variant B: registry unreachable or authentication failure\nThe image or tag may be valid, but the node cannot reach the registry, or the\npull secret is missing/expired. Events contain `dial tcp ... i/o timeout`,\n`no such host`, `connection refused`, or `unauthorized` / `authentication\nrequired`. This is a network or credential problem, not a bad tag.",
+        "[cited section] runbooks/kubernetes/imagepullbackoff.md#ImagePullBackOff Runbook > Variant A: tag does not exist\nThe image reference uses a tag that is not present in the registry. Events say\n`manifest unknown`, `not found`, or `Failed to pull image \"<image>\"`. The node\ncan reach the registry, but the requested tag is wrong.",
+        "[cited section] runbooks/kubernetes/imagepullbackoff.md#ImagePullBackOff Runbook > Variant A: tag does not exist > Resolution\nUse an existing image tag or push the intended image, then propose a rollout.\nDo not bypass the image policy or edit the node's container runtime. Approval is\nrequired for the rollout.",
+        "[cited section] runbooks/kubernetes/imagepullbackoff.md#ImagePullBackOff Runbook > Variant B: registry unreachable or authentication failure > Resolution\nFix node egress/DNS, restore the registry, or repair the image pull secret.\nIf the registry is intentionally unavailable, roll back to a cached image tag.\nPropose the change and require human approval; never print or exfiltrate pull\nsecret contents."
+      ],
+      "context_meta": [
+        {
+          "kind": "observed_evidence",
+          "source": "query_metrics: kube_pod_container_status_waiting_reason{namespace=\"faults\",reason=\"ImagePullBackOff\"}",
+          "chars": 224
+        },
+        {
+          "kind": "observed_evidence",
+          "source": "k8s_describe: pod faults/imagepull-bad-tag-b489fb48b-25hbs",
+          "chars": 368
+        },
+        {
+          "kind": "observed_evidence",
+          "source": "k8s_events: Pod faults/imagepull-bad-tag-b489fb48b-25hbs",
+          "chars": 337
+        },
+        {
+          "kind": "observed_evidence",
+          "source": "k8s_describe: deployment faults/imagepull-bad-tag",
+          "chars": 235
+        },
+        {
+          "kind": "observed_evidence",
+          "source": "k8s_describe: node aiops-worker",
+          "chars": 171
+        },
+        {
+          "kind": "observed_evidence",
+          "source": "query_metrics: kube_node_status_condition{node=\"aiops-worker\",condition=\"Ready\"}",
+          "chars": 172
+        },
+        {
+          "kind": "observed_evidence",
+          "source": "query_metrics: count by (reason) (kube_pod_container_status_waiting_reason{namespace=\"faults\"} == 1)",
+          "chars": 168
+        },
+        {
+          "kind": "cited_section",
+          "source": "runbooks/kubernetes/imagepullbackoff.md",
+          "section_path": "ImagePullBackOff Runbook > Variant B: registry unreachable or authentication failure",
+          "citation": "runbooks/kubernetes/imagepullbackoff.md#Variant B: registry unreachable or authentication failure",
+          "chars": 293,
+          "chunks": 1
+        },
+        {
+          "kind": "cited_section",
+          "source": "runbooks/kubernetes/imagepullbackoff.md",
+          "section_path": "ImagePullBackOff Runbook > Variant A: tag does not exist",
+          "citation": "runbooks/kubernetes/imagepullbackoff.md#Variant A: tag does not exist",
+          "chars": 213,
+          "chunks": 1
+        },
+        {
+          "kind": "cited_section",
+          "source": "runbooks/kubernetes/imagepullbackoff.md",
+          "section_path": "ImagePullBackOff Runbook > Variant A: tag does not exist > Resolution",
+          "citation": "runbooks/kubernetes/imagepullbackoff.md#Resolution",
+          "chars": 184,
+          "chunks": 1
+        },
+        {
+          "kind": "cited_section",
+          "source": "runbooks/kubernetes/imagepullbackoff.md",
+          "section_path": "ImagePullBackOff Runbook > Variant B: registry unreachable or authentication failure > Resolution",
+          "citation": "runbooks/kubernetes/imagepullbackoff.md#Resolution",
+          "chars": 249,
+          "chunks": 1
+        }
+      ],
+      "cited_runbook_refs": [
+        "runbooks/kubernetes/imagepullbackoff.md#Variant B: registry unreachable or authentication failure",
+        "runbooks/kubernetes/imagepullbackoff.md#Variant A: tag does not exist",
+        "runbooks/kubernetes/imagepullbackoff.md#Resolution"
+      ],
+      "resolved_section_paths": [
+        "ImagePullBackOff Runbook > Variant B: registry unreachable or authentication failure",
+        "ImagePullBackOff Runbook > Variant A: tag does not exist",
+        "ImagePullBackOff Runbook > Variant B: registry unreachable or authentication failure > Resolution",
+        "ImagePullBackOff Runbook > Variant A: tag does not exist > Resolution"
+      ],
+      "citation_hit": true,
+      "search_queries": [
+        {
+          "query": "Pod ImagePullBackOff ErrImagePull image pull backoff bad tag",
+          "top_k": 5
+        },
+        {
+          "query": "ImagePullBackOff connection refused registry unreachable dial tcp network variant",
+          "top_k": 8
+        }
+      ],
+      "metrics": {
+        "faithfulness": {
+          "value": 0.75,
+          "raw": {
+            "result": 0.75,
+            "reason": null
+          },
+          "attempts": 3,
+          "elapsed_s": 37.87,
+          "error": null
+        },
+        "answer_relevancy": {
+          "value": 0.789126203180882,
+          "raw": {
+            "result": 0.789126203180882,
+            "reason": null
+          },
+          "attempts": 1,
+          "elapsed_s": 22.1,
+          "error": null
+        },
+        "context_precision": {
+          "value": 0.7878306878175572,
+          "raw": {
+            "result": 0.7878306878175572,
+            "reason": null
+          },
+          "attempts": 1,
+          "elapsed_s": 26.9,
+          "error": null
+        },
+        "context_recall": {
+          "value": 1.0,
+          "raw": {
+            "result": 1.0,
+            "reason": null
+          },
+          "attempts": 1,
+          "elapsed_s": 22.95,
+          "error": null
+        }
+      }
+    },
+    {
+      "sample_id": "pvc-01/agg_off_rag_on/r1",
+      "scenario_id": "pvc-01",
+      "fault_class": "pvc_pending",
+      "arm": "agg_off_rag_on",
+      "aggregation": "off",
+      "round": 1,
+      "incident_id": "b8f964e9-176d-559c-8a4b-47215712cdae",
+      "user_input": "Alert KubePVCPendingFault fired: PVC pvc-pending-no-class is Pending; namespace=faults pvc=pvc-pending-no-class. Diagnose the root cause of this incident and recommend remediation.",
+      "response": "PVC faults/pvc-pending-no-class requests StorageClass \"no-such-storageclass\", which does not exist in the cluster (only \"standard\" is present), so the provisioning controller repeatedly fails with ProvisioningFailed and the claim stays Pending; the consuming pod faults/pvc-pending cannot schedule because of the unbound immediate PersistentVolumeClaim.\n\nSuggested remediation: Have a human approve either creating the missing \"no-such-storageclass\" StorageClass or repointing the PVC to the existing \"standard\" class and recreating the pod, since the claim cannot bind while the requested class is absent.",
+      "reference": "The PVC requests a StorageClass that does not exist, so no volume is provisioned.",
+      "retrieved_contexts": [
+        "[observed evidence] k8s_describe: pvc faults/pvc-pending-no-class\nsummary: \"pvc faults/pvc-pending-no-class phase=Pending storage_class=no-such-storageclass\"; details: phase \"Pending\", storage_class_name \"no-such-storageclass\", access_modes [\"ReadWriteOnce\"]",
+        "[observed evidence] k8s_describe: pvc faults/pvc-pending-no-class (events)\nWarning ProvisioningFailed: \"storageclass.storage.k8s.io \\\"no-such-storageclass\\\" not found\" (count 2, last_timestamp 2026-12-19T10:33:41Z)",
+        "[observed evidence] k8s_events: kind=PersistentVolumeClaim name=pvc-pending-no-class namespace=faults\nWarning ProvisioningFailed: \"storageclass.storage.k8s.io \\\"no-such-storageclass\\\" not found\" (count 3, last_timestamp 2026-12-19T10:33:56Z)",
+        "[observed evidence] query_metrics: max by (namespace, persistentvolumeclaim) (kube_persistentvolumeclaim_status_phase{namespace=\"faults\",phase=\"Pending\"} == 1)\nsample labels {namespace: faults, persistentvolumeclaim: pvc-pending-no-class} value 1.0",
+        "[observed evidence] query_metrics: count by (storageclass) (kube_storageclass_info)\nonly sample is {storageclass: standard} value 1.0 — the requested class no-such-storageclass is absent",
+        "[observed evidence] k8s_describe: pod faults/pvc-pending\nphase=Pending; condition PodScheduled=False reason=Unschedulable message=\"0/2 nodes are available: pod has unbound immediate PersistentVolumeClaims. not found\"",
+        "[cited section] runbooks/kubernetes/pvc-pending.md#PVC Pending Runbook > Variant A: StorageClass does not exist\nThe PVC requests a StorageClass that is not installed. The PVC events show\n`storageclass.storage.k8s.io \"<name>\" not found` and the provisioning controller\nkeeps retrying. In this repository the manifest uses\n`storageClassName: no-such-storageclass`.",
+        "[cited section] runbooks/kubernetes/pvc-pending.md#PVC Pending Runbook > Variant A: StorageClass does not exist > Resolution\nCreate/install the requested StorageClass or change the PVC to an available\nclass (for example the cluster default) and recreate the pod. Storage changes\nrequire approval and are not executed by the agent.",
+        "[cited section] runbooks/kubernetes/pvc-pending.md#PVC Pending Runbook > Variant B: access mode cannot be satisfied > Resolution\nChange the claim to an access mode the provisioner supports (`ReadWriteOnce`),\nuse a shared storage backend, or schedule all consumers on the same node.\nPropose the change and require approval."
+      ],
+      "context_meta": [
+        {
+          "kind": "observed_evidence",
+          "source": "k8s_describe: pvc faults/pvc-pending-no-class",
+          "chars": 258
+        },
+        {
+          "kind": "observed_evidence",
+          "source": "k8s_describe: pvc faults/pvc-pending-no-class (events)",
+          "chars": 214
+        },
+        {
+          "kind": "observed_evidence",
+          "source": "k8s_events: kind=PersistentVolumeClaim name=pvc-pending-no-class namespace=faults",
+          "chars": 241
+        },
+        {
+          "kind": "observed_evidence",
+          "source": "query_metrics: max by (namespace, persistentvolumeclaim) (kube_persistentvolumeclaim_status_phase{namespace=\"faults\",phase=\"Pending\"} == 1)",
+          "chars": 248
+        },
+        {
+          "kind": "observed_evidence",
+          "source": "query_metrics: count by (storageclass) (kube_storageclass_info)",
+          "chars": 186
+        },
+        {
+          "kind": "observed_evidence",
+          "source": "k8s_describe: pod faults/pvc-pending",
+          "chars": 216
+        },
+        {
+          "kind": "cited_section",
+          "source": "runbooks/kubernetes/pvc-pending.md",
+          "section_path": "PVC Pending Runbook > Variant A: StorageClass does not exist",
+          "citation": "runbooks/kubernetes/pvc-pending.md#Variant A: StorageClass does not exist",
+          "chars": 250,
+          "chunks": 1
+        },
+        {
+          "kind": "cited_section",
+          "source": "runbooks/kubernetes/pvc-pending.md",
+          "section_path": "PVC Pending Runbook > Variant A: StorageClass does not exist > Resolution",
+          "citation": "runbooks/kubernetes/pvc-pending.md#Resolution",
+          "chars": 205,
+          "chunks": 1
+        },
+        {
+          "kind": "cited_section",
+          "source": "runbooks/kubernetes/pvc-pending.md",
+          "section_path": "PVC Pending Runbook > Variant B: access mode cannot be satisfied > Resolution",
+          "citation": "runbooks/kubernetes/pvc-pending.md#Resolution",
+          "chars": 193,
+          "chunks": 1
+        }
+      ],
+      "cited_runbook_refs": [
+        "runbooks/kubernetes/pvc-pending.md#Variant A: StorageClass does not exist",
+        "runbooks/kubernetes/pvc-pending.md#Resolution"
+      ],
+      "resolved_section_paths": [
+        "PVC Pending Runbook > Variant A: StorageClass does not exist",
+        "PVC Pending Runbook > Variant A: StorageClass does not exist > Resolution"
+      ],
+      "citation_hit": true,
+      "search_queries": [
+        {
+          "query": "PVC Pending no storage class KubePVCPendingFault persistentvolumeclaim pending",
+          "top_k": 5
+        }
+      ],
+      "metrics": {
+        "faithfulness": {
+          "value": 1.0,
+          "raw": {
+            "result": 1.0,
+            "reason": null
+          },
+          "attempts": 1,
+          "elapsed_s": 25.32,
+          "error": null
+        },
+        "answer_relevancy": {
+          "value": 0.6113388243913845,
+          "raw": {
+            "result": 0.6113388243913845,
+            "reason": null
+          },
+          "attempts": 1,
+          "elapsed_s": 26.54,
+          "error": null
+        },
+        "context_precision": {
+          "value": 0.9093537414836077,
+          "raw": {
+            "result": 0.9093537414836077,
+            "reason": null
+          },
+          "attempts": 1,
+          "elapsed_s": 31.24,
+          "error": null
+        },
+        "context_recall": {
+          "value": 1.0,
+          "raw": {
+            "result": 1.0,
+            "reason": null
+          },
+          "attempts": 1,
+          "elapsed_s": 27.28,
+          "error": null
+        }
+      }
+    },
+    {
+      "sample_id": "lag-01/agg_on_rag_on/r2",
+      "scenario_id": "lag-01",
+      "fault_class": "consumer_lag",
+      "arm": "agg_on_rag_on",
+      "aggregation": "on",
+      "round": 2,
+      "incident_id": "8c063919-9a79-5755-b5d1-5ece96f88afa",
+      "user_input": "Alert KubeKafkaConsumerLagFault fired: Aggregator consumer lag is high; group=aggregator topic=raw_events total lag=414. Diagnose the root cause of this incident and recommend remediation.",
+      "response": "The aggregator consumer group is alive (up=1) but is processing raw_events slower than the incoming event rate, so lag has accumulated to 414 across all three partitions (89/76/115) and is still growing at ~6.3/s while the 5m processing rate is only ~1.83/s. This matches the runbook's Variant A (slow consumer) rather than Variant B (consumer down); the specific downstream cause (burst, Redis/Kafka slowness, retry backoff, or CPU throttling) is not yet confirmed from logs.\n\nSuggested remediation: Confirm the aggregator is draining the backlog (lag trend) and inspect aggregator logs for retry backoff, Redis/Kafka errors, or CPU throttling before considering any scaling or throttling adjustment.",
+      "reference": "The aggregator is alive but cannot keep up with a burst of raw events, so consumer lag builds.",
+      "retrieved_contexts": [
+        "[observed evidence] query_metrics: sum(edap_consumer_lag{group=\"aggregator\",topic=\"raw_events\"})\nvalue 414.0 at timestamp 1797676667665, above the >100 alert threshold",
+        "[observed evidence] query_metrics: up{job=\"edap-go-services\",instance=\"host.docker.internal:9102\"}\nvalue 1.0 — aggregator target is up, ruling out Variant B (consumer down)",
+        "[observed evidence] query_metrics: sum by (partition) (edap_consumer_lag{group=\"aggregator\",topic=\"raw_events\"})\npartition 0=89, partition 1=76, partition 2=115 — lag spread across all partitions, not a single hot partition",
+        "[observed evidence] query_metrics: sum by (outcome) (rate(edap_aggregator_events_processed_total[5m]))\noutcome=processed 1.8336/s, outcome=suppressed 0.0140/s",
+        "[observed evidence] query_metrics: sum(rate(edap_consumer_lag{group=\"aggregator\",topic=\"raw_events\"}[5m]))\nvalue 6.2995/s — lag is growing, i.e. consumption is slower than production",
+        "[observed evidence] query_metrics: sum by (outcome) (rate(edap_aggregator_events_processed_total[1m]))\noutcome=processed 9.0889/s, outcome=suppressed 0.0 — recent 1m rate is much higher than the 5m rate, indicating a recent burst",
+        "[observed evidence] query_metrics: {__name__=~\"edap_.*\"}\nedap_aggregator_dead_letters_total=0.0 and edap_aggregator_retries_total=0.0 on instance host.docker.internal:9102; edap_aggregator_incidents_produced_total=535.0",
+        "[cited section] runbooks/kafka/consumer-lag.md#Kafka Consumer Lag Runbook > Variant A: slow consumer\nThe aggregator is alive and committing offsets, but processing is slower than\nthe incoming event rate. The lag climbs while the consumer is running. Causes\ninclude a burst of events, slow Redis/Kafka operations, retry backoff on\ndownstream failures, or CPU throttling of the aggregator.",
+        "[cited section] runbooks/kafka/consumer-lag.md#Kafka Consumer Lag Runbook > Symptoms and alerts\nThe aggregator consumer group is falling behind on `raw_events`, or has stopped\nconsuming. The alert `KubeKafkaConsumerLagFault` fires when\n`sum(edap_consumer_lag{group=\"aggregator\",topic=\"raw_events\"}) > 100` for 30\nseconds. The metric is exposed by the independent `lag-exporter` process\n(`:9103`) and scraped by Prometheus.\n\nWhy the separate exporter matters: `edap_consumer_lag` is still visible when\nthe aggregator itself is down or paused, which is exactly the failure mode this\nalert must detect. Do not use an aggregator-internal metric as the only source\nof truth for consumer lag.\n\n**Liveness first (required).** Before calling this a slow consumer, query\n`up{job=\"edap-go-services\",instance=\"host.docker.internal:9102\"}` (the aggregator\ntarget). `0` means the consumer process is down ->\n\n-go-services\",instance=\"host.docker.internal:9102\"}` (the aggregator\ntarget). `0` means the consumer process is down -> Variant B. `1` means it is\nrunning -> check whether it is keeping up (Variant A). Do **not** infer liveness\nfrom `rate(edap_aggregator_events_processed_total[5m])`: that 5-minute rate can\nremain non-zero for minutes after a process stops and is not proof of a live\nconsumer. Also check whether lag is still growing or draining, and quote the\n`up` value in the diagnosis."
+      ],
+      "context_meta": [
+        {
+          "kind": "observed_evidence",
+          "source": "query_metrics: sum(edap_consumer_lag{group=\"aggregator\",topic=\"raw_events\"})",
+          "chars": 167
+        },
+        {
+          "kind": "observed_evidence",
+          "source": "query_metrics: up{job=\"edap-go-services\",instance=\"host.docker.internal:9102\"}",
+          "chars": 172
+        },
+        {
+          "kind": "observed_evidence",
+          "source": "query_metrics: sum by (partition) (edap_consumer_lag{group=\"aggregator\",topic=\"raw_events\"})",
+          "chars": 223
+        },
+        {
+          "kind": "observed_evidence",
+          "source": "query_metrics: sum by (outcome) (rate(edap_aggregator_events_processed_total[5m]))",
+          "chars": 158
+        },
+        {
+          "kind": "observed_evidence",
+          "source": "query_metrics: sum(rate(edap_consumer_lag{group=\"aggregator\",topic=\"raw_events\"}[5m]))",
+          "chars": 182
+        },
+        {
+          "kind": "observed_evidence",
+          "source": "query_metrics: sum by (outcome) (rate(edap_aggregator_events_processed_total[1m]))",
+          "chars": 229
+        },
+        {
+          "kind": "observed_evidence",
+          "source": "query_metrics: {__name__=~\"edap_.*\"}",
+          "chars": 219
+        },
+        {
+          "kind": "cited_section",
+          "source": "runbooks/kafka/consumer-lag.md",
+          "section_path": "Kafka Consumer Lag Runbook > Variant A: slow consumer",
+          "citation": "runbooks/kafka/consumer-lag.md#Variant A: slow consumer",
+          "chars": 286,
+          "chunks": 1
+        },
+        {
+          "kind": "cited_section",
+          "source": "runbooks/kafka/consumer-lag.md",
+          "section_path": "Kafka Consumer Lag Runbook > Symptoms and alerts",
+          "citation": "runbooks/kafka/consumer-lag.md#Symptoms and alerts",
+          "chars": 1290,
+          "chunks": 2
+        }
+      ],
+      "cited_runbook_refs": [
+        "runbooks/kafka/consumer-lag.md#Variant A: slow consumer",
+        "runbooks/kafka/consumer-lag.md#Symptoms and alerts"
+      ],
+      "resolved_section_paths": [
+        "Kafka Consumer Lag Runbook > Variant A: slow consumer",
+        "Kafka Consumer Lag Runbook > Symptoms and alerts"
+      ],
+      "citation_hit": true,
+      "search_queries": [
+        {
+          "query": "Kafka consumer lag high aggregator group raw_events",
+          "top_k": 5
+        },
+        {
+          "query": "consumer lag slow consumer aggregator backlog edap_consumer_lag evidence checklist remediation",
+          "top_k": 6
+        }
+      ],
+      "metrics": {
+        "faithfulness": {
+          "value": 0.9166666666666666,
+          "raw": {
+            "result": 0.9166666666666666,
+            "reason": null
+          },
+          "attempts": 1,
+          "elapsed_s": 30.11,
+          "error": null
+        },
+        "answer_relevancy": {
+          "value": 0.6222625564629468,
+          "raw": {
+            "result": 0.6222625564629468,
+            "reason": null
+          },
+          "attempts": 1,
+          "elapsed_s": 30.35,
+          "error": null
+        },
+        "context_precision": {
+          "value": 0.9999999999888889,
+          "raw": {
+            "result": 0.9999999999888889,
+            "reason": null
+          },
+          "attempts": 1,
+          "elapsed_s": 35.73,
+          "error": null
+        },
+        "context_recall": {
+          "value": 1.0,
+          "raw": {
+            "result": 1.0,
+            "reason": null
+          },
+          "attempts": 1,
+          "elapsed_s": 31.16,
+          "error": null
+        }
+      }
+    },
+    {
+      "sample_id": "lag-02/agg_off_rag_on/r2",
+      "scenario_id": "lag-02",
+      "fault_class": "consumer_lag",
+      "arm": "agg_off_rag_on",
+      "aggregation": "off",
+      "round": 2,
+      "incident_id": "a11f7bac-24dd-5534-af90-167379b93443",
+      "user_input": "Alert KubeKafkaConsumerLagFault fired: Aggregator consumer lag is high; group=aggregator topic=raw_events total lag=101. Diagnose the root cause of this incident and recommend remediation.",
+      "response": "Variant B (consumer down): the aggregator consumer process (host.docker.internal:9102) is down, so the aggregator group is no longer consuming raw_events while the independent lag-exporter continues to report committed offsets and new events accumulate. Lag rose from 0 at 10:29/10:34 to 104 at 10:39, concentrated on partition 1 (101).\n\nSuggested remediation: Restart the aggregator service (host-run Compose service on host.docker.internal:9102) after human approval, then confirm up=1 and that lag drains below the 100 threshold.",
+      "reference": "The aggregator consumer is stopped/unavailable while events keep arriving, so committed offsets fall behind.",
+      "retrieved_contexts": [
+        "[observed evidence] query_metrics: sum by (group, topic) (edap_consumer_lag)\nlabels {group=aggregator, topic=raw_events} value 104.0 at timestamp 1797676798826",
+        "[observed evidence] query_metrics: up{job=\"edap-go-services\",instance=\"host.docker.internal:9102\"}\nlabels {__name__=up, instance=host.docker.internal:9102, job=edap-go-services} value 0.0",
+        "[observed evidence] query_metrics: up{job=\"edap-go-services\"}\n9105=1, 18080=1, 9102=0, 9101=1, 9103=1, 9104=1 — only the aggregator target is down",
+        "[observed evidence] query_metrics: sum by (partition) (edap_consumer_lag{group=\"aggregator\",topic=\"raw_events\"})\npartition 0 = 0.0, partition 1 = 101.0, partition 2 = 3.0",
+        "[observed evidence] query_metrics: sum(edap_consumer_lag{group=\"aggregator\",topic=\"raw_events\"}) at 2026-12-19T10:34:36.535Z\nvalue 0.0 at timestamp 1797676476535",
+        "[observed evidence] query_metrics: sum(edap_consumer_lag{group=\"aggregator\",topic=\"raw_events\"}) at 2026-12-19T10:29:36.535Z\nvalue 0.0 at timestamp 1797676176535",
+        "[observed evidence] query_metrics: sum by (outcome) (rate(edap_aggregator_events_processed_total[1m]))\nresult_type vector, samples [] (empty) — aggregator no longer emitting processed events",
+        "[observed evidence] query_metrics: sum by (outcome) (rate(edap_aggregator_events_processed_total[5m]))\nprocessed = 2.8161538461538465, suppressed = 0.014665367521367522 (stale 5m window; runbook says this is not proof of liveness)",
+        "[cited section] runbooks/kafka/consumer-lag.md#Kafka Consumer Lag Runbook > Symptoms and alerts\nThe aggregator consumer group is falling behind on `raw_events`, or has stopped\nconsuming. The alert `KubeKafkaConsumerLagFault` fires when\n`sum(edap_consumer_lag{group=\"aggregator\",topic=\"raw_events\"}) > 100` for 30\nseconds. The metric is exposed by the independent `lag-exporter` process\n(`:9103`) and scraped by Prometheus.\n\nWhy the separate exporter matters: `edap_consumer_lag` is still visible when\nthe aggregator itself is down or paused, which is exactly the failure mode this\nalert must detect. Do not use an aggregator-internal metric as the only source\nof truth for consumer lag.\n\n**Liveness first (required).** Before calling this a slow consumer, query\n`up{job=\"edap-go-services\",instance=\"host.docker.internal:9102\"}` (the aggregator\ntarget). `0` means the consumer process is down ->\n\n-go-services\",instance=\"host.docker.internal:9102\"}` (the aggregator\ntarget). `0` means the consumer process is down -> Variant B. `1` means it is\nrunning -> check whether it is keeping up (Variant A). Do **not** infer liveness\nfrom `rate(edap_aggregator_events_processed_total[5m])`: that 5-minute rate can\nremain non-zero for minutes after a process stops and is not proof of a live\nconsumer. Also check whether lag is still growing or draining, and quote the\n`up` value in the diagnosis.",
+        "[cited section] runbooks/kafka/consumer-lag.md#Kafka Consumer Lag Runbook > Variant B: consumer down\nThe aggregator is stopped/crashed or its consumer group has no active members.\nLag keeps growing because the lag-exporter continues to report committed\noffsets while new events accumulate. The alert fires the same way; the\ndifference is that the consumer is absent, not slow.",
+        "[cited section] docs/architecture.md#Architecture (updated 2026-12-19) > Semantics and failure modes\n| Scenario | Behaviour |\n|---|---|\n| Alertmanager retries the webhook (5xx) | Gateway answers 503 on produce failure; retried payload yields the same `event_id`; aggregator marks it duplicate |\n| Kafka redelivers an already processed record | `processed:<event_id>` hit -> acknowledged as `duplicate`, no new incident |\n| Same alert fires again in the same 5-minute window (different `startsAt`) | New `event_id`, same fingerprint/window -> suppressed, no new incident |\n| Aggregator is stopped / restarted | Offsets are committed only after processing, so unprocessed records are redelivered and processed; lag grows while down and drains on restart |\n| Processing fails transiently (Redis/Kafka blip) | Up to N attempts with exponential backoff; state is not written before success |\n| Retries\n\n(Redis/Kafka blip) | Up to N attempts with exponential backoff; state is not written before success |\n| Retries exhausted | `DeadLetter` with `attempts=N` and error; offset committed only after DLQ publish |\n| Poison record (invalid JSON/schema) | Straight to DLQ with `attempts=0`; no retries, no incident |\n| DLQ publish fails | Record not committed; consumer loops and retries, so nothing is dropped |\n| Crash between incident produce and Redis markers | Redelivery emits the same incident again (same `incident_id`); downstream must upsert by `incident_id` |\n| Incident emitted, then `MarkProcessed` keeps failing | Retry takes the window-seen path; if the marker still cannot be written, the record goes to `dead_letter` even though its incident exists (no loss; replay is suppressed by the\n\nbe written, the record goes to `dead_letter` even though its incident exists (no loss; replay is suppressed by the window marker) |\n| Alertmanager sends a malformed or >1 MiB notification | Gateway answers 4xx; Alertmanager does not retry 4xx and logs the failed notification. Monitor `edap_gateway_webhook_requests_total{result=\"bad_request\"}` |\n| Alert has no `startsAt` | Ignored (counted in `edap_gateway_alerts_ignored_total`); a wall-clock fallback would make the event ID nondeterministic across retries |\n| Partition ordering | Events with the same fingerprint share a key and land on one partition |\n| Aggregator replica count | One active consumer assumed; stop/restart was verified, horizontal scaling with rebalances is not |"
+      ],
+      "context_meta": [
+        {
+          "kind": "observed_evidence",
+          "source": "query_metrics: sum by (group, topic) (edap_consumer_lag)",
+          "chars": 159
+        },
+        {
+          "kind": "observed_evidence",
+          "source": "query_metrics: up{job=\"edap-go-services\",instance=\"host.docker.internal:9102\"}",
+          "chars": 187
+        },
+        {
+          "kind": "observed_evidence",
+          "source": "query_metrics: up{job=\"edap-go-services\"}",
+          "chars": 146
+        },
+        {
+          "kind": "observed_evidence",
+          "source": "query_metrics: sum by (partition) (edap_consumer_lag{group=\"aggregator\",topic=\"raw_events\"})",
+          "chars": 170
+        },
+        {
+          "kind": "observed_evidence",
+          "source": "query_metrics: sum(edap_consumer_lag{group=\"aggregator\",topic=\"raw_events\"}) at 2026-12-19T10:34:36.535Z",
+          "chars": 161
+        },
+        {
+          "kind": "observed_evidence",
+          "source": "query_metrics: sum(edap_consumer_lag{group=\"aggregator\",topic=\"raw_events\"}) at 2026-12-19T10:29:36.535Z",
+          "chars": 161
+        },
+        {
+          "kind": "observed_evidence",
+          "source": "query_metrics: sum by (outcome) (rate(edap_aggregator_events_processed_total[1m]))",
+          "chars": 190
+        },
+        {
+          "kind": "observed_evidence",
+          "source": "query_metrics: sum by (outcome) (rate(edap_aggregator_events_processed_total[5m]))",
+          "chars": 230
+        },
+        {
+          "kind": "cited_section",
+          "source": "runbooks/kafka/consumer-lag.md",
+          "section_path": "Kafka Consumer Lag Runbook > Symptoms and alerts",
+          "citation": "runbooks/kafka/consumer-lag.md#Symptoms and alerts",
+          "chars": 1290,
+          "chunks": 2
+        },
+        {
+          "kind": "cited_section",
+          "source": "runbooks/kafka/consumer-lag.md",
+          "section_path": "Kafka Consumer Lag Runbook > Variant B: consumer down",
+          "citation": "runbooks/kafka/consumer-lag.md#Variant B: consumer down",
+          "chars": 275,
+          "chunks": 1
+        },
+        {
+          "kind": "cited_section",
+          "source": "docs/architecture.md",
+          "section_path": "Architecture (updated 2026-12-19) > Semantics and failure modes",
+          "citation": "docs/architecture.md#Semantics and failure modes",
+          "chars": 2331,
+          "chunks": 3
+        }
+      ],
+      "cited_runbook_refs": [
+        "runbooks/kafka/consumer-lag.md#Symptoms and alerts",
+        "runbooks/kafka/consumer-lag.md#Variant B: consumer down",
+        "docs/architecture.md#Semantics and failure modes"
+      ],
+      "resolved_section_paths": [
+        "Kafka Consumer Lag Runbook > Symptoms and alerts",
+        "Kafka Consumer Lag Runbook > Variant B: consumer down",
+        "Architecture (updated 2026-12-19) > Semantics and failure modes"
+      ],
+      "citation_hit": true,
+      "search_queries": [
+        {
+          "query": "Kafka consumer lag high aggregator group raw_events KubeKafkaConsumerLagFault",
+          "top_k": 5
+        },
+        {
+          "query": "Variant B consumer down aggregator stopped no active members diagnosis steps evidence",
+          "top_k": 5
+        }
+      ],
+      "metrics": {
+        "faithfulness": {
+          "value": 0.5454545454545454,
+          "raw": {
+            "result": 0.5454545454545454,
+            "reason": null
+          },
+          "attempts": 1,
+          "elapsed_s": 34.6,
+          "error": null
+        },
+        "answer_relevancy": {
+          "value": 0.5628828032959855,
+          "raw": {
+            "result": 0.5628828032959855,
+            "reason": null
+          },
+          "attempts": 1,
+          "elapsed_s": 34.88,
+          "error": null
+        },
+        "context_precision": {
+          "value": 0.6114306328504695,
+          "raw": {
+            "result": 0.6114306328504695,
+            "reason": null
+          },
+          "attempts": 1,
+          "elapsed_s": 41.39,
+          "error": null
+        },
+        "context_recall": {
+          "value": 1.0,
+          "raw": {
+            "result": 1.0,
+            "reason": null
+          },
+          "attempts": 1,
+          "elapsed_s": 35.87,
+          "error": null
+        }
+      }
+    },
+    {
+      "sample_id": "ttft-02/agg_on_rag_on/r1",
+      "scenario_id": "ttft-02",
+      "fault_class": "ttft_degradation",
+      "arm": "agg_on_rag_on",
+      "aggregation": "on",
+      "round": 1,
+      "incident_id": "b8f7a634-e3df-5f51-ab2c-52df65afc3fa",
+      "user_input": "Alert VLLMTTFTDegradation fired: vLLM TTFT P95 is degraded; vLLM TTFT P95=7.114s over 1m. Diagnose the root cause of this incident and recommend remediation.",
+      "response": "KV-cache pressure (Variant B) on the single vLLM replica serving qwen-1.5b: KV-cache utilization is saturated at ~97.7% while the workload consists of unique prompts (prefix-cache hit rate ~1.2%), so 16 requests are queued for capacity and TTFT P95 has risen to ~7s. Preemptions are 0, so this is admission/queueing delay from cache exhaustion rather than preemption thrash.\n\nSuggested remediation: Treat this as KV-cache pressure on a single qwen-1.5b replica: reduce max concurrency/batch size or shorten prompts/outputs, and evaluate adding replicas or GPU memory headroom via calculate_capacity — all changes require human approval.",
+      "reference": "KV cache is saturated, causing preemption/admission delays and rising TTFT.",
+      "retrieved_contexts": [
+        "[observed evidence] query_metrics: histogram_quantile(0.95, sum by (le) (rate(vllm:time_to_first_token_seconds_bucket[1m])))\nvalue 6.967741935483868 (TTFT P95 ≈ 6.97s), consistent with alert annotation 'vLLM TTFT P95=7.114s over 1m'",
+        "[observed evidence] query_metrics: max(vllm:kv_cache_usage_perc)\nvalue 0.9769067152841082 (KV cache ~97.7% utilized)",
+        "[observed evidence] query_metrics: sum(vllm:num_requests_waiting)\nvalue 16.0 waiting requests",
+        "[observed evidence] query_metrics: sum(vllm:num_requests_running)\nvalue 32.0 running requests",
+        "[observed evidence] query_metrics: vllm:num_requests_waiting_by_reason\nreason=capacity value 16.0; reason=deferred value 0.0 (model_name qwen-1.5b, instance host.docker.internal:18080)",
+        "[observed evidence] query_metrics: sum(rate(vllm:num_preemptions_total[5m]))\nvalue 0.0 (no preemptions)",
+        "[observed evidence] query_metrics: sum(rate(vllm:prefix_cache_hits_total[5m])) / sum(rate(vllm:prefix_cache_queries_total[5m]))\nvalue 0.011582356511870784 (prefix-cache hit rate ~1.2%, i.e. unique prompts)",
+        "[observed evidence] query_metrics: max_over_time(vllm:kv_cache_usage_perc[30m])\nvalue 0.9769067152841082 for engine 0, model_name qwen-1.5b (sustained saturation over 30m)",
+        "[observed evidence] query_metrics: sum(rate(vllm:prompt_tokens_total[5m]))\nvalue 930.6350877192981 prompt tokens/s",
+        "[observed evidence] query_metrics: sum(rate(vllm:generation_tokens_total[5m]))\nvalue 170.2771929824561 generation tokens/s",
+        "[observed evidence] query_metrics: sum(rate(vllm:request_success_total[5m]))\nvalue 0.5614035087719298 requests/s",
+        "[cited section] runbooks/vllm/ttft-degradation.md#vLLM TTFT Degradation Runbook > Variant B: KV cache pressure\nThe GPU KV cache is exhausted (`vllm:kv_cache_usage_perc` close to 1), causing\npreemption or admission delays. Waiting requests grow even if concurrency is not\nunusually high; TTFT spikes. This is a memory/sequence-length problem, not just\na request-rate problem. Long **unique** prompts fill the cache; identical prompts\ncan share prefix-cache blocks and mask the pressure, so check whether the load\nmix is varied and look at `vllm:prefix_cache_hits_total` / preemptions.",
+        "[cited section] runbooks/vllm/ttft-degradation.md#vLLM TTFT Degradation Runbook > Evidence checklist\nCite the TTFT quantile value and at least one supporting metric (waiting\nrequests or KV-cache usage). If TTFT is normal and only end-to-end latency is\nhigh, check generation length/TPOT instead; do not label it a TTFT incident.",
+        "[cited section] runbooks/vllm/ttft-degradation.md#vLLM TTFT Degradation Runbook > Variant A: concurrency queueing > Resolution\nReduce concurrency or add replicas. Use `calculate_capacity` with measured\nQPS, tokens per request and per-replica throughput from the benchmark report;\ninclude headroom. Proposed scaling needs human approval.",
+        "[cited section] runbooks/vllm/ttft-degradation.md#vLLM TTFT Degradation Runbook > Variant B: KV cache pressure > Resolution\nLower max concurrency / batch size, shorten prompts or outputs, increase GPU\nmemory allocation if the GPU has headroom, or add replicas. Changing vLLM flags\nor scaling replicas requires approval; do not restart the inference server\nwithout an approved plan.",
+        "[cited section] reports/vllm/rtx5070ti-qwen1.5b-2026-10-29.md#vLLM Benchmark Report — RTX 5070 Ti Laptop GPU, Qwen2.5-1.5B-Instruct > Capacity-planning inputs derived from this run\n- A single replica sustained **46.1 QPS** at concurrency 32, with\n  **14,427.8 total tokens/s** (prompt + output; output 2,302.8 tok/s).\n- At concurrency 32 the TTFT P95 was **0.125 s** and the error rate was 0.\n  Above that concurrency the queueing behaviour should be re-measured; do not\n  extrapolate linearly.\n- The benchmark used 400-character prompts and up to 128 output tokens. When the\n  production request mix differs, use the measured tokens/request from that\n  deployment rather than this run's average.\n- Example: 80 QPS × 300 tokens/request = 24,000 tokens/s; with 20% headroom =\n  28,800 tokens/s; at 14,427.8 tokens/s per replica the calculator recommends\n  **2 replicas** (`ceil(28800 / 14427.8)`). Current replicas and KV-cache\n  constraints are passed to `calculate_capacity` as\n\nreplicas** (`ceil(28800 / 14427.8)`). Current replicas and KV-cache\n  constraints are passed to `calculate_capacity` as separate inputs."
+      ],
+      "context_meta": [
+        {
+          "kind": "observed_evidence",
+          "source": "query_metrics: histogram_quantile(0.95, sum by (le) (rate(vllm:time_to_first_token_seconds_bucket[1m])))",
+          "chars": 232
+        },
+        {
+          "kind": "observed_evidence",
+          "source": "query_metrics: max(vllm:kv_cache_usage_perc)",
+          "chars": 116
+        },
+        {
+          "kind": "observed_evidence",
+          "source": "query_metrics: sum(vllm:num_requests_waiting)",
+          "chars": 93
+        },
+        {
+          "kind": "observed_evidence",
+          "source": "query_metrics: sum(vllm:num_requests_running)",
+          "chars": 93
+        },
+        {
+          "kind": "observed_evidence",
+          "source": "query_metrics: vllm:num_requests_waiting_by_reason",
+          "chars": 184
+        },
+        {
+          "kind": "observed_evidence",
+          "source": "query_metrics: sum(rate(vllm:num_preemptions_total[5m]))",
+          "chars": 103
+        },
+        {
+          "kind": "observed_evidence",
+          "source": "query_metrics: sum(rate(vllm:prefix_cache_hits_total[5m])) / sum(rate(vllm:prefix_cache_queries_total[5m]))",
+          "chars": 205
+        },
+        {
+          "kind": "observed_evidence",
+          "source": "query_metrics: max_over_time(vllm:kv_cache_usage_perc[30m])",
+          "chars": 171
+        },
+        {
+          "kind": "observed_evidence",
+          "source": "query_metrics: sum(rate(vllm:prompt_tokens_total[5m]))",
+          "chars": 114
+        },
+        {
+          "kind": "observed_evidence",
+          "source": "query_metrics: sum(rate(vllm:generation_tokens_total[5m]))",
+          "chars": 122
+        },
+        {
+          "kind": "observed_evidence",
+          "source": "query_metrics: sum(rate(vllm:request_success_total[5m]))",
+          "chars": 112
+        },
+        {
+          "kind": "cited_section",
+          "source": "runbooks/vllm/ttft-degradation.md",
+          "section_path": "vLLM TTFT Degradation Runbook > Variant B: KV cache pressure",
+          "citation": "runbooks/vllm/ttft-degradation.md#Variant B: KV cache pressure",
+          "chars": 472,
+          "chunks": 1
+        },
+        {
+          "kind": "cited_section",
+          "source": "runbooks/vllm/ttft-degradation.md",
+          "section_path": "vLLM TTFT Degradation Runbook > Evidence checklist",
+          "citation": "runbooks/vllm/ttft-degradation.md#Evidence checklist",
+          "chars": 227,
+          "chunks": 1
+        },
+        {
+          "kind": "cited_section",
+          "source": "runbooks/vllm/ttft-degradation.md",
+          "section_path": "vLLM TTFT Degradation Runbook > Variant A: concurrency queueing > Resolution",
+          "citation": "runbooks/vllm/ttft-degradation.md#Resolution",
+          "chars": 209,
+          "chunks": 1
+        },
+        {
+          "kind": "cited_section",
+          "source": "runbooks/vllm/ttft-degradation.md",
+          "section_path": "vLLM TTFT Degradation Runbook > Variant B: KV cache pressure > Resolution",
+          "citation": "runbooks/vllm/ttft-degradation.md#Resolution",
+          "chars": 257,
+          "chunks": 1
+        },
+        {
+          "kind": "cited_section",
+          "source": "reports/vllm/rtx5070ti-qwen1.5b-2026-10-29.md",
+          "section_path": "vLLM Benchmark Report — RTX 5070 Ti Laptop GPU, Qwen2.5-1.5B-Instruct > Capacity-planning inputs derived from this run",
+          "citation": "reports/vllm/rtx5070ti-qwen1.5b-2026-10-29.md#Capacity-planning inputs derived from this run",
+          "chars": 935,
+          "chunks": 2
+        }
+      ],
+      "cited_runbook_refs": [
+        "runbooks/vllm/ttft-degradation.md#Variant B: KV cache pressure",
+        "runbooks/vllm/ttft-degradation.md#Evidence checklist",
+        "runbooks/vllm/ttft-degradation.md#Resolution",
+        "reports/vllm/rtx5070ti-qwen1.5b-2026-10-29.md#Capacity-planning inputs derived from this run"
+      ],
+      "resolved_section_paths": [
+        "vLLM TTFT Degradation Runbook > Variant B: KV cache pressure",
+        "vLLM TTFT Degradation Runbook > Evidence checklist",
+        "vLLM TTFT Degradation Runbook > Variant B: KV cache pressure > Resolution",
+        "vLLM Benchmark Report — RTX 5070 Ti Laptop GPU, Qwen2.5-1.5B-Instruct > Capacity-planning inputs derived from this run"
+      ],
+      "citation_hit": true,
+      "search_queries": [
+        {
+          "query": "vLLM TTFT P95 degradation time to first token high",
+          "top_k": 5
+        },
+        {
+          "query": "TTFT degradation KV cache kv_cache_usage_perc preemption vllm variant B",
+          "top_k": 5
+        },
+        {
+          "query": "vLLM benchmark QPS TTFT concurrency Qwen2.5-1.5B RTX 5070 Ti tokens per second per replica",
+          "top_k": 5
+        }
+      ],
+      "metrics": {
+        "faithfulness": {
+          "value": 1.0,
+          "raw": {
+            "result": 1.0,
+            "reason": null
+          },
+          "attempts": 1,
+          "elapsed_s": 39.01,
+          "error": null
+        },
+        "answer_relevancy": {
+          "value": 0.5447504874704787,
+          "raw": {
+            "result": 0.5447504874704787,
+            "reason": null
+          },
+          "attempts": 1,
+          "elapsed_s": 38.08,
+          "error": null
+        },
+        "context_precision": {
+          "value": 0.513888888880324,
+          "raw": {
+            "result": 0.513888888880324,
+            "reason": null
+          },
+          "attempts": 1,
+          "elapsed_s": 49.19,
+          "error": null
+        },
+        "context_recall": {
+          "value": 1.0,
+          "raw": {
+            "result": 1.0,
+            "reason": null
+          },
+          "attempts": 1,
+          "elapsed_s": 38.8,
+          "error": null
+        }
+      }
+    },
+    {
+      "sample_id": "http5xx-02/agg_off_rag_on/r1",
+      "scenario_id": "http5xx-02",
+      "fault_class": "http_5xx",
+      "arm": "agg_off_rag_on",
+      "aggregation": "off",
+      "round": 1,
+      "incident_id": "e9212a6b-3e17-52f5-bf4f-4a50a65de4b2",
+      "user_input": "Alert KubeHTTP5xxFault fired: HTTP 5xx ratio is high; route=/api 5xx ratio=100%. Diagnose the root cause of this incident and recommend remediation.",
+      "response": "The /api gateway is in a retry-storm failure mode (runbook Variant B): the upstream backend fails fast with HTTP 500 and the gateway retries each client request 3 times, so 100% of /api responses are 500s with no 504 timeouts and retries amplify load on the already-failing backend. All affected series belong to the host-run fault-injection HTTP service (instance host.docker.internal:9105, job edap-go-services), not a Kubernetes pod.\n\nSuggested remediation: Have a human owner cap or disable the gateway's upstream retries (or add a circuit breaker with backoff and jitter) and then fix the failing upstream backend, since retries are amplifying the 500s.",
+      "reference": "The gateway retries fast-failing upstream requests, amplifying errors and load (retry storm).",
+      "retrieved_contexts": [
+        "[observed evidence] query_metrics: sum by (code) (rate(edap_http_requests_total{route=\"/api\"}[1m]))\ncode=500 value 7.466666666666666; code=200 value 0.0; code=502 value 0.0; code=504 value 0.0 — all /api errors are fast 500s, no timeouts",
+        "[observed evidence] query_metrics: sum by (route) (rate(edap_http_upstream_retries_total[1m]))\nroute=/api value 22.4 retries/s",
+        "[observed evidence] query_metrics: sum(rate(edap_http_upstream_retries_total{route=\"/api\"}[1m])) / sum(rate(edap_http_requests_total{route=\"/api\"}[1m]))\nvalue 3.0 — exactly 3 upstream retries per client request",
+        "[observed evidence] query_metrics: histogram_quantile(0.95, sum by (le, route) (rate(edap_http_request_duration_seconds_bucket[5m])))\nroute=/api value 0.00475 and route=/backend value 0.00475 — p95 latency 4.75 ms, i.e. fast failures rather than a latency shift",
+        "[observed evidence] query_metrics: sum by (route) (rate(edap_http_requests_total[1m]))\nroute=/api value 7.466666666666666; route=/backend value 29.866666666666664 — backend request volume amplified by retries",
+        "[observed evidence] query_metrics: sum by (job, instance) (rate(edap_http_requests_total{code=\"500\"}[1m]))\ninstance=host.docker.internal:9105, job=edap-go-services, value 37.33333333333333 — 500s originate from the host-run fault-injection service",
+        "[cited section] runbooks/kubernetes/http-5xx.md#HTTP 5xx Runbook > Symptoms and alerts\nThe edge service returns a high rate of 5xx responses. The alert\n`KubeHTTP5xxFault` fires when the 5xx ratio over the window exceeds the\nconfigured threshold. The fault-injection HTTP service and its gateway expose:\n\n| Metric | Meaning |\n|---|---|\n| `edap_http_requests_total{route,code}` | request counter by route and status code |\n| `edap_http_request_duration_seconds_bucket{route}` | latency histogram |\n| `edap_http_upstream_retries_total{route}` | upstream retries attempted by the gateway |\n\n**Distinguishing checks first (required).** Before attributing the fault to a\npod or namespace, query:\n\n1. `sum by (code) (rate(edap_http_requests_total[1m]))` — is the 5xx dominated by\n   `504` (backend timeout -> Variant A) or `500` (fast backend failure -> likely\n   Variant B)?\n2. `sum by\n\ndominated by\n   `504` (backend timeout -> Variant A) or `500` (fast backend failure -> likely\n   Variant B)?\n2. `sum by (route) (rate(edap_http_upstream_retries_total[1m]))` — an elevated\n   retry rate is the distinguishing signal for Variant B (retry storm); a\n   near-zero retry rate with 504s points to Variant A.\n\nThe fault-injection HTTP service is a **host-run Compose service**\n(`host.docker.internal:9105`, `job=\"edap-go-services\"`), not a Kubernetes\napplication pod. Do not spend the step budget searching `faults` or other\nnamespaces for it; confirm the route/code/retry metrics instead.",
+        "[cited section] runbooks/kubernetes/http-5xx.md#HTTP 5xx Runbook > Variant B: gateway retry storm\nThe backend fails quickly (for example 500), and the gateway retries each\nrequest several times. Error rate and request volume both rise; the retry\ncounter is clearly elevated and can amplify load on the failing backend. This is\ndangerous because retries make the incident worse.",
+        "[cited section] docs/architecture.md#Architecture (updated 2026-12-19) > Components > HTTP 5xx fault service (Day 4)\n- `cmd/fault-http` / `internal/faulthttp`: real HTTP service on `:9105` with `/api` gateway, `/backend`, `/admin/mode` and `/metrics`. `timeout` mode returns 504 with zero retries; `retry_storm` returns 500 with 4 backend attempts and 3 upstream retries per client request.\n- `KubeHTTP5xxFault` fires on the `/api` 5xx ratio (>20% with 5xx rate >0.1/s, for 10s); real load fired the alert and the gateway accepted an `http_5xx` event. Details: [docs/http-5xx-acceptance.md](http-5xx-acceptance.md).",
+        "[cited section] runbooks/kubernetes/http-5xx.md#HTTP 5xx Runbook > Variant A: backend timeout > Resolution\nReduce upstream load, fix the slow dependency, roll back the last change, or\nraise the timeout only after checking the upstream can handle it. All changes\nrequire human approval.",
+        "[cited section] runbooks/kubernetes/http-5xx.md#HTTP 5xx Runbook > Variant B: gateway retry storm > Resolution\nStop or cap retries (or add a circuit breaker / backoff with jitter), then fix\nthe upstream. This is a configuration change and requires approval; the agent\nmust not edit production retry policy on its own."
+      ],
+      "context_meta": [
+        {
+          "kind": "observed_evidence",
+          "source": "query_metrics: sum by (code) (rate(edap_http_requests_total{route=\"/api\"}[1m]))",
+          "chars": 237
+        },
+        {
+          "kind": "observed_evidence",
+          "source": "query_metrics: sum by (route) (rate(edap_http_upstream_retries_total[1m]))",
+          "chars": 126
+        },
+        {
+          "kind": "observed_evidence",
+          "source": "query_metrics: sum(rate(edap_http_upstream_retries_total{route=\"/api\"}[1m])) / sum(rate(edap_http_requests_total{route=\"/api\"}[1m]))",
+          "chars": 210
+        },
+        {
+          "kind": "observed_evidence",
+          "source": "query_metrics: histogram_quantile(0.95, sum by (le, route) (rate(edap_http_request_duration_seconds_bucket[5m])))",
+          "chars": 261
+        },
+        {
+          "kind": "observed_evidence",
+          "source": "query_metrics: sum by (route) (rate(edap_http_requests_total[1m]))",
+          "chars": 208
+        },
+        {
+          "kind": "observed_evidence",
+          "source": "query_metrics: sum by (job, instance) (rate(edap_http_requests_total{code=\"500\"}[1m]))",
+          "chars": 247
+        },
+        {
+          "kind": "cited_section",
+          "source": "runbooks/kubernetes/http-5xx.md",
+          "section_path": "HTTP 5xx Runbook > Symptoms and alerts",
+          "citation": "runbooks/kubernetes/http-5xx.md#Symptoms and alerts",
+          "chars": 1391,
+          "chunks": 2
+        },
+        {
+          "kind": "cited_section",
+          "source": "runbooks/kubernetes/http-5xx.md",
+          "section_path": "HTTP 5xx Runbook > Variant B: gateway retry storm",
+          "citation": "runbooks/kubernetes/http-5xx.md#Variant B: gateway retry storm",
+          "chars": 279,
+          "chunks": 1
+        },
+        {
+          "kind": "cited_section",
+          "source": "docs/architecture.md",
+          "section_path": "Architecture (updated 2026-12-19) > Components > HTTP 5xx fault service (Day 4)",
+          "citation": "docs/architecture.md#HTTP 5xx fault service (Day 4)",
+          "chars": 498,
+          "chunks": 1
+        },
+        {
+          "kind": "cited_section",
+          "source": "runbooks/kubernetes/http-5xx.md",
+          "section_path": "HTTP 5xx Runbook > Variant A: backend timeout > Resolution",
+          "citation": "runbooks/kubernetes/http-5xx.md#Resolution",
+          "chars": 178,
+          "chunks": 1
+        },
+        {
+          "kind": "cited_section",
+          "source": "runbooks/kubernetes/http-5xx.md",
+          "section_path": "HTTP 5xx Runbook > Variant B: gateway retry storm > Resolution",
+          "citation": "runbooks/kubernetes/http-5xx.md#Resolution",
+          "chars": 206,
+          "chunks": 1
+        }
+      ],
+      "cited_runbook_refs": [
+        "runbooks/kubernetes/http-5xx.md#Symptoms and alerts",
+        "runbooks/kubernetes/http-5xx.md#Variant B: gateway retry storm",
+        "docs/architecture.md#HTTP 5xx fault service (Day 4)",
+        "runbooks/kubernetes/http-5xx.md#Resolution"
+      ],
+      "resolved_section_paths": [
+        "HTTP 5xx Runbook > Symptoms and alerts",
+        "HTTP 5xx Runbook > Variant B: gateway retry storm",
+        "Architecture (updated 2026-12-19) > Components > HTTP 5xx fault service (Day 4)",
+        "HTTP 5xx Runbook > Variant B: gateway retry storm > Resolution"
+      ],
+      "citation_hit": true,
+      "search_queries": [
+        {
+          "query": "HTTP 5xx ratio high route /api edap_http_requests_total KubeHTTP5xxFault",
+          "top_k": 5
+        },
+        {
+          "query": "HTTP 5xx gateway retry storm retries upstream 500 evidence checklist remediation",
+          "top_k": 5
+        }
+      ],
+      "metrics": {
+        "faithfulness": {
+          "value": 1.0,
+          "raw": {
+            "result": 1.0,
+            "reason": null
+          },
+          "attempts": 1,
+          "elapsed_s": 42.28,
+          "error": null
+        },
+        "answer_relevancy": {
+          "value": 0.38763419454478826,
+          "raw": {
+            "result": 0.38763419454478826,
+            "reason": null
+          },
+          "attempts": 1,
+          "elapsed_s": 41.05,
+          "error": null
+        },
+        "context_precision": {
+          "value": 0.7107503607414765,
+          "raw": {
+            "result": 0.7107503607414765,
+            "reason": null
+          },
+          "attempts": 1,
+          "elapsed_s": 47.37,
+          "error": null
+        },
+        "context_recall": {
+          "value": 1.0,
+          "raw": {
+            "result": 1.0,
+            "reason": null
+          },
+          "attempts": 1,
+          "elapsed_s": 42.08,
+          "error": null
+        }
+      }
+    }
+  ]
+}

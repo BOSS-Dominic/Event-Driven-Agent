@@ -105,30 +105,54 @@ story.
       KV-cache pressure). Alert rules fixed for fast crashloops, PVC and lag;
       evidence: [docs/fault-matrix.md](fault-matrix.md), [docs/eval-results.md](eval-results.md).
 - [x] 192-task live evaluation ([docs/eval-results.md](eval-results.md));
-      negatives 4/4; 384 diagnoses, 2,379 LLM calls.
-- [ ] RAGAS subset; reliability tests (kill consumer, duplicate delivery,
-      replay); DLQ replay tool.
-- [x] Grafana 4-board set provisioned as code ([docs/grafana.md](grafana.md)):
-      Event Pipeline, Kafka & Consumer Lag, HTTP 5xx & API Health live with real
-      data; vLLM Serving board provisioned with queries but "No data" pending
-      vLLM wiring; Kafka broker/JMX and tool-service scrape noted as gaps.
-- [ ] README, architecture diagram, 90-second demo, per-role resume bullets,
-      interview script.
+      negatives 4/4 live (unauthorized sample rerun against a live pod);
+      384 diagnoses, 2,379 LLM calls.
+- [x] Reliability suite + DLQ replay ([docs/reliability.md](reliability.md)):
+      331/331 checks, 4 scenarios — 120-event mid-stream hard kill/restart
+      (120/120 incidents, 0 lost, 0 duplicates, ~22 s recovery), duplicate
+      delivery (processed 2 / duplicate 2 / suppressed 2), committed-offset
+      replay (0 new incidents), poison→DLQ→`dlq-replay` (9 incidents over 3
+      fingerprints × 3 windows, provenance/repairs verified); 18 Go tests.
+- [x] Grafana 5-board set provisioned as code ([docs/grafana.md](grafana.md)):
+      Event Pipeline, Kafka & Consumer Lag, HTTP 5xx & API Health, vLLM Serving
+      (live since 12/19) and Kafka Runtime (Tier 3); all five live with real
+      data and screenshots; tool-service (`:9104`), vLLM (`:18080`) and
+      kafka-exporter (`:9308`) scraped.
+- [x] README, architecture diagram, tested 90-second demo script
+      ([docs/demo.md](demo.md), `scripts/demo_90s.ps1`), per-role resume bullets
+      and interview script ([docs/resume.md](resume.md)). Video recording itself
+      is a manual capture (no screen recorder installed in this environment).
 
 ## Tier 2 — extended additions (complete by 2026-12-27)
 
 - [x] Postgres 16 for executor audit/approval/action state (Compose `postgres`
       on host port 5433; in-memory store for unit tests); real Postgres integration
       tests pass. (SQLite fallback was not needed.)
-- [ ] Qdrant vector store, switchable with Chroma (`VECTOR_STORE`).
-- [ ] RAGAS (faithfulness / context precision) on an evaluation subset, versioned.
-- [ ] OpenTelemetry tracing across Go/Python; W3C traceparent through Kafka
-      headers; Tempo/Jaeger + Grafana.
+- [x] Qdrant vector store, switchable with Chroma (`RAG_VECTOR_STORE=qdrant`):
+      live Qdrant 1.15.5 (`edap-qdrant`, Compose), 214-point collection, 33/33
+      top-5 citation parity with Chroma, Qdrant FastMCP path verified on
+      `:18067`; Chroma remains the default. Top-k 3/5/8 tuning: source hit@k
+      1.000 all, agent citation hit 0.938@3 → 1.000@5/8 → keep default 5
+      ([docs/rag.md](rag.md), [docs/ragas.md](ragas.md), `eval/results/topk-*`).
+- [x] RAGAS (real `ragas==0.4.4`, not a fallback) on 12 RAG-on E2 answers:
+      faithfulness 0.8337, answer relevancy 0.6724, context precision 0.7274,
+      context recall 0.9167 (replicate run in `-r2`); judge/embeddings/prompts
+      versioned in `eval/results/ragas-2026-12-19*`, method + findings in
+      [docs/ragas.md](ragas.md).
+- [ ] OpenTelemetry tracing across Go/Python (W3C traceparent through Kafka
+      headers) + Tempo/Jaeger + Grafana — planned next; the only remaining
+      Tier 2 item.
 - [x] Makefile one-command targets (`test`, `lint`, `build`, `up/down`, `eval`,
       `docs`, `tier3-*`) and GitHub Actions CI (`.github/workflows/ci.yml`:
       Go vet/test/build, Python ruff + unit tests, YAML/harness syntax).
-- [ ] k6 load test report: throughput, P95, lag, 0 lost events, duplicate action rate 0.
-- [ ] Platform self-observability: lag/DLQ/error-rate alerts, runbooks.
+- [x] k6 load test report ([docs/loadtest.md](loadtest.md)): k6 v1.8.3, 300
+      events/30 s at 10 req/s, 300/300 HTTP 202, p95 18.9 ms, 0 lost events,
+      6 incidents → 6 actions, duplicate action rate 0, aggregator lag 0 at peak;
+      kind aggregator briefly paused to avoid dual-aggregator duplicates.
+- [x] Platform self-observability ([docs/platform-observability.md](platform-observability.md)):
+      6 PrometheusRule alerts (`platform-self`) all health=ok; `PlatformAggregatorDLQGrowth`
+      and `PlatformLagExporterDown` fired and resolved live; 6 runbooks; routing
+      intentionally left on Alertmanager `null` receiver (no gateway incidents).
 
 ## Tier 3 — prioritized additions (committed, 2026-12-28–29)
 

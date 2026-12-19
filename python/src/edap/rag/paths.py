@@ -27,11 +27,25 @@ def corpus_paths() -> tuple[str, ...]:
     return DEFAULT_CORPUS_PATHS
 
 
-def persist_dir() -> Path:
+def persist_dir(backend: str | None = None) -> Path:
+    """Directory for the local index (Chroma) or run artifacts (manifest/chunks).
+
+    Defaults to the legacy ``.edap/rag/chroma``. When the selected backend is
+    Qdrant and the configured path is still that legacy Chroma default (for
+    example because ``.env`` was written before the Qdrant backend existed), the
+    Qdrant artifacts go to ``.edap/rag/qdrant`` instead so they never overwrite
+    the Chroma ``manifest.json``/``chunks.jsonl``. An explicitly customised path
+    is always respected.
+    """
+    selected = (backend or backend_name()).strip().lower()
     raw = os.getenv("RAG_PERSIST_DIR", "").strip()
     if raw:
-        return Path(raw).expanduser().resolve()
-    return find_repo_root() / ".edap" / "rag" / "chroma"
+        path = Path(raw).expanduser().resolve()
+    else:
+        path = (find_repo_root() / ".edap" / "rag" / "chroma").resolve()
+    if selected == "qdrant" and path.name == "chroma" and path.parent.name == "rag":
+        return path.parent / "qdrant"
+    return path
 
 
 def collection_name() -> str:
@@ -39,4 +53,27 @@ def collection_name() -> str:
 
 
 def backend_name() -> str:
-    return os.getenv("RAG_VECTOR_STORE", "chroma").lower()
+    return os.getenv("RAG_VECTOR_STORE", "chroma").strip().lower()
+
+
+def qdrant_url() -> str:
+    return os.getenv("RAG_QDRANT_URL", "http://127.0.0.1:6333").strip()
+
+
+def qdrant_api_key() -> str | None:
+    raw = os.getenv("RAG_QDRANT_API_KEY", "").strip()
+    return raw or None
+
+
+def qdrant_path() -> str | None:
+    """Optional embedded/local Qdrant storage directory (no server needed)."""
+    raw = os.getenv("RAG_QDRANT_PATH", "").strip()
+    return raw or None
+
+
+def qdrant_timeout() -> float:
+    raw = os.getenv("RAG_QDRANT_TIMEOUT", "10").strip()
+    try:
+        return float(raw)
+    except ValueError:
+        return 10.0

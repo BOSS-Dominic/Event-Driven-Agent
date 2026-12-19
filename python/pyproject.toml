@@ -26,6 +26,8 @@ dependencies = [
   "aiokafka>=0.11",
   "python-dotenv>=1.0",
   "chromadb>=1.5,<2.0",
+  # Optional Qdrant backend (RAG_VECTOR_STORE=qdrant); Chroma stays the default.
+  "qdrant-client>=1.15,<1.16",
   "pyyaml>=6.0",
 ]
 

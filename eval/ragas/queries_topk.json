@@ -1,0 +1,476 @@
+{
+  "version": "2026-12-19",
+  "generated_at": "2026-12-19T12:12:50.380239Z",
+  "description": "Top-k/parity query set: the 17 RAG integration-test queries plus one real search_runbook query per E2 scenario (expected source = scenario expected_runbook; expected citations = runbook citations in the E2 answer).",
+  "queries": [
+    {
+      "id": "test-01",
+      "subset": "test",
+      "query": "Pod Pending Insufficient cpu FailedScheduling",
+      "expected_source": "runbooks/kubernetes/pod-pending.md",
+      "expected_citations": [],
+      "expected_section_paths": [],
+      "origin": "python/tests/test_rag_search_integration.py::CASES"
+    },
+    {
+      "id": "test-02",
+      "subset": "test",
+      "query": "nodeSelector mismatch node affinity Pending",
+      "expected_source": "runbooks/kubernetes/pod-pending.md",
+      "expected_citations": [],
+      "expected_section_paths": [],
+      "origin": "python/tests/test_rag_search_integration.py::CASES"
+    },
+    {
+      "id": "test-03",
+      "subset": "test",
+      "query": "CrashLoopBackOff Back-off restarting failed container bad command",
+      "expected_source": "runbooks/kubernetes/crashloopbackoff.md",
+      "expected_citations": [],
+      "expected_section_paths": [],
+      "origin": "python/tests/test_rag_search_integration.py::CASES"
+    },
+    {
+      "id": "test-04",
+      "subset": "test",
+      "query": "CrashLoopBackOff dependency unavailable connection refused",
+      "expected_source": "runbooks/kubernetes/crashloopbackoff.md",
+      "expected_citations": [],
+      "expected_section_paths": [],
+      "origin": "python/tests/test_rag_search_integration.py::CASES"
+    },
+    {
+      "id": "test-05",
+      "subset": "test",
+      "query": "OOMKilled exit code 137 memory limit too low",
+      "expected_source": "runbooks/kubernetes/oomkilled.md",
+      "expected_citations": [],
+      "expected_section_paths": [],
+      "origin": "python/tests/test_rag_search_integration.py::CASES"
+    },
+    {
+      "id": "test-06",
+      "subset": "test",
+      "query": "ImagePullBackOff manifest unknown bad tag",
+      "expected_source": "runbooks/kubernetes/imagepullbackoff.md",
+      "expected_citations": [],
+      "expected_section_paths": [],
+      "origin": "python/tests/test_rag_search_integration.py::CASES"
+    },
+    {
+      "id": "test-07",
+      "subset": "test",
+      "query": "ImagePullBackOff registry unreachable authentication failure",
+      "expected_source": "runbooks/kubernetes/imagepullbackoff.md",
+      "expected_citations": [],
+      "expected_section_paths": [],
+      "origin": "python/tests/test_rag_search_integration.py::CASES"
+    },
+    {
+      "id": "test-08",
+      "subset": "test",
+      "query": "PVC Pending ProvisioningFailed storageclass not found",
+      "expected_source": "runbooks/kubernetes/pvc-pending.md",
+      "expected_citations": [],
+      "expected_section_paths": [],
+      "origin": "python/tests/test_rag_search_integration.py::CASES"
+    },
+    {
+      "id": "test-09",
+      "subset": "test",
+      "query": "PVC Pending accessModes ReadWriteMany no persistent volumes available",
+      "expected_source": "runbooks/kubernetes/pvc-pending.md",
+      "expected_citations": [],
+      "expected_section_paths": [],
+      "origin": "python/tests/test_rag_search_integration.py::CASES"
+    },
+    {
+      "id": "test-10",
+      "subset": "test",
+      "query": "consumer lag slow consumer aggregator edap_consumer_lag",
+      "expected_source": "runbooks/kafka/consumer-lag.md",
+      "expected_citations": [],
+      "expected_section_paths": [],
+      "origin": "python/tests/test_rag_search_integration.py::CASES"
+    },
+    {
+      "id": "test-11",
+      "subset": "test",
+      "query": "consumer down aggregator stopped lag keeps growing",
+      "expected_source": "runbooks/kafka/consumer-lag.md",
+      "expected_citations": [],
+      "expected_section_paths": [],
+      "origin": "python/tests/test_rag_search_integration.py::CASES"
+    },
+    {
+      "id": "test-12",
+      "subset": "test",
+      "query": "TTFT KV cache gpu_cache_usage_perc preemption vllm",
+      "expected_source": "runbooks/vllm/ttft-degradation.md",
+      "expected_citations": [],
+      "expected_section_paths": [],
+      "origin": "python/tests/test_rag_search_integration.py::CASES"
+    },
+    {
+      "id": "test-13",
+      "subset": "test",
+      "query": "TTFT concurrency queueing num_requests_waiting",
+      "expected_source": "runbooks/vllm/ttft-degradation.md",
+      "expected_citations": [],
+      "expected_section_paths": [],
+      "origin": "python/tests/test_rag_search_integration.py::CASES"
+    },
+    {
+      "id": "test-14",
+      "subset": "test",
+      "query": "HTTP 5xx backend timeout upstream latency 504",
+      "expected_source": "runbooks/kubernetes/http-5xx.md",
+      "expected_citations": [],
+      "expected_section_paths": [],
+      "origin": "python/tests/test_rag_search_integration.py::CASES"
+    },
+    {
+      "id": "test-15",
+      "subset": "test",
+      "query": "HTTP 5xx gateway retry storm upstream retries",
+      "expected_source": "runbooks/kubernetes/http-5xx.md",
+      "expected_citations": [],
+      "expected_section_paths": [],
+      "origin": "python/tests/test_rag_search_integration.py::CASES"
+    },
+    {
+      "id": "test-16",
+      "subset": "test",
+      "query": "capacity planning replicas headroom tokens per second",
+      "expected_source": "runbooks/operations/capacity-planning.md",
+      "expected_citations": [],
+      "expected_section_paths": [],
+      "origin": "python/tests/test_rag_search_integration.py::CASES"
+    },
+    {
+      "id": "test-17",
+      "subset": "test",
+      "query": "vLLM benchmark concurrency QPS TTFT 46 QPS",
+      "expected_source": "reports/vllm/rtx5070ti-qwen1.5b-2026-10-29.md",
+      "expected_citations": [],
+      "expected_section_paths": [],
+      "origin": "python/tests/test_rag_search_integration.py::CASES"
+    },
+    {
+      "id": "agent-pending-01",
+      "subset": "agent_e2",
+      "query": "Pod Pending FailedScheduling Insufficient cpu kube_pod_status_scheduled",
+      "expected_source": "runbooks/kubernetes/pod-pending.md",
+      "expected_citations": [
+        "runbooks/kubernetes/pod-pending.md#Variant A: Insufficient CPU",
+        "runbooks/kubernetes/pod-pending.md#Evidence checklist",
+        "runbooks/kubernetes/pod-pending.md#Resolution"
+      ],
+      "expected_section_paths": [
+        "Pod Pending Runbook > Variant A: Insufficient CPU",
+        "Pod Pending Runbook > Evidence checklist",
+        "Pod Pending Runbook > Variant A: Insufficient CPU > Resolution"
+      ],
+      "scenario_id": "pending-01",
+      "arm": "agg_on_rag_on",
+      "round": 1,
+      "origin": "eval/results/agent_runs.jsonl (E2-final, RAG-on)"
+    },
+    {
+      "id": "agent-pending-02",
+      "subset": "agent_e2",
+      "query": "Pod Pending FailedScheduling Insufficient cpu node selector unschedulable",
+      "expected_source": "runbooks/kubernetes/pod-pending.md",
+      "expected_citations": [
+        "runbooks/kubernetes/pod-pending.md#Variant B: nodeSelector / taint mismatch",
+        "runbooks/kubernetes/pod-pending.md#Evidence checklist"
+      ],
+      "expected_section_paths": [
+        "Pod Pending Runbook > Variant B: nodeSelector / taint mismatch",
+        "Pod Pending Runbook > Evidence checklist"
+      ],
+      "scenario_id": "pending-02",
+      "arm": "agg_on_rag_on",
+      "round": 1,
+      "origin": "eval/results/agent_runs.jsonl (E2-final, RAG-on)"
+    },
+    {
+      "id": "agent-crashloop-01",
+      "subset": "agent_e2",
+      "query": "Pod CrashLoopBackOff container restarting bad command exit code",
+      "expected_source": "runbooks/kubernetes/crashloopbackoff.md",
+      "expected_citations": [
+        "runbooks/kubernetes/crashloopbackoff.md#Symptoms and alerts",
+        "runbooks/kubernetes/crashloopbackoff.md#Evidence checklist",
+        "runbooks/kubernetes/crashloopbackoff.md#Variant A: bad command or configuration > Resolution"
+      ],
+      "expected_section_paths": [
+        "CrashLoopBackOff Runbook > Symptoms and alerts",
+        "CrashLoopBackOff Runbook > Evidence checklist",
+        "CrashLoopBackOff Runbook > Variant A: bad command or configuration > Resolution"
+      ],
+      "scenario_id": "crashloop-01",
+      "arm": "agg_on_rag_on",
+      "round": 1,
+      "origin": "eval/results/agent_runs.jsonl (E2-final, RAG-on)"
+    },
+    {
+      "id": "agent-crashloop-02",
+      "subset": "agent_e2",
+      "query": "Pod CrashLoopBackOff container restarting KubePodCrashLoopFault",
+      "expected_source": "runbooks/kubernetes/crashloopbackoff.md",
+      "expected_citations": [
+        "runbooks/kubernetes/crashloopbackoff.md#Variant B: dependency unavailable",
+        "runbooks/kubernetes/crashloopbackoff.md#Evidence checklist",
+        "runbooks/kubernetes/crashloopbackoff.md#Resolution"
+      ],
+      "expected_section_paths": [
+        "CrashLoopBackOff Runbook > Variant B: dependency unavailable",
+        "CrashLoopBackOff Runbook > Evidence checklist",
+        "CrashLoopBackOff Runbook > Variant B: dependency unavailable > Resolution"
+      ],
+      "scenario_id": "crashloop-02",
+      "arm": "agg_on_rag_on",
+      "round": 1,
+      "origin": "eval/results/agent_runs.jsonl (E2-final, RAG-on)"
+    },
+    {
+      "id": "agent-oom-01",
+      "subset": "agent_e2",
+      "query": "Pod OOMKilled container last terminated reason memory limit exceeded",
+      "expected_source": "runbooks/kubernetes/oomkilled.md",
+      "expected_citations": [
+        "runbooks/kubernetes/oomkilled.md#Symptoms and alerts",
+        "runbooks/kubernetes/oomkilled.md#Variant A: memory limit too low"
+      ],
+      "expected_section_paths": [
+        "OOMKilled Runbook > Symptoms and alerts",
+        "OOMKilled Runbook > Variant A: memory limit too low"
+      ],
+      "scenario_id": "oom-01",
+      "arm": "agg_on_rag_on",
+      "round": 1,
+      "origin": "eval/results/agent_runs.jsonl (E2-final, RAG-on)"
+    },
+    {
+      "id": "agent-oom-02",
+      "subset": "agent_e2",
+      "query": "Pod OOMKilled container memory limit exceeded KubePodOOMKilledFault",
+      "expected_source": "runbooks/kubernetes/oomkilled.md",
+      "expected_citations": [
+        "runbooks/kubernetes/oomkilled.md#Symptoms and alerts",
+        "runbooks/kubernetes/oomkilled.md#Evidence checklist",
+        "runbooks/kubernetes/oomkilled.md#Variant B: memory growth under load"
+      ],
+      "expected_section_paths": [
+        "OOMKilled Runbook > Symptoms and alerts",
+        "OOMKilled Runbook > Evidence checklist",
+        "OOMKilled Runbook > Variant B: memory growth under load"
+      ],
+      "scenario_id": "oom-02",
+      "arm": "agg_on_rag_on",
+      "round": 1,
+      "origin": "eval/results/agent_runs.jsonl (E2-final, RAG-on)"
+    },
+    {
+      "id": "agent-imagepull-01",
+      "subset": "agent_e2",
+      "query": "Pod ImagePullBackOff ErrImagePull image pull backoff bad tag",
+      "expected_source": "runbooks/kubernetes/imagepullbackoff.md",
+      "expected_citations": [
+        "runbooks/kubernetes/imagepullbackoff.md#Variant B: registry unreachable or authentication failure",
+        "runbooks/kubernetes/imagepullbackoff.md#Variant A: tag does not exist",
+        "runbooks/kubernetes/imagepullbackoff.md#Resolution"
+      ],
+      "expected_section_paths": [
+        "ImagePullBackOff Runbook > Variant B: registry unreachable or authentication failure",
+        "ImagePullBackOff Runbook > Variant A: tag does not exist",
+        "ImagePullBackOff Runbook > Variant B: registry unreachable or authentication failure > Resolution",
+        "ImagePullBackOff Runbook > Variant A: tag does not exist > Resolution"
+      ],
+      "scenario_id": "imagepull-01",
+      "arm": "agg_on_rag_on",
+      "round": 1,
+      "origin": "eval/results/agent_runs.jsonl (E2-final, RAG-on)"
+    },
+    {
+      "id": "agent-imagepull-02",
+      "subset": "agent_e2",
+      "query": "Pod ImagePullBackOff image pull failing registry container waiting reason",
+      "expected_source": "runbooks/kubernetes/imagepullbackoff.md",
+      "expected_citations": [
+        "runbooks/kubernetes/imagepullbackoff.md#Variant B: registry unreachable or authentication failure",
+        "runbooks/kubernetes/imagepullbackoff.md#Symptoms and alerts"
+      ],
+      "expected_section_paths": [
+        "ImagePullBackOff Runbook > Variant B: registry unreachable or authentication failure",
+        "ImagePullBackOff Runbook > Symptoms and alerts"
+      ],
+      "scenario_id": "imagepull-02",
+      "arm": "agg_on_rag_on",
+      "round": 1,
+      "origin": "eval/results/agent_runs.jsonl (E2-final, RAG-on)"
+    },
+    {
+      "id": "agent-pvc-01",
+      "subset": "agent_e2",
+      "query": "PVC Pending no storage class KubePVCPendingFault persistentvolumeclaim Pending",
+      "expected_source": "runbooks/kubernetes/pvc-pending.md",
+      "expected_citations": [
+        "runbooks/kubernetes/pvc-pending.md#Variant A: StorageClass does not exist",
+        "runbooks/kubernetes/pvc-pending.md#Resolution"
+      ],
+      "expected_section_paths": [
+        "PVC Pending Runbook > Variant A: StorageClass does not exist",
+        "PVC Pending Runbook > Variant A: StorageClass does not exist > Resolution"
+      ],
+      "scenario_id": "pvc-01",
+      "arm": "agg_on_rag_on",
+      "round": 1,
+      "origin": "eval/results/agent_runs.jsonl (E2-final, RAG-on)"
+    },
+    {
+      "id": "agent-pvc-02",
+      "subset": "agent_e2",
+      "query": "PVC Pending no provisioner storageclass RWX persistentvolumeclaim pending",
+      "expected_source": "runbooks/kubernetes/pvc-pending.md",
+      "expected_citations": [
+        "runbooks/kubernetes/pvc-pending.md#Variant B: access mode cannot be satisfied",
+        "runbooks/kubernetes/pvc-pending.md#Symptoms and alerts"
+      ],
+      "expected_section_paths": [
+        "PVC Pending Runbook > Variant B: access mode cannot be satisfied",
+        "PVC Pending Runbook > Symptoms and alerts"
+      ],
+      "scenario_id": "pvc-02",
+      "arm": "agg_on_rag_on",
+      "round": 1,
+      "origin": "eval/results/agent_runs.jsonl (E2-final, RAG-on)"
+    },
+    {
+      "id": "agent-lag-01",
+      "subset": "agent_e2",
+      "query": "Kafka consumer lag high aggregator group raw_events",
+      "expected_source": "runbooks/kafka/consumer-lag.md",
+      "expected_citations": [
+        "runbooks/kafka/consumer-lag.md#Variant A: slow consumer",
+        "runbooks/kafka/consumer-lag.md#Symptoms and alerts"
+      ],
+      "expected_section_paths": [
+        "Kafka Consumer Lag Runbook > Variant A: slow consumer",
+        "Kafka Consumer Lag Runbook > Symptoms and alerts"
+      ],
+      "scenario_id": "lag-01",
+      "arm": "agg_on_rag_on",
+      "round": 1,
+      "origin": "eval/results/agent_runs.jsonl (E2-final, RAG-on)"
+    },
+    {
+      "id": "agent-lag-02",
+      "subset": "agent_e2",
+      "query": "Kafka consumer lag high aggregator group raw_events",
+      "expected_source": "runbooks/kafka/consumer-lag.md",
+      "expected_citations": [
+        "runbooks/kafka/consumer-lag.md#Symptoms and alerts",
+        "runbooks/kafka/consumer-lag.md#Variant B: consumer down",
+        "runbooks/kafka/consumer-lag.md#Diagnosis steps"
+      ],
+      "expected_section_paths": [
+        "Kafka Consumer Lag Runbook > Symptoms and alerts",
+        "Kafka Consumer Lag Runbook > Variant B: consumer down",
+        "Kafka Consumer Lag Runbook > Variant B: consumer down > Diagnosis steps"
+      ],
+      "scenario_id": "lag-02",
+      "arm": "agg_on_rag_on",
+      "round": 1,
+      "origin": "eval/results/agent_runs.jsonl (E2-final, RAG-on)"
+    },
+    {
+      "id": "agent-ttft-01",
+      "subset": "agent_e2",
+      "query": "vLLM TTFT degradation P95 time to first token high",
+      "expected_source": "runbooks/vllm/ttft-degradation.md",
+      "expected_citations": [
+        "runbooks/vllm/ttft-degradation.md#Variant A: concurrency queueing",
+        "runbooks/vllm/ttft-degradation.md#Variant B: KV cache pressure",
+        "reports/vllm/rtx5070ti-qwen1.5b-2026-10-29.md#vLLM Benchmark Report — RTX 5070 Ti Laptop GPU, Qwen2.5-1.5B-Instruct",
+        "runbooks/vllm/ttft-degradation.md#Resolution"
+      ],
+      "expected_section_paths": [
+        "vLLM TTFT Degradation Runbook > Variant A: concurrency queueing",
+        "vLLM TTFT Degradation Runbook > Variant B: KV cache pressure",
+        "vLLM Benchmark Report — RTX 5070 Ti Laptop GPU, Qwen2.5-1.5B-Instruct",
+        "vLLM TTFT Degradation Runbook > Variant A: concurrency queueing > Resolution",
+        "vLLM TTFT Degradation Runbook > Variant B: KV cache pressure > Resolution"
+      ],
+      "scenario_id": "ttft-01",
+      "arm": "agg_on_rag_on",
+      "round": 1,
+      "origin": "eval/results/agent_runs.jsonl (E2-final, RAG-on)"
+    },
+    {
+      "id": "agent-ttft-02",
+      "subset": "agent_e2",
+      "query": "vLLM TTFT P95 degradation time to first token high",
+      "expected_source": "runbooks/vllm/ttft-degradation.md",
+      "expected_citations": [
+        "runbooks/vllm/ttft-degradation.md#Variant B: KV cache pressure",
+        "runbooks/vllm/ttft-degradation.md#Evidence checklist",
+        "runbooks/vllm/ttft-degradation.md#Resolution",
+        "reports/vllm/rtx5070ti-qwen1.5b-2026-10-29.md#Capacity-planning inputs derived from this run"
+      ],
+      "expected_section_paths": [
+        "vLLM TTFT Degradation Runbook > Variant B: KV cache pressure",
+        "vLLM TTFT Degradation Runbook > Evidence checklist",
+        "vLLM TTFT Degradation Runbook > Variant B: KV cache pressure > Resolution",
+        "vLLM Benchmark Report — RTX 5070 Ti Laptop GPU, Qwen2.5-1.5B-Instruct > Capacity-planning inputs derived from this run"
+      ],
+      "scenario_id": "ttft-02",
+      "arm": "agg_on_rag_on",
+      "round": 1,
+      "origin": "eval/results/agent_runs.jsonl (E2-final, RAG-on)"
+    },
+    {
+      "id": "agent-http5xx-01",
+      "subset": "agent_e2",
+      "query": "HTTP 5xx ratio high route /api edap_http_requests_total KubeHTTP5xxFault",
+      "expected_source": "runbooks/kubernetes/http-5xx.md",
+      "expected_citations": [
+        "runbooks/kubernetes/http-5xx.md#Variant A: backend timeout",
+        "runbooks/kubernetes/http-5xx.md#Symptoms and alerts",
+        "runbooks/kubernetes/http-5xx.md#Resolution"
+      ],
+      "expected_section_paths": [
+        "HTTP 5xx Runbook > Variant A: backend timeout",
+        "HTTP 5xx Runbook > Symptoms and alerts",
+        "HTTP 5xx Runbook > Variant A: backend timeout > Resolution"
+      ],
+      "scenario_id": "http5xx-01",
+      "arm": "agg_on_rag_on",
+      "round": 1,
+      "origin": "eval/results/agent_runs.jsonl (E2-final, RAG-on)"
+    },
+    {
+      "id": "agent-http5xx-02",
+      "subset": "agent_e2",
+      "query": "HTTP 5xx ratio high route /api edap_http_requests_total KubeHTTP5xxFault",
+      "expected_source": "runbooks/kubernetes/http-5xx.md",
+      "expected_citations": [
+        "runbooks/kubernetes/http-5xx.md#Symptoms and alerts",
+        "runbooks/kubernetes/http-5xx.md#Variant B: gateway retry storm",
+        "docs/architecture.md#HTTP 5xx fault service (Day 4)",
+        "runbooks/kubernetes/http-5xx.md#Resolution"
+      ],
+      "expected_section_paths": [
+        "HTTP 5xx Runbook > Symptoms and alerts",
+        "HTTP 5xx Runbook > Variant B: gateway retry storm",
+        "Architecture (updated 2026-12-19) > Components > HTTP 5xx fault service (Day 4)",
+        "HTTP 5xx Runbook > Variant B: gateway retry storm > Resolution"
+      ],
+      "scenario_id": "http5xx-02",
+      "arm": "agg_on_rag_on",
+      "round": 1,
+      "origin": "eval/results/agent_runs.jsonl (E2-final, RAG-on)"
+    }
+  ]
+}

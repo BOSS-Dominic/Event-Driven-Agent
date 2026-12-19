@@ -19,7 +19,13 @@ from edap.rag.chunking import (
     DEFAULT_OVERLAP_CHARS,
     build_chunks,
 )
-from edap.rag.paths import collection_name, corpus_paths, find_repo_root, persist_dir
+from edap.rag.paths import (
+    backend_name,
+    collection_name,
+    corpus_paths,
+    find_repo_root,
+    persist_dir,
+)
 from edap.rag.store import VectorStore, create_store
 
 
@@ -37,7 +43,8 @@ def build_index(
     """Chunk the Markdown corpus, embed it and upsert into the vector store."""
     repo = Path(root).resolve() if root else find_repo_root()
     paths = tuple(corpus) if corpus else corpus_paths()
-    target_persist = Path(persist_path) if persist_path else persist_dir()
+    selected_backend = (backend or backend_name()).strip().lower()
+    target_persist = Path(persist_path) if persist_path else persist_dir(selected_backend)
     target_collection = collection or collection_name()
     chunks = build_chunks(
         repo, paths=paths, max_chars=chunk_chars, overlap=overlap_chars
@@ -54,6 +61,7 @@ def build_index(
             "status": "skipped",
             "reason": "index already populated; use force=True to rebuild",
             "existing_chunks": store.count(),
+            "backend": getattr(store, "backend", None) or selected_backend,
             "collection": store.collection,
             "persist_dir": str(store.persist_dir),
         }
@@ -81,12 +89,27 @@ def build_index(
                 + "\n"
             )
 
+    actual_backend = getattr(store, "backend", None) or selected_backend
+    store_location: dict[str, Any] = {
+        "backend": actual_backend,
+        "collection": store.collection,
+        "persist_dir": str(store.persist_dir),
+    }
+    if actual_backend == "qdrant":
+        # For the HTTP backend `url` is the endpoint; for embedded local mode
+        # (`RAG_QDRANT_PATH`) `path` is the storage directory.
+        store_location["url"] = getattr(store, "url", None) if not getattr(
+            store, "path", None
+        ) else None
+        store_location["path"] = getattr(store, "path", None)
+
     manifest: dict[str, Any] = {
         "status": "built",
         "created_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
-        "backend": backend or "configured",
+        "backend": actual_backend,
         "collection": store.collection,
         "persist_dir": str(store.persist_dir),
+        "store": store_location,
         "embedding": getattr(store, "embedding", None).name
         if getattr(store, "embedding", None) is not None
         else "unknown",
@@ -107,7 +130,13 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Build the EDAP runbook RAG index")
     parser.add_argument("--root", default=None, help="repository root (default: auto)")
     parser.add_argument("--persist-dir", default=None, help="vector store directory")
-    parser.add_argument("--collection", default=None, help="Chroma collection name")
+    parser.add_argument("--collection", default=None, help="collection name")
+    parser.add_argument(
+        "--backend",
+        default=None,
+        choices=["chroma", "qdrant"],
+        help="vector store backend (default: RAG_VECTOR_STORE, else chroma)",
+    )
     parser.add_argument("--corpus", default=None, help="comma-separated corpus paths")
     parser.add_argument(
         "--no-rebuild",
@@ -123,6 +152,7 @@ def main() -> None:
         corpus=tuple(item.strip() for item in args.corpus.split(","))
         if args.corpus
         else None,
+        backend=args.backend,
     )
     print(json.dumps(manifest, ensure_ascii=False, indent=2))
 

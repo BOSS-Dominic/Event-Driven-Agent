@@ -6,7 +6,7 @@ import os
 from functools import lru_cache
 
 from edap.rag.ingest import build_index
-from edap.rag.paths import collection_name, find_repo_root, persist_dir
+from edap.rag.paths import backend_name, collection_name, find_repo_root, persist_dir
 from edap.rag.store import SearchResult, create_store
 
 logger = logging.getLogger("edap.rag")
@@ -19,9 +19,11 @@ class RunbookRAG:
         persist: str | None = None,
         collection: str | None = None,
         auto_ingest: bool | None = None,
+        backend: str | None = None,
     ) -> None:
         self.repo_root = find_repo_root() if repo_root is None else repo_root
-        self.persist = persist or str(persist_dir())
+        self.backend = (backend or backend_name()).strip().lower()
+        self.persist = persist or str(persist_dir(self.backend))
         self.collection = collection or collection_name()
         self.auto_ingest = (
             os.getenv("RAG_AUTO_INGEST", "true").lower() not in {"0", "false", "no"}
@@ -33,6 +35,7 @@ class RunbookRAG:
     def _ensure_store(self):
         if self._store is None:
             store = create_store(
+                backend=self.backend,
                 persist_dir=self.persist,
                 collection=self.collection,
             )
@@ -44,6 +47,7 @@ class RunbookRAG:
                     collection=self.collection,
                     force=False,
                     store=store,
+                    backend=self.backend,
                 )
             self._store = store
         return self._store

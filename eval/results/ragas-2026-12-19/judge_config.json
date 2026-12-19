@@ -1,0 +1,116 @@
+{
+  "run_id": "ragas-subset-2026-12-19",
+  "tag": "2026-12-19",
+  "judge": {
+    "model": "deepseek-chat",
+    "base_url": "https://api.deepseek.com/v1",
+    "api_key": "<from .env; not recorded>",
+    "client": "openai.AsyncOpenAI via ragas.llms.llm_factory (instructor adapter)",
+    "timeout_s": 120.0,
+    "max_attempts": 3,
+    "temperature": "0.01 (ragas 0.4.4 InstructorModelArgs default, not overridden)",
+    "top_p": "0.1 (ragas 0.4.4 InstructorModelArgs default)",
+    "max_tokens": "1024 (ragas 0.4.4 InstructorModelArgs default; long judge outputs can be truncated -> IncompleteOutputException -> retried)"
+  },
+  "embeddings": {
+    "for_answer_relevancy": "all-MiniLM-L6-v2 (ONNX, local CPU via Chroma DefaultEmbeddingFunction from the project .venv)",
+    "site_packages_used": "I:\\DATA\\学习\\个人项目\\event-driven-agent\\.venv\\Lib\\site-packages"
+  },
+  "metrics": {
+    "faithfulness": {
+      "ragas_class": "Faithfulness",
+      "ragas_metric_name": "faithfulness",
+      "fields": [
+        "user_input",
+        "response",
+        "retrieved_contexts"
+      ],
+      "definition": "RAGAS Faithfulness: proportion of claims in the response that are supported by the retrieved contexts (LLM statement extraction + NLI verification).",
+      "prompts": {
+        "statement_generator_prompt": {
+          "class": "StatementGeneratorPrompt",
+          "language": "english",
+          "instruction": "Given a question and an answer, analyze the complexity of each sentence in the answer. Break down each sentence into one or more fully understandable statements. Ensure that no pronouns are used in any statement.",
+          "instruction_sha256": "efe69dbe1b63f78a",
+          "n_examples": 1
+        },
+        "nli_statement_prompt": {
+          "class": "NLIStatementPrompt",
+          "language": "english",
+          "instruction": "Your task is to judge the faithfulness of a series of statements based on a given context. For each statement you must return verdict as 1 if the statement can be directly inferred based on the context or 0 if the statement can not be directly inferred based on the context.",
+          "instruction_sha256": "de6b422cd1e32125",
+          "n_examples": 1
+        }
+      }
+    },
+    "answer_relevancy": {
+      "ragas_class": "AnswerRelevancy",
+      "ragas_metric_name": "answer_relevancy",
+      "fields": [
+        "user_input",
+        "response"
+      ],
+      "definition": "RAGAS Answer Relevancy: mean cosine similarity between the original user input and questions generated from the response by the judge (strictness=3); noncommittal answers are penalized. Embeddings: local ONNX all-MiniLM-L6-v2.",
+      "prompts": {
+        "prompt": {
+          "class": "AnswerRelevancePrompt",
+          "language": "english",
+          "instruction": "Generate a question for the given answer and identify if the answer is noncommittal.\nGive noncommittal as 1 if the answer is noncommittal (evasive, vague, or ambiguous) and 0 if the answer is substantive.\nExamples of noncommittal answers: \"I don't know\", \"I'm not sure\", \"It depends\".",
+          "instruction_sha256": "6f22129e59e72026",
+          "n_examples": 3
+        }
+      }
+    },
+    "context_precision": {
+      "ragas_class": "ContextPrecisionWithReference",
+      "ragas_metric_name": "context_precision_with_reference",
+      "fields": [
+        "user_input",
+        "reference",
+        "retrieved_contexts"
+      ],
+      "definition": "RAGAS Context Precision (LLMContextPrecisionWithReference): rank-weighted precision of the retrieved contexts judged useful for arriving at the reference answer. RAGAS metric name: context_precision_with_reference.",
+      "prompts": {
+        "prompt": {
+          "class": "ContextPrecisionPrompt",
+          "language": "english",
+          "instruction": "Given question, answer and context verify if the context was useful in arriving at the given answer. Give verdict as \"1\" if useful and \"0\" if not with json output.",
+          "instruction_sha256": "a0e564d8093211d6",
+          "n_examples": 3
+        }
+      }
+    },
+    "context_recall": {
+      "ragas_class": "ContextRecall",
+      "ragas_metric_name": "context_recall",
+      "fields": [
+        "user_input",
+        "retrieved_contexts",
+        "reference"
+      ],
+      "definition": "RAGAS Context Recall: proportion of reference-answer claims that can be attributed to the retrieved contexts (LLM classification against the reference).",
+      "prompts": {
+        "prompt": {
+          "class": "ContextRecallPrompt",
+          "language": "english",
+          "instruction": "Given a context and an answer, analyze each statement in the answer and classify if the statement can be attributed to the given context or not.\nUse only binary classification: 1 if the statement can be attributed to the context, 0 if it cannot.\nProvide detailed reasoning for each classification.",
+          "instruction_sha256": "13b2661a8319820b",
+          "n_examples": 3
+        }
+      }
+    }
+  },
+  "reference": "scenarios/scenarios.yaml::expected_root_cause",
+  "contexts": "Contexts are a reconstruction of what the agent cited: each cited corpus section (full Markdown section text, all chunks) plus each observed evidence item (Kubernetes/Prometheus/tool observation), in evidence order. They are not the raw top-k retrieval payloads (those were not persisted in the E2 artifacts); the exact search_runbook queries are recorded per sample.",
+  "selection": "12 high-quality RAG-on E2 answers: all 8 fault classes; both aggregation-on and aggregation-off RAG-on arms; rounds 1-2; incidents[0] for aggregation-off tasks (the harness-scored incident).",
+  "samples_file": "I:\\DATA\\学习\\个人项目\\event-driven-agent\\eval\\ragas\\samples.json",
+  "ragas_version": "0.4.4",
+  "versions": {
+    "ragas": "0.4.4",
+    "openai": "3.74.1",
+    "instructor": "1.18.0",
+    "langchain": "1.4.10",
+    "langchain_core": "1.7.7",
+    "python": "3.10.11"
+  }
+}

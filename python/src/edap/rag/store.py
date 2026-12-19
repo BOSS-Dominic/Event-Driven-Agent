@@ -1,8 +1,8 @@
 """Vector store backends for the runbook RAG.
 
-Chroma is the default (persistent local client). The interface is deliberately
-small so a Qdrant backend can be added without touching chunking, ingestion or
-the MCP tool.
+Chroma is the default (persistent local client); Qdrant is opt-in through
+``RAG_VECTOR_STORE=qdrant`` (see :mod:`edap.rag.qdrant_store`). The interface is
+deliberately small so both backends share chunking, ingestion and the MCP tool.
 """
 from __future__ import annotations
 
@@ -63,6 +63,8 @@ class VectorStore(Protocol):
 
 class ChromaVectorStore:
     """Persistent Chroma collection with externally computed embeddings."""
+
+    backend = "chroma"
 
     def __init__(
         self,
@@ -161,7 +163,10 @@ def create_store(
     persist_dir: str | Path | None = None,
     collection: str | None = None,
     embedding: EmbeddingProvider | None = None,
+    qdrant_url: str | None = None,
+    qdrant_path: str | Path | None = None,
 ) -> VectorStore:
+    """Create the vector store selected by ``RAG_VECTOR_STORE`` (default chroma)."""
     selected = (backend or backend_name()).lower()
     if selected == "chroma":
         return ChromaVectorStore(
@@ -169,6 +174,17 @@ def create_store(
             collection=collection,
             embedding=embedding,
         )
+    if selected == "qdrant":
+        # Imported lazily so a Chroma-only install does not need qdrant-client.
+        from edap.rag.qdrant_store import QdrantVectorStore
+
+        return QdrantVectorStore(
+            persist_dir=persist_dir,
+            collection=collection,
+            embedding=embedding,
+            url=qdrant_url,
+            path=qdrant_path,
+        )
     raise ValueError(
-        f"unsupported RAG_VECTOR_STORE={selected!r}; supported: chroma (qdrant is a Tier 2 item)"
+        f"unsupported RAG_VECTOR_STORE={selected!r}; supported: chroma, qdrant"
     )

@@ -188,6 +188,24 @@ All topics are created by the one-shot `kafka-init` Compose service with replica
   `alerts/tier3-kafka-runtime.yaml` and a fifth Grafana board. See
   [tier3.md](tier3.md) for the live evidence and remaining gaps.
 
+## Tier 2 additions (2026-12-19)
+
+- **RAG**: `RAG_VECTOR_STORE=qdrant` backend (live Qdrant 1.15.5, 214 points,
+  33/33 top-5 citation parity with Chroma; Chroma remains default); top-k 3/5/8
+  tuning → keep 5; real `ragas==0.4.4` subset on 12 RAG-on answers
+  (faithfulness 0.8337, answer relevancy 0.6724, context precision 0.7274,
+  context recall 0.9167). See [rag.md](rag.md), [ragas.md](ragas.md).
+- **Reliability**: `cmd/dlq-replay` (dry-run/limit/repair/requeue with
+  provenance) and a 331/331-check real-Kafka suite: mid-stream hard kill/restart
+  (120/120 incidents, 0 lost/dupes, ~22 s recovery), duplicate delivery,
+  committed-offset replay, poison→DLQ→replay. See [reliability.md](reliability.md).
+- **Load + platform self-observability**: k6 v1.8.3 (300 events/30 s, 300×202,
+  p95 18.9 ms, 0 lost, 6→6 actions, duplicate action rate 0; [loadtest.md](loadtest.md));
+  six `platform-self` alerts + six runbooks, two fired/resolved live
+  ([platform-observability.md](platform-observability.md)).
+- **Engineering**: Makefile (`test/lint/build/up/down/eval/demo/docs/tier3-*`) and
+  GitHub Actions CI (Go vet/test/build, Python ruff+unit, YAML/harness syntax).
+
 ## Next steps (expanded plan)
 
 - **Day 3 (12/19, largely done ahead of schedule):** kind + kube-prometheus-stack +
@@ -209,8 +227,11 @@ All topics are created by the one-shot `kafka-init` Compose service with replica
 - **Day 7 (done):** 192-task live evaluation + 4 negatives ([docs/eval-results.md](eval-results.md)).
   Remaining: RAGAS subset, reliability tests and DLQ replay, RAGAS/top-k.
 - **Day 8 (12/24):** README/demo/resume/interview material; core freeze.
-- **Tier 2 (by 12/27):** Qdrant switchable with Chroma, RAGAS, OpenTelemetry +
-  Tempo tracing, Makefile/CI, k6 load tests, platform self-observability/runbooks.
+- **Tier 2 (by 12/27, 6/7 done):** Qdrant switchable with Chroma (33/33 parity),
+  real RAGAS subset + top-k tuning, reliability suite + DLQ replay CLI,
+  Makefile/CI, k6 load test, platform self-observability alerts/runbooks —
+  all verified 2026-12-19. Remaining: OpenTelemetry + Tempo tracing
+  (W3C traceparent through Kafka headers).
 - **Tier 3 (committed, 12/28–29):** Helm chart + KEDA and Kafka runtime
   monitoring implemented and verified live on 2026-12-19 (rollout pulled forward).
 - **Tier 4 (unscheduled, documented):** Flink/Spark, Hadoop, Temporal, Schema Registry /

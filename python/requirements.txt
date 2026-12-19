@@ -17,5 +17,8 @@ uvicorn==0.54.0
 aiokafka==0.14.0
 python-dotenv==1.2.4
 chromadb==1.5.9
+# Tier 2 RAG: optional Qdrant backend (RAG_VECTOR_STORE=qdrant). Chroma remains
+# the default; qdrant-client is only imported when the Qdrant backend is selected.
+qdrant-client==1.15.1
 onnxruntime==1.23.2
 pyyaml==6.0.5
