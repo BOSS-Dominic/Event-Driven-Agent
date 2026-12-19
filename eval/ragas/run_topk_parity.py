@@ -33,7 +33,7 @@ from edap.rag.ingest import build_index
 from edap.rag.paths import find_repo_root
 from edap.rag.store import create_store
 
-VERSION = "2026-12-19"
+VERSION = "2026-12-20"
 DEFAULT_TOPK = 5
 
 

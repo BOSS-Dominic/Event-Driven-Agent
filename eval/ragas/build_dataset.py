@@ -1,4 +1,4 @@
-"""Build the top-k/parity query set and the RAGAS sample subset.
+"""Build the top-k/parity query set and the RAGAS sample set.
 
 Inputs (all read-only):
   - the real Markdown corpus (runbooks/, reports/, docs/architecture.md)
@@ -9,8 +9,14 @@ Inputs (all read-only):
 
 Outputs:
   - eval/ragas/queries_topk.json  (17 test queries + 16 real agent queries)
-  - eval/ragas/samples.json       (12 high-quality RAG-on E2 answers with
-                                    reconstructed cited-runbook + evidence contexts)
+  - eval/ragas/samples.json       (24 RAG-on E2 answers: the original 12 baseline
+                                    samples + 12 expansion samples covering the
+                                    remaining scenarios/arms/rounds; contexts are
+                                    reconstructed cited-runbook + evidence)
+
+The first 12 samples are byte-for-byte the 2026-12-19 baseline selection, so
+`run_ragas.py --limit 12` reproduces the n=12 subset; the 12 expansion samples
+follow. Rebuilt on 2026-12-20 against the current 217-chunk corpus.
 
 Run with the project venv:
     .venv/Scripts/python.exe eval/ragas/build_dataset.py
@@ -36,13 +42,13 @@ from edap.rag.paths import find_repo_root
 # The 17 retrieval queries used by the RAG test suite (single source of truth).
 from test_rag_search_integration import CASES
 
-RUN_VERSION = "2026-12-19"
+RUN_VERSION = "2026-12-20"
 OUT_DIR = REPO / "eval" / "ragas"
 
-# 12 high-quality RAG-on E2 answers: 8/8 fault classes, both aggregation arms,
-# rounds 1-2. For aggregation-off tasks the harness scores incidents[0], so we
-# use incidents[0] here too.
-RAGAS_SAMPLES: list[tuple[str, str, int]] = [
+# Original 12 baseline samples (2026-12-19): all 8 fault classes, both
+# aggregation arms, rounds 1-2. For aggregation-off tasks the harness scores
+# incidents[0], so we use incidents[0] here too.
+RAGAS_SAMPLES_BASELINE_12: list[tuple[str, str, int]] = [
     ("pending-01", "agg_on_rag_on", 1),
     ("pending-02", "agg_off_rag_on", 2),
     ("crashloop-01", "agg_on_rag_on", 1),
@@ -56,6 +62,31 @@ RAGAS_SAMPLES: list[tuple[str, str, int]] = [
     ("ttft-02", "agg_on_rag_on", 1),
     ("http5xx-02", "agg_off_rag_on", 1),
 ]
+
+# Expansion 12 (2026-12-20): the opposite aggregation arm for 8 baseline
+# scenarios at round 3, plus the 4 scenarios not covered by the baseline
+# (imagepull-02, pvc-02, ttft-01, http5xx-01). Together with the baseline this
+# covers all 16 E2 scenarios, both RAG-on arms (12/12), and rounds 1, 2 and 3
+# (8 samples each). Selection is fixed by design, not filtered on citation hit.
+RAGAS_SAMPLES_EXPANSION_12: list[tuple[str, str, int]] = [
+    ("pending-01", "agg_off_rag_on", 3),
+    ("pending-02", "agg_on_rag_on", 3),
+    ("crashloop-01", "agg_off_rag_on", 3),
+    ("crashloop-02", "agg_on_rag_on", 3),
+    ("oom-01", "agg_off_rag_on", 3),
+    ("oom-02", "agg_on_rag_on", 3),
+    ("imagepull-01", "agg_off_rag_on", 3),
+    ("pvc-01", "agg_on_rag_on", 3),
+    ("imagepull-02", "agg_off_rag_on", 2),
+    ("pvc-02", "agg_on_rag_on", 2),
+    ("ttft-01", "agg_off_rag_on", 1),
+    ("http5xx-01", "agg_on_rag_on", 2),
+]
+
+# 24 samples: baseline 12 first (so --limit 12 reproduces the n=12 subset).
+RAGAS_SAMPLES: list[tuple[str, str, int, str]] = [
+    (*sample, "baseline_n12") for sample in RAGAS_SAMPLES_BASELINE_12
+] + [(*sample, "expansion_n12") for sample in RAGAS_SAMPLES_EXPANSION_12]
 
 def _is_citation(source: str) -> bool:
     return ".md#" in source
@@ -238,7 +269,7 @@ def build_samples(chunks_by_source: dict[str, list[Any]]) -> dict[str, Any]:
         if line.strip()
     ]
     samples: list[dict[str, Any]] = []
-    for scenario_id, arm, round_number in RAGAS_SAMPLES:
+    for scenario_id, arm, round_number, sample_group in RAGAS_SAMPLES:
         scenario = by_id[scenario_id]
         matches = [
             row
@@ -336,6 +367,7 @@ def build_samples(chunks_by_source: dict[str, list[Any]]) -> dict[str, Any]:
             {
                 "sample_id": f"{scenario_id}/{arm}/r{round_number}",
                 "scenario_id": scenario_id,
+                "sample_group": sample_group,
                 "fault_class": scenario["class"],
                 "arm": arm,
                 "aggregation": row["aggregation"],
@@ -374,10 +406,23 @@ def build_samples(chunks_by_source: dict[str, list[Any]]) -> dict[str, Any]:
         "version": RUN_VERSION,
         "generated_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
         "source": "E2-final (eval/results/agent_runs.jsonl), RAG-on arms only",
+        "n_samples": len(samples),
+        "sample_design": {
+            "baseline_n12": "original 2026-12-19 selection (first 12 samples)",
+            "expansion_n12": "2026-12-20 expansion (next 12 samples)",
+            "arms": "12 agg_on_rag_on + 12 agg_off_rag_on",
+            "rounds": "8 x round 1, 8 x round 2, 8 x round 3",
+            "scenarios": "all 16 E2 scenarios",
+        },
         "selection_rule": (
-            "12 high-quality RAG-on E2 answers: all 8 fault classes; both "
-            "aggregation-on and aggregation-off RAG-on arms; rounds 1-2; "
-            "incidents[0] for aggregation-off tasks (the harness-scored incident)."
+            "24 RAG-on E2 answers: the original 12 baseline samples (all 8 fault "
+            "classes; both aggregation-on and aggregation-off RAG-on arms; rounds "
+            "1-2; incidents[0] for aggregation-off tasks, the harness-scored "
+            "incident) plus 12 expansion samples (the opposite aggregation arm "
+            "at round 3 for 8 baseline scenarios, and the 4 scenarios not in the "
+            "baseline: imagepull-02, pvc-02, ttft-01, http5xx-01). Combined: all "
+            "16 scenarios, 12 samples per arm, 8 samples per round, fixed by "
+            "design rather than filtered on citation hit."
         ),
         "contexts_definition": (
             "Contexts are a reconstruction of what the agent cited: each cited "

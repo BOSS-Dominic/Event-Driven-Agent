@@ -1,16 +1,32 @@
-# RAGAS answer-quality subset (Tier 2)
+# RAGAS answer-quality evaluation (real RAGAS, n=24 expansion)
 
 **Status: real RAGAS ran.** This is not an LLM-judge fallback. `ragas==0.4.4`
-executed its own metric implementations (`ragas.metrics.collections`) over 12
-RAG-on E2 answers with DeepSeek `deepseek-chat` as judge, on 2026-12-19.
+executed its own metric implementations (`ragas.metrics.collections`) over the
+RAG-on E2 answers with DeepSeek `deepseek-chat` as judge. On 2026-12-19/20 the
+sample set was expanded from 12 to 24 answers and re-run twice.
 
 Saved runs:
 
-- `eval/results/ragas-2026-12-19/` — primary run (`run_id=ragas-subset-2026-12-19`, 12:20:06–12:20:57Z)
-- `eval/results/ragas-2026-12-19-r2/` — replicate run (`run_id=ragas-subset-2026-12-19-r2`, 12:18:42–12:19:39Z)
+| Run | Tag / directory | Samples | When (UTC) |
+|---|---|---|---|
+| **n=24 primary** | `eval/results/ragas-2026-12-20/` | 24 (baseline-12 + expansion-12) | 14:24:06–14:25:48Z |
+| **n=24 replicate** | `eval/results/ragas-2026-12-20-r2/` | 24 | ~14:26–14:28Z |
+| prior n=12 primary | `eval/results/ragas-2026-12-19/` | 12 (baseline-12) | 12:20:06–12:20:57Z |
+| prior n=12 replicate | `eval/results/ragas-2026-12-19-r2/` | 12 (baseline-12) | 12:18:42–12:19:39Z |
 
-Both contain `results.json` (per-sample values), `summary.md`, `judge_config.json`
-(judge model, metric classes, prompt instructions + SHA256) and `samples.json`.
+Every directory contains `results.json` (per-sample values, attempts/errors and
+judge reasons), `summary.md`, `judge_config.json` (judge model, metric classes,
+prompt instructions + SHA256, versions) and `samples.json`. The n=24 directory
+also contains `comparison-vs-n12.{json,md}` (produced by
+`eval/ragas/compare_ragas.py`), which is the source for the comparison tables
+below.
+
+> **N=24 vs n=12 headline:** `faithfulness` 0.8237 (n=21; 3 judge-truncation
+> failures) vs 0.8337 at n=12; `answer_relevancy` 0.6774 vs 0.6724;
+> `context_precision` 0.7247 vs 0.7274; `context_recall` **0.8333 vs 0.9167**.
+> The recall drop is **not** a new citation regression: it is 3 systematic OOM
+> zeros (two of them newly covered `oom-02`/`oom-01` samples) plus the known
+> unstable `imagepull-01` judge flip. See [Findings](#findings-and-interpretation).
 
 ## Environment and judge
 
@@ -19,52 +35,70 @@ Both contain `results.json` (per-sample values), `summary.md`, `judge_config.jso
 | Package | `ragas==0.4.4` (collections API), Python 3.10.11 |
 | Venv | isolated `logs/ragas-venv` (created with the base Python 3.10; **project `.venv` untouched**) |
 | Judge | `deepseek-chat` at `https://api.deepseek.com/v1`, key read from gitignored `.env` and never printed |
-| Judge client | `openai.AsyncOpenAI` via `ragas.llms.llm_factory` (instructor adapter), `openai==3.74.1`, `instructor==1.18.0` |
+| Judge client | `openai.AsyncOpenAI` via `ragas.llms.llm_factory` (instructor adapter) |
 | Decoding | RAGAS 0.4.4 `InstructorModelArgs` defaults: `temperature=0.01`, `top_p=0.1`, `max_tokens=1024` (not overridden) |
-| Answer-relevancy embeddings | local ONNX **all-MiniLM-L6-v2** (384-dim, same model as the RAG index), loaded from `.venv` site-packages through a modern `BaseRagasEmbedding` adapter |
-| Versions present | `langchain==1.4.10`, `langchain-core==1.7.7` (same as the project venv) |
+| Answer-relevancy embeddings | local ONNX **all-MiniLM-L6-v2** (384-dim, same model as the RAG index), loaded from `.venv` site-packages through a `BaseRagasEmbedding` adapter |
+| Versions present | `langchain==1.4.10`, `langchain-core==1.7.7` (same as project venv) |
 
-**Dependency-conflict finding:** there is no unsolvable conflict with
-langchain 1.4 / Python 3.10 — `pip install ragas` resolved `ragas 0.4.4` plus
-`langchain 1.4.10` / `langchain-core 1.7.7` (identical to the project pins,
-plus `datasets`, `pandas`, `scipy`, `instructor`, etc.). It was installed in an
-isolated venv rather than `.venv` so the live FastMCP environment is not
-modified and the RAGAS dependency tree stays separate. Install used the Tencent
-PyPI mirror (`--index-url https://mirrors.cloud.tencent.com/pypi/simple`), the
-one that worked on this network; log `logs/ragas-install.log`.
+**Dependency-conflict finding (unchanged):** there is no unsolvable conflict
+with langchain 1.4 / Python 3.10 — `pip install ragas` resolved `ragas 0.4.4`
+plus `langchain 1.4.10` / `langchain-core 1.7.7`. It lives in an isolated venv
+so the live FastMCP environment is not modified. Install used the Tencent PyPI
+mirror (`https://mirrors.cloud.tencent.com/pypi/simple`), log
+`logs/ragas-install.log`.
 
-**Blocker found and fixed (telemetry).** RAGAS posts anonymous usage events to
-`t.explodinggradients.com` from inside `agenerate()`. On this network that POST
-hung (py-spy stack: `ragas/_analytics.py:233` → `requests.post` →
-`create_connection`), leaving four LLM calls stuck. `RAGAS_DO_NOT_TRACK=true`
-is now set by both `eval/ragas/run_ragas.py` and `scripts/ragas-subset.ps1`.
+**Telemetry blocker (unchanged).** RAGAS posts anonymous usage events to
+`t.explodinggradients.com` from inside `agenerate()`, which hangs on this
+network. `RAGAS_DO_NOT_TRACK=true` is set by both `eval/ragas/run_ragas.py` and
+`scripts/ragas-subset.ps1`; keep it set.
 
-## Samples (12 of the 96 RAG-on E2 tasks)
+## Samples (24 of the 96 RAG-on E2 tasks)
 
-Selection rule: all 8 fault classes; both RAG-on aggregation arms
-(`agg_on_rag_on`, `agg_off_rag_on`); rounds 1–2; `incidents[0]` for
-aggregation-off tasks (the harness-scored incident); all 12 have
-`citation_hit=true` (expected runbook path cited). Full text in
-`eval/ragas/samples.json` (rebuilt identically on the 214-chunk snapshot;
-contexts are stored verbatim in the artifacts).
+The first 12 rows are **byte-for-byte the 2026-12-19 baseline selection**, so
+`run_ragas.py --limit 12` still reproduces the n=12 subset. The next 12 are the
+2026-12-20 expansion. Selection is fixed by design, not filtered on metric
+outcomes or citation hit.
 
-| Sample | Fault class | Arm | Round | Incident (short) | Contexts (sections+evidence) |
+- **Baseline 12:** one sample per 12 scenarios (all 8 fault classes), both
+  aggregation-on/off RAG-on arms (6/6), rounds 1–2, `incidents[0]` for
+  aggregation-off tasks (the harness-scored incident).
+- **Expansion 12:** the opposite aggregation arm at round 3 for 8 baseline
+  scenarios (`pending-01/02`, `crashloop-01/02`, `oom-01/02`,
+  `imagepull-01`, `pvc-01`), plus the 4 scenarios not in the baseline
+  (`imagepull-02`, `pvc-02`, `ttft-01`, `http5xx-01`).
+- **Combined 24:** all **16/16 E2 scenarios**, **12 agg_on_rag_on + 12
+  agg_off_rag_on**, **8 samples each of rounds 1, 2 and 3**, all 12 baseline +
+  12 expansion samples have the expected runbook cited (`citation_hit=true`).
+
+| Sample | Group | Fault class | Arm | Round | Contexts (sections+evidence) |
 |---|---|---|---|---|---|
-| pending-01/agg_on_rag_on/r1 | pod_pending | agg_on_rag_on | 1 | `d49143e5` | 12 (4+8) |
-| pending-02/agg_off_rag_on/r2 | pod_pending | agg_off_rag_on | 2 | `3e429790` | 10 (2+8) |
-| crashloop-01/agg_on_rag_on/r1 | crashloop | agg_on_rag_on | 1 | `8ab48778` | 8 (3+5) |
-| crashloop-02/agg_off_rag_on/r2 | crashloop | agg_off_rag_on | 2 | `2175e328` | 10 (3+7) |
-| oom-01/agg_on_rag_on/r2 | oomkilled | agg_on_rag_on | 2 | `a72c43c3` | 9 (2+7) |
-| oom-02/agg_off_rag_on/r1 | oomkilled | agg_off_rag_on | 1 | `4024a6a9` | 8 (2+6) |
-| imagepull-01/agg_on_rag_on/r1 | image_pull | agg_on_rag_on | 1 | `557e8650` | 11 (4+7) |
-| pvc-01/agg_off_rag_on/r1 | pvc_pending | agg_off_rag_on | 1 | `b8f964e9` | 9 (3+6) |
-| lag-01/agg_on_rag_on/r2 | consumer_lag | agg_on_rag_on | 2 | `8c063919` | 9 (2+7) |
-| lag-02/agg_off_rag_on/r2 | consumer_lag | agg_off_rag_on | 2 | `a11f7bac` | 11 (3+8) |
-| ttft-02/agg_on_rag_on/r1 | ttft_degradation | agg_on_rag_on | 1 | `b8f7a634` | 16 (5+11) |
-| http5xx-02/agg_off_rag_on/r1 | http_5xx | agg_off_rag_on | 1 | `e9212a6b` | 11 (5+6) |
+| pending-01/agg_on_rag_on/r1 | baseline_n12 | pod_pending | agg_on_rag_on | 1 | 12 (4+8) |
+| pending-02/agg_off_rag_on/r2 | baseline_n12 | pod_pending | agg_off_rag_on | 2 | 10 (2+8) |
+| crashloop-01/agg_on_rag_on/r1 | baseline_n12 | crashloop | agg_on_rag_on | 1 | 8 (3+5) |
+| crashloop-02/agg_off_rag_on/r2 | baseline_n12 | crashloop | agg_off_rag_on | 2 | 10 (3+7) |
+| oom-01/agg_on_rag_on/r2 | baseline_n12 | oomkilled | agg_on_rag_on | 2 | 9 (2+7) |
+| oom-02/agg_off_rag_on/r1 | baseline_n12 | oomkilled | agg_off_rag_on | 1 | 8 (2+6) |
+| imagepull-01/agg_on_rag_on/r1 | baseline_n12 | image_pull | agg_on_rag_on | 1 | 11 (4+7) |
+| pvc-01/agg_off_rag_on/r1 | baseline_n12 | pvc_pending | agg_off_rag_on | 1 | 9 (3+6) |
+| lag-01/agg_on_rag_on/r2 | baseline_n12 | consumer_lag | agg_on_rag_on | 2 | 9 (2+7) |
+| lag-02/agg_off_rag_on/r2 | baseline_n12 | consumer_lag | agg_off_rag_on | 2 | 11 (3+8) |
+| ttft-02/agg_on_rag_on/r1 | baseline_n12 | ttft_degradation | agg_on_rag_on | 1 | 16 (5+11) |
+| http5xx-02/agg_off_rag_on/r1 | baseline_n12 | http_5xx | agg_off_rag_on | 1 | 11 (5+6) |
+| pending-01/agg_off_rag_on/r3 | expansion_n12 | pod_pending | agg_off_rag_on | 3 | 10 (4+6) |
+| pending-02/agg_on_rag_on/r3 | expansion_n12 | pod_pending | agg_on_rag_on | 3 | 8 (2+6) |
+| crashloop-01/agg_off_rag_on/r3 | expansion_n12 | crashloop | agg_off_rag_on | 3 | 9 (3+6) |
+| crashloop-02/agg_on_rag_on/r3 | expansion_n12 | crashloop | agg_on_rag_on | 3 | 7 (3+4) |
+| oom-01/agg_off_rag_on/r3 | expansion_n12 | oomkilled | agg_off_rag_on | 3 | 14 (4+10) |
+| oom-02/agg_on_rag_on/r3 | expansion_n12 | oomkilled | agg_on_rag_on | 3 | 7 (2+5) |
+| imagepull-01/agg_off_rag_on/r3 | expansion_n12 | image_pull | agg_off_rag_on | 3 | 10 (4+6) |
+| pvc-01/agg_on_rag_on/r3 | expansion_n12 | pvc_pending | agg_on_rag_on | 3 | 10 (3+7) |
+| imagepull-02/agg_off_rag_on/r2 | expansion_n12 | image_pull | agg_off_rag_on | 2 | 9 (4+5) |
+| pvc-02/agg_on_rag_on/r2 | expansion_n12 | pvc_pending | agg_on_rag_on | 2 | 9 (2+7) |
+| ttft-01/agg_off_rag_on/r1 | expansion_n12 | ttft_degradation | agg_off_rag_on | 1 | 11 (3+8) |
+| http5xx-01/agg_on_rag_on/r2 | expansion_n12 | http_5xx | agg_on_rag_on | 2 | 10 (4+6) |
 
 **Answer** = the E2 diagnosis `root_cause` + `"Suggested remediation: " +
-suggestion`. **User input** = the original alert's `annotations.summary` and
+suggestion`. **User input** = the original alert `annotations.summary` +
 `description`, e.g. `"Alert KubePodPendingFault fired: Pod pending-cpu-... is
 Pending; namespace=faults pod=pending-cpu-.... Diagnose the root cause of this
 incident and recommend remediation."` **Reference** = the scenario
@@ -79,14 +113,22 @@ truth used by the deterministic rubric).
 2. each observed evidence item the diagnosis quoted (Kubernetes
    describe/logs/events, Prometheus query results, capacity calculation).
 
-Cited `file#section` refs are resolved against the corpus: exact path, path
-suffix (the agent sometimes drops the document title), then leaf heading. Leaf
-headings that exist under several variants (e.g. `Resolution`) are disambiguated
-using the variant sections cited in the same diagnosis; if both variants are
-cited (`imagepull-01`), both resolutions are included. Raw top-k retrieval
-payloads were not persisted in E2, so the exact `search_runbook` queries are
-recorded per sample instead; contexts are *cited* sections + evidence, not the
-raw retrieval set.
+**Caveat (unchanged): raw top-k retrieval payloads were not persisted during
+E2**, so the exact `search_runbook` top-k chunks the agent saw are unknown;
+contexts are *cited* sections + evidence, and the exact search queries are
+recorded per sample. Raw top-k retrieval traces now exist for MCP calls after
+2026-12-19 14:20Z (`logs/retrieval/retrieval-trace.jsonl`, see
+[rag.md](rag.md#retrieval-trace)), so future runs can use exact top-k contexts.
+
+**Corpus snapshot:** the prior n=12 runs were built against the **214-chunk**
+corpus snapshot. The n=24 runs resolve citations against the **217-chunk
+snapshot** (`docs/architecture.md` +7/−4 chunks from the OTel commit `0e8cbb5`);
+the 24 answers themselves are unchanged archived E2 answers. After the n=24
+runs, three new operations runbooks (`slo-runbook.md`, `paging.md`,
+`paging-drill.md`) grew the corpus to **287 chunks / 22 sources** and the live
+index was rebuilt to 287; no E2 answer cites those files, so the n=24 contexts
+are unchanged by that later addition (the n=24 artifacts were not re-run on 287
+— the run finished before those files appeared at 14:55–14:56Z).
 
 ## RAGAS metrics
 
@@ -96,159 +138,276 @@ sample and records `value` and `to_dict()`.
 
 | Reported name | RAGAS class (0.4.4) | Fields | Prompts (instructions in `judge_config.json`) |
 |---|---|---|---|
-| faithfulness | `Faithfulness` | user_input, response, retrieved_contexts | `StatementGeneratorPrompt` (`efe69dbe1b63f78a`), `NLIStatementPrompt` (`de6b422cd1e32125`) |
-| answer_relevancy | `AnswerRelevancy` (strictness=3, embeddings) | user_input, response | `AnswerRelevancePrompt` (`6f22129e59e72026`) |
-| context_precision | `ContextPrecisionWithReference` (`context_precision_with_reference`) | user_input, reference, retrieved_contexts | `ContextPrecisionPrompt` (`a0e564d8093211d6`) |
-| context_recall | `ContextRecall` | user_input, retrieved_contexts, reference | `ContextRecallPrompt` (`13b2661a8319820b`) |
+| faithfulness | `Faithfulness` | user_input, response, retrieved_contexts | `StatementGeneratorPrompt`, `NLIStatementPrompt` |
+| answer_relevancy | `AnswerRelevancy` (strictness=3, embeddings) | user_input, response | `AnswerRelevancePrompt` |
+| context_precision | `ContextPrecisionWithReference` (`context_precision_with_reference`) | user_input, reference, retrieved_contexts | `ContextPrecisionPrompt` |
+| context_recall | `ContextRecall` | user_input, retrieved_contexts, reference | `ContextRecallPrompt` |
 
-The prompt instructions, example counts and hashes are saved in
-`judge_config.json`; the judge model, base URL, client and decoding defaults are
-recorded there too.
+Prompt instructions, example counts and hashes are saved in `judge_config.json`.
 
 ## Results
 
-### Aggregate (12 samples, all metric calls succeeded)
+### Aggregate (mean / median / min / max; `n` per metric)
 
-| Metric | Primary `ragas-2026-12-19` mean / median / min / max | Replicate `-r2` mean / median / min / max | Earlier observed run* |
-|---|---|---|---|
-| faithfulness | **0.8337** / 0.8712 / 0.5455 / 1.0000 | **0.8204** / 0.8712 / 0.5000 / 1.0000 | 0.8241 |
-| answer_relevancy | **0.6724** / 0.7243 / 0.3876 / 0.7920 | **0.6738** / 0.7264 / 0.4107 / 0.7891 | 0.6715 |
-| context_precision | **0.7274** / 0.6774 / 0.5139 / 1.0000 | **0.6700** / 0.6278 / 0.3381 / 0.9526 | 0.7379 |
-| context_recall | **0.9167** / 1.0000 / 0.0000 / 1.0000 | **0.9167** / 1.0000 / 0.0000 / 1.0000 | 0.8333 |
+| Metric | **n=24 primary** | **n=24 r2** | baseline-12 (primary) | expansion-12 (primary) | prior n=12 (2026-12-19) | prior n=12 r2 |
+|---|---|---|---|---|---|---|
+| faithfulness | **0.8237** / 0.8333 / 0.4167 / 1.0000 — **n=21** | **0.7908** / 0.8333 / 0.4000 / 1.0000 — **n=23** | 0.8602 (n=12) | 0.7750 (n=9) | 0.8337 (n=12) | 0.8204 (n=12) |
+| answer_relevancy | **0.6774** / 0.7257 / 0.4170 / 0.8183 | **0.6663** / 0.7264 / 0.3876 / 0.8211 | 0.6817 | 0.6731 | 0.6724 | 0.6738 |
+| context_precision | **0.7247** / 0.7537 / 0.3826 / 1.0000 | **0.7248** / 0.7429 / 0.3826 / 1.0000 | 0.7141 | 0.7352 | 0.7274 | 0.6700 |
+| context_recall | **0.8333** / 1.0000 / 0.0000 / 1.0000 | **0.8333** / 1.0000 / 0.0000 / 1.0000 | 0.8333 | 0.8333 | 0.9167 | 0.9167 |
 
-\* One earlier run (12:11:06–12:11:52Z) was overwritten before the output-dir
-fix (`--tag` did not select the directory); its console log is retained at
-`logs/ragas-wrapper-out.log` and its means are shown for transparency only.
-The two saved runs are the versioned artifacts. The three runs show judge
-variance of roughly ±0.02 for faithfulness, ±0.003 for answer relevancy,
-0.67–0.74 for context precision and 0.83–0.92 for context recall.
+### Metric-call failures and `context_recall = 0` samples
 
-### Per-sample — primary run (`eval/results/ragas-2026-12-19`)
+| Run | Failed calls (sample / metric / error) | `context_recall = 0` samples |
+|---|---|---|
+| n=24 primary | 3 × `IncompleteOutputException: The output is incomplete due to a max_tokens length limit.` — `crashloop-01/agg_off_rag_on/r3`, `oom-01/agg_off_rag_on/r3`, `http5xx-01/agg_on_rag_on/r2` (faithfulness; 3 attempts each) | `oom-02/agg_off/r1`, `imagepull-01/agg_on/r1`, `oom-01/agg_off/r3`, `oom-02/agg_on/r3` |
+| n=24 r2 | 1 × same error — `oom-01/agg_off_rag_on/r3` (faithfulness; 3 attempts) | `oom-02/agg_off/r1`, `oom-01/agg_off/r3`, `oom-02/agg_on/r3`, `imagepull-01/agg_off/r3` |
+| baseline-12 primary | none | `oom-02/agg_off/r1`, `imagepull-01/agg_on/r1` |
+| expansion-12 primary | 3 (the three above) | `oom-01/agg_off/r3`, `oom-02/agg_on/r3` |
+| prior n=12 / r2 | none | `oom-02/agg_off/r1` only |
 
-| Sample | faithfulness | answer_relevancy | context_precision | context_recall |
-|---|---|---|---|---|
-| pending-01/agg_on_rag_on/r1 | 0.8333 | 0.7820 | 0.6441 | 1.0000 |
-| pending-02/agg_off_rag_on/r2 | 0.9091 | 0.7254 | 0.5944 | 1.0000 |
-| crashloop-01/agg_on_rag_on/r1 | 0.7143 | 0.7232 | 0.5450 | 1.0000 |
-| crashloop-02/agg_off_rag_on/r2 | 1.0000 | 0.7694 | 0.5167 | 1.0000 |
-| oom-01/agg_on_rag_on/r2 | 0.6429 | 0.7583 | 0.9526 | 1.0000 |
-| oom-02/agg_off_rag_on/r1 | 0.6923 | 0.7920 | 0.9429 | **0.0000** |
-| imagepull-01/agg_on_rag_on/r1 | 0.7500 | 0.7891 | 0.7878 | 1.0000 |
-| pvc-01/agg_off_rag_on/r1 | 1.0000 | 0.6113 | 0.9094 | 1.0000 |
-| lag-01/agg_on_rag_on/r2 | 0.9167 | 0.6223 | 1.0000 | 1.0000 |
-| lag-02/agg_off_rag_on/r2 | 0.5455 | 0.5629 | 0.6114 | 1.0000 |
-| ttft-02/agg_on_rag_on/r1 | 1.0000 | 0.5448 | 0.5139 | 1.0000 |
-| http5xx-02/agg_off_rag_on/r1 | 1.0000 | 0.3876 | 0.7108 | 1.0000 |
+So primary has **93/96 metric values** (24×4) and r2 **95/96**; all
+`answer_relevancy`/`context_precision`/`context_recall` calls succeeded in both
+runs. The failures are RAGAS's judgement of long responses exceeding the
+`max_tokens=1024` judge output limit after 3 retries — they are **missing
+values, not zeros**, and are excluded from the means above; no error was
+silently converted to 0.
 
-Replicate values and all retry metadata are in
-`eval/results/ragas-2026-12-19-r2/results.json`. Both runs agree on the main
-interpretation: strong recall (11/12 = 1.0), high-ish faithfulness, moderate
-context precision and answer relevancy.
+### Paired comparison on the 12 baseline samples, and replicate stability
+
+New run vs 2026-12-19 primary (same answers, same judge config; deltas are
+judge variance + the 214→217 corpus reconstruction change):
+
+| Metric | n paired | mean delta | median delta | min / max delta | mean abs delta | better / worse / same (±0.01) |
+|---|---|---|---|---|---|---|
+| faithfulness | 12 | +0.0266 | 0.0 | −0.1143 / +0.2727 | 0.0456 | 3 / 1 / 8 |
+| answer_relevancy | 12 | +0.0094 | 0.0 | −0.0284 / +0.1144 | 0.0174 | 3 / 2 / 7 |
+| context_precision | 12 | −0.0133 | 0.0 | −0.1256 / +0.0333 | 0.0189 | 1 / 2 / 9 |
+| context_recall | 12 | −0.0833 | 0.0 | **−1.0** / 0.0 | 0.0833 | 0 / 1 / 11 |
+
+Primary vs r2 (24 samples, back-to-back, same config):
+
+| Metric | n paired | mean delta | median | min / max | mean abs delta | better / worse / same |
+|---|---|---|---|---|---|---|
+| faithfulness | 21 | +0.0268 | 0.0 | −0.0833 / +0.2727 | 0.0348 | 3 / 1 / 17 |
+| answer_relevancy | 24 | +0.0111 | 0.0 | −0.0439 / +0.1527 | 0.0172 | 5 / 2 / 17 |
+| context_precision | 24 | −0.0001 | 0.0 | −0.3613 / +0.3500 | 0.0607 | 4 / 4 / 16 |
+| context_recall | 24 | 0.0 | 0.0 | −1.0 / +1.0 | 0.0833 | 1 / 1 / 22 |
+
+n=24 is more stable than n=12 on answer relevancy and precision; recall still
+moves by one whole sample when `imagepull-01` flips.
+
+### Per-sample — primary n=24 (`eval/results/ragas-2026-12-20`)
+
+| Sample | Group | faithfulness | answer_relevancy | context_precision | context_recall |
+|---|---|---|---|---|---|
+| pending-01/agg_on_rag_on/r1 | baseline | 0.8333 | 0.7820 | 0.6441 | 1.0000 |
+| pending-02/agg_off_rag_on/r2 | baseline | 0.9091 | 0.7288 | 0.5903 | 1.0000 |
+| crashloop-01/agg_on_rag_on/r1 | baseline | 0.6000 | 0.7225 | 0.4833 | 1.0000 |
+| crashloop-02/agg_off_rag_on/r2 | baseline | 1.0000 | 0.7694 | 0.5152 | 1.0000 |
+| oom-01/agg_on_rag_on/r2 | baseline | 0.6429 | 0.7583 | 0.9526 | 1.0000 |
+| oom-02/agg_off_rag_on/r1 | baseline | 0.7692 | 0.7921 | 0.9762 | **0.0000** |
+| imagepull-01/agg_on_rag_on/r1 | baseline | 0.7500 | 0.7891 | 0.7878 | **0.0000** |
+| pvc-01/agg_off_rag_on/r1 | baseline | 1.0000 | 0.5830 | 0.9094 | 1.0000 |
+| lag-01/agg_on_rag_on/r2 | baseline | 1.0000 | 0.6030 | 1.0000 | 1.0000 |
+| lag-02/agg_off_rag_on/r2 | baseline | 0.8182 | 0.6773 | 0.6114 | 1.0000 |
+| ttft-02/agg_on_rag_on/r1 | baseline | 1.0000 | 0.5578 | 0.3883 | 1.0000 |
+| http5xx-02/agg_off_rag_on/r1 | baseline | 1.0000 | 0.4170 | 0.7108 | 1.0000 |
+| pending-01/agg_off_rag_on/r3 | expansion | 1.0000 | 0.8183 | 0.8917 | 1.0000 |
+| pending-02/agg_on_rag_on/r3 | expansion | 0.6667 | 0.7288 | 0.5317 | 1.0000 |
+| crashloop-01/agg_off_rag_on/r3 | expansion | ERR | 0.5973 | 0.8955 | 1.0000 |
+| crashloop-02/agg_on_rag_on/r3 | expansion | 0.8889 | 0.5930 | 0.7929 | 1.0000 |
+| oom-01/agg_off_rag_on/r3 | expansion | ERR | 0.7572 | 0.8558 | **0.0000** |
+| oom-02/agg_on_rag_on/r3 | expansion | 0.6364 | 0.7879 | 0.8542 | **0.0000** |
+| imagepull-01/agg_off_rag_on/r3 | expansion | 0.7500 | 0.7897 | 0.8153 | 1.0000 |
+| pvc-01/agg_on_rag_on/r3 | expansion | 0.9167 | 0.6200 | 0.7714 | 1.0000 |
+| imagepull-02/agg_off_rag_on/r2 | expansion | 1.0000 | 0.7907 | 0.7361 | 1.0000 |
+| pvc-02/agg_on_rag_on/r2 | expansion | 0.7000 | 0.6702 | 0.6681 | 1.0000 |
+| ttft-01/agg_off_rag_on/r1 | expansion | 0.4167 | 0.4827 | 0.3826 | 1.0000 |
+| http5xx-01/agg_on_rag_on/r2 | expansion | ERR | 0.4415 | 0.6272 | 1.0000 |
+
+`ERR` = `IncompleteOutputException` after 3 attempts (missing value, not zero).
+Replicate values and all retry metadata are in `ragas-2026-12-20-r2/results.json`.
+
+### Breakdown of the 24 samples (primary)
+
+| Group | n | faithfulness mean | answer_relevancy mean | context_precision mean | context_recall mean |
+|---|---|---|---|---|---|
+| consumer_lag | 2 | 0.9091 | 0.6402 | 0.8057 | 1.0000 |
+| crashloop | 4 | 0.8296 | 0.6706 | 0.6717 | 1.0000 |
+| http_5xx | 2 | 1.0000 | 0.4293 | 0.6690 | 1.0000 |
+| image_pull | 3 | 0.8333 | 0.7898 | 0.7797 | 0.6667 |
+| oomkilled | 4 | 0.6828 | 0.7739 | 0.9097 | **0.2500** |
+| pod_pending | 4 | 0.8523 | 0.7645 | 0.6645 | 1.0000 |
+| pvc_pending | 3 | 0.8722 | 0.6244 | 0.7829 | 1.0000 |
+| ttft_degradation | 2 | 0.7083 | 0.5203 | 0.3855 | 1.0000 |
+| agg_off_rag_on | 12 | 0.8663 | 0.6836 | 0.7408 | 0.8333 |
+| agg_on_rag_on | 12 | 0.7850 | 0.6712 | 0.7085 | 0.8333 |
+| round 1 | 8 | 0.7962 | 0.6408 | 0.6603 | 0.7500 |
+| round 2 | 8 | 0.8672 | 0.6799 | 0.7126 | 1.0000 |
+| round 3 | 8 | 0.8098 | 0.7115 | 0.8011 | 0.7500 |
+
+(`faithfulness` means per group use only the samples with a value; e.g. round 3
+has n=6 of 8, oomkilled n=3 of 4.)
 
 ## Findings and interpretation
 
-1. **Grounding is mostly good but not perfect.** Faithfulness mean 0.82–0.83;
-   the lowest samples are lag-02 (0.55–0.60), oom-01 (0.64), crashloop-01
-   (0.67–0.71) and imagepull-01 (0.50–0.75, unstable). The diagnoses add
-   operational/remediation detail and observed values that go beyond the cited
-   corpus sections, which is what faithfulness penalises.
-2. **Context recall is 1.0 for 11/12 samples; `oom-02` is a genuine citation
-   coverage gap.** `oom-02` scored 0.0 in all three observed runs and in a
-   3/3 targeted recheck. Its diagnosis cites `OOMKilled Runbook > Symptoms and
-   alerts` and `> Evidence checklist`, but **not** `Variant B: memory growth
-   under load`; the cited evidence shows OOMKilled, exit 137, a 64 MiB limit and
-   two restarts, and the only working-set sample quoted is a post-restart
-   ~0.8 MiB value. The reference claim "Container memory grows over time under
-   load until it hits the limit" is therefore not attributable to the cited
-   contexts. The deterministic rubric still scores the root cause correct.
-   Actionable follow-up: the agent should cite the variant section for
-   OOM memory-growth cases.
-3. **Context precision is dragged down by breadth.** Mean 0.67–0.73; best for
-   focused samples (lag-01 0.80–1.00, oom-01 0.953, pvc-01 0.909, oom-02 0.943)
-   and lowest where contexts are numerous or contain both variants
-   (ttft-02 0.514 with 16 contexts; imagepull-01 0.338–0.788 citing both
-   Variant A and B; crashloop-01/02 ≈ 0.48–0.55). Contexts include every quoted
-   observation, not just what the reference root cause needs, and RAGAS context
-   precision is rank-weighted in evidence order.
-4. **Answer relevancy (mean 0.67) is the weakest metric and should not be read
-   as correctness.** Responses are long structured diagnoses with remediation;
-   the user input is a short alert summary. The judge generates questions from
-   the answer, so detail-heavy answers score lower (http5xx-02 0.39–0.41,
-   ttft-02 0.545, lag-02 0.55–0.56) even though E2 root-cause accuracy for
-   RAG-on arms was 100%. This is a known behaviour of the metric on verbose
-   answers.
-5. **`imagepull-01` evidence is ambiguous.** The scenario is a bad image tag
-   (Variant A), but the captured live evidence contains `dial tcp ... connection
-   refused` (registry egress was blocked on this machine), i.e. Variant B
-   symptoms. The agent cited both variants and blended the explanation; the
-   context-recall judge flipped 1.0, 1.0, 0.0 across three immediate repeats
-   (saved runs recorded 1.0). Treat its context metrics as unstable and the
-   underlying evidence as contaminated.
-6. **Judge robustness.** RAGAS's `max_tokens=1024` truncates some structured
-   judge outputs (`IncompleteOutputException: The output is incomplete due to a
-   max_tokens length limit`); the runner retries each metric up to 3 times and
-   records attempts. In the primary run, `imagepull-01` faithfulness needed 3
-   attempts (final 0.75); in `-r2` it needed 2 (final 0.5); the earlier run had
-   one retry on `http5xx-02` faithfulness. All other calls succeeded first try.
-   A second attempt uses the same prompt, so retried values are still
-   real judge outputs.
+1. **Faithfulness is similar at n=24 and n=12, within judge variance, and
+   limited by judge output truncation.** Primary 0.8237 (n=21) vs 0.8337
+   (n=12); replicate 0.7908 (n=23). Three primary calls and one replicate call
+   failed with `IncompleteOutputException` (`max_tokens=1024`) — the RAGAS
+   judge's structured output was truncated, not the agent's answer. The failures
+   are missing values, not zeros: 93/96 and 95/96 values succeeded. `oom-01/r3`
+   failed both runs; `crashloop-01/r3` and `http5xx-01/r2` failed only in the
+   primary. The expansion group (0.775, n=9) is lower than the baseline subset
+   (0.860, n=12) partly because it includes the low-faithfulness `ttft-01`
+   (0.4167) and `oom-02/r3` (0.6364) answers and 3 of the 4 judge failures.
+   Raising the judge `max_tokens` is the obvious future fix; it was not changed
+   mid-comparison because that would make n=24 non-comparable with n=12.
+
+2. **Answer relevancy and context precision are stable across n=12 → n=24 and
+   across runs.** Relevancy 0.672/0.674 (prior) → 0.677/0.666 (n=24);
+   precision 0.727/0.670 → 0.725/0.725. Answer relevancy remains the weakest
+   metric and should not be read as correctness: E2 RAG-on root-cause accuracy
+   was 100%, yet detail-heavy structured answers with remediation score lower
+   (lowest: `http5xx-02` 0.4170, `http5xx-01` 0.4415, `ttft-01` 0.4827). The
+   user input is a short alert summary; the judge generates questions from the
+   verbose answer.
+
+3. **Context recall is 0.8333 in both n=24 runs (20/24 = 1.0) — the drop from
+   n=12's 0.9167 is explained by four zero samples, not a broad regression.**
+   - **Systematic, OOM citations (3 zeros in both runs):**
+     `oom-02/agg_off/r1` (baseline), `oom-02/agg_on/r3` (expansion) and
+     `oom-01/agg_off/r3` (expansion).
+     - `oom-02` samples cite only `Symptoms and alerts` + `Evidence checklist`;
+       they do **not** cite `Variant B: memory growth under load`, so the
+       reference claim "Container memory grows over time under load until it
+       hits the limit" is not attributable to the cited contexts. This is the
+       same citation-coverage gap reported for n=12 (`oom-02`, 0.0 in every
+       observed run). Recommended agent fix: cite the variant section for
+       memory-growth cases.
+     - `oom-01/agg_off/r3` does cite `Variant B` *and* `Variant A: memory limit
+       too low` + its Resolution, and its root cause correctly says the 64 MiB
+       limit is too low / the container is killed at startup with a ~316–336 KiB
+       working set. The reference for `oom-01` is the generic "The container
+       exceeds its memory limit and is killed by the kernel (OOMKilled, exit
+       code 137)", which the cited contexts **contradict** (the working set
+       never approached the limit). RAGAS therefore scores recall 0.0 even
+       though the citation coverage is arguably better than `oom-02`'s. This is
+       a **reference-vs-context semantic mismatch for the limit-too-low
+       variant**, flagged for scenario/reference review rather than silently
+       changed; it is not a retrieval failure. `oom-01/agg_on/r2` (baseline)
+       scores 1.0, so the mismatch is sample-specific.
+   - **Unstable, image-pull (1 zero per run):** `imagepull-01/agg_on/r1` was
+     0.0 in the primary and 1.0 in r2; `imagepull-01/agg_off/r3` was 1.0 in the
+     primary and 0.0 in r2. This sample was already known to flip
+     (1.0/1.0/0.0 across repeats in the n=12 work) because the captured live
+     evidence is contaminated (registry egress was blocked, so `connection
+     refused` Variant-B symptoms appear on a bad-tag Variant-A scenario) and the
+     answer cites both variants. Each run has exactly one image-pull zero, so
+     the run-level recall is 0.8333 in both; treat the per-sample value as
+     unstable.
+   - Consequence for the n=12 comparison: the baseline-12 subset's recall is
+     0.8333 in the new run vs 0.9167 in the prior run **solely** because
+     `imagepull-01/agg_on/r1` flipped from 1.0 to 0.0; `oom-02/r1` was already
+     0.0. The `-1.0` min delta in the paired table is that one flip.
+
+4. **`ttft-01` is the lowest-quality expansion answer.** Faithfulness 0.4167,
+   answer relevancy 0.4827 and context precision 0.3826 (recall 1.0). It cites
+   Variant A + Evidence checklist + the vLLM benchmark report; the answer
+   restates benchmark/capacity detail (0.125 s at concurrency 32, 46 QPS) that
+   the judge did not fully attribute to the cited contexts, and its contexts
+   are broad. `ttft-02` (baseline) shows the same pattern (precision 0.3883).
+   TTFT answers are the weakest context-precision class (mean 0.3855).
+
+5. **Breakdowns:** oomkilled recall 0.2500 (only 1 of 4 samples = 1.0) is the
+   dominant structural issue; image_pull 0.6667 reflects the imagepull-01
+   instability; all other classes have recall 1.0. Arm means are close
+   (agg_off 0.8663 vs agg_on 0.7850 faithfulness; precision 0.741 vs 0.709;
+   recall identical 0.8333), so the expansion's arm balance does not drive a
+   systematic difference. Round 3 has the highest precision (0.8011) and the
+   same recall (0.7500, i.e. 6/8 because both OOM zeros are in r3).
+
+6. **Bottom line vs n=12.** The n=24 expansion does not overturn the n=12
+   conclusions: grounding is mostly good (faithfulness ~0.79–0.82 with judge
+   truncation limits), precision ~0.72, relevancy ~0.67 (metric artefact on
+   verbose answers), and recall is limited by citation coverage on memory-growth
+   OOM cases plus one unstable image-pull sample. It adds coverage of all 16
+   scenarios, both arms and all three rounds, and surfaces the `oom-01/r3`
+   reference mismatch and the `ttft-01` weakness.
 
 ## Verified vs not verified
 
 - **Verified:** real `ragas==0.4.4` imported and all four metrics executed with
-  real DeepSeek judge calls; 12 samples × 4 metrics = 48 calls per run, all
-  returned values; sample selection/citation hit verified; prompt instructions
-  and versions saved; two versioned runs on disk; reproducibility commands
-  below.
-- **Not verified / not claimed:** human review or inter-annotator agreement; the
-  legacy `ragas.evaluate` / `Dataset` batch export (we used the 0.4.4 async
-  per-metric API, which is the same metric implementations); any judge other
-  than `deepseek-chat`; raw top-k retrieval contexts (not persisted in E2);
-  negative samples; the other 84 RAG-on tasks.
+  real DeepSeek judge calls; 24 samples × 4 metrics = 96 calls per run, with
+  93/96 (primary) and 95/96 (replicate) values and explicit failure records for
+  the rest; sample selection/coverage/citation-hit verified; prompt instructions
+  and versions saved; two versioned n=24 runs plus the n=12 baseline/replicate
+  on disk; comparison and per-group statistics computed from the saved JSON.
+- **Not verified / not claimed:** human review or inter-annotator agreement;
+  the legacy `ragas.evaluate` / `Dataset` batch export (we used the 0.4.4 async
+  per-metric API, the same metric implementations); any judge other than
+  `deepseek-chat`; raw top-k retrieval contexts for E2 (not persisted at the
+  time; the new retrieval trace only covers MCP calls after 2026-12-19 14:20Z);
+  negative samples; the other 72 RAG-on tasks; a run with a raised judge
+  `max_tokens`.
 
 ## Limitations
 
-- n=12, one judge model, one reference sentence per scenario, no confidence
-  intervals; context precision/recall depend on the judge's claim extraction.
-- Contexts are reconstructed from citations rather than the exact top-k chunks
-  the agent saw; evidence items are included, so precision partly reflects
-  "all quoted observations" rather than "retrieved documents only".
-- Answer relevancy uses MiniLM embeddings (DeepSeek has no embeddings endpoint),
-  not the judge model's embeddings; values are not comparable to OpenAI-based
-  RAGAS leaderboards.
-- The `imagepull-01` and `oom-02` findings above are data/citation issues in the
-  E2 answers, not judge bugs; they are reported rather than papered over.
+- n=24, one judge model, one reference sentence per scenario, no confidence
+  intervals; 3 (primary) / 1 (replicate) faithfulness values missing due to
+  judge output truncation at `max_tokens=1024`; context precision/recall depend
+  on judge claim extraction and move by whole samples when a sample flips.
+- Contexts are reconstructed from cited sections + evidence, not the exact top-k
+  chunks the agent saw; evidence items are included, so precision partly
+  reflects "all quoted observations" rather than "retrieved documents only".
+- Answer relevancy uses MiniLM embeddings (DeepSeek has no embeddings
+  endpoint), not the judge model's embeddings; values are not comparable to
+  OpenAI-based RAGAS leaderboards.
+- `imagepull-01` evidence is contaminated and its recall flips between runs;
+  `oom-01/r3` shows a reference-vs-evidence mismatch for a limit-too-low case;
+  `oom-02` shows a real citation-coverage gap. These are reported, not papered
+  over.
+- The n=12 baseline used the 214-chunk corpus snapshot; n=24 resolves citations
+  against the current 217-chunk corpus. The answers are unchanged E2 answers.
 - RAGAS 0.4.4's collections API differs from the older `ragas.metrics`
-  `evaluate(...)` path used in many blog posts; prompt text and metric names are
-  recorded in `judge_config.json` so results are reproducible with the pinned
-  version.
+  `evaluate(...)` path; prompt text and metric names are recorded in
+  `judge_config.json` for reproducibility.
 
 ## Reproduce
 
 ```powershell
 $env:NO_PROXY='127.0.0.1,localhost'
-# 1) rebuild the 12 samples + 33-query set (project venv, reads E2 artifacts + corpus)
+# 1) rebuild the 24 samples + 33-query set (project venv, reads E2 artifacts + current corpus)
 .venv\Scripts\python.exe eval\ragas\build_dataset.py
 # 2) install ragas into the isolated venv (only needed once; Tencent mirror)
-#    see scripts/ragas-subset.ps1 -Bootstrap, or:
-#    D:\Psoft\Python3.10\python.exe -m venv logs\ragas-venv
-#    logs\ragas-venv\Scripts\python.exe -m pip install --index-url https://mirrors.cloud.tencent.com/pypi/simple ragas
-# 3) run the real RAGAS metrics with the DeepSeek judge
-./scripts/ragas-subset.ps1
-./scripts/ragas-subset.ps1 -Tag 2026-12-19-r2
+./scripts/ragas-subset.ps1 -Bootstrap
+# 3) real RAGAS n=24 runs (RAGAS_DO_NOT_TRACK=true is set by the wrapper)
+./scripts/ragas-subset.ps1 -Tag 2026-12-20
+./scripts/ragas-subset.ps1 -Tag 2026-12-20-r2
+# 4) compare n=24 vs n=12 (baseline-12 subset, replicate stability, breakdowns)
+.venv\Scripts\python.exe eval\ragas\compare_ragas.py
+# optional: reproduce the original n=12 subset from the first 12 samples
+logs\ragas-venv\Scripts\python.exe eval\ragas\run_ragas.py --limit 12 --tag 2026-12-20-n12
 ```
 
-`eval/ragas/run_ragas.py` accepts `--limit N`, `--metrics`, `--concurrency`,
-`--model`, `--base-url`, `--chroma-site-packages`; the wrapper tees the run to
+`eval/ragas/run_ragas.py` accepts `--samples`, `--limit N`, `--metrics`,
+`--concurrency`, `--model`, `--base-url`, `--chroma-site-packages`,
+`--out-dir`, `--retries`, `--timeout`. The wrapper tees to
 `logs/ragas-subset-<tag>.log`. `RAGAS_DO_NOT_TRACK=true` must stay set on this
 network.
 
 ## Files
 
-- `eval/ragas/build_dataset.py` — query set + RAGAS sample builder
+- `eval/ragas/build_dataset.py` — 33-query set + 24-sample RAGAS sample builder
 - `eval/ragas/run_ragas.py` — real RAGAS runner (isolated venv)
+- `eval/ragas/compare_ragas.py` — n=24 vs n=12 / replicate / breakdown comparison
 - `eval/ragas/queries_topk.json`, `eval/ragas/samples.json` — generated inputs
-- `eval/ragas/run_topk_parity.py` — top-k + parity (see [rag.md](rag.md))
-- `eval/results/ragas-2026-12-19/`, `eval/results/ragas-2026-12-19-r2/` — versioned results
+- `eval/ragas/run_topk_parity.py`, `eval/ragas/run_hybrid_eval.py`,
+  `eval/ragas/run_cache_bench.py` — retrieval evaluations (see [rag.md](rag.md))
+- `eval/results/ragas-2026-12-20/` — **n=24 primary** (`results.json`,
+  `summary.md`, `samples.json`, `judge_config.json`, `comparison-vs-n12.{md,json}`)
+- `eval/results/ragas-2026-12-20-r2/` — n=24 replicate
+- `eval/results/ragas-2026-12-19/`, `eval/results/ragas-2026-12-19-r2/` — prior n=12
 - `scripts/ragas-subset.ps1` — bootstrap/run wrapper
 - `logs/ragas-*`, `logs/ragas-venv/` — gitignored logs and venv

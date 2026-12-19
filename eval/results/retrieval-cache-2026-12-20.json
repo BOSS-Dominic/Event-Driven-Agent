@@ -1,0 +1,261 @@
+{
+  "version": "2026-12-20",
+  "run_id": "retrieval-cache-2026-12-20",
+  "generated_at": "2026-12-19T14:48:07.391140Z",
+  "logical_cpus": 24,
+  "config": {
+    "persist_dir": "I:\\DATA\\学习\\个人项目\\event-driven-agent\\.edap\\rag\\chroma",
+    "collection": "edap_runbooks",
+    "corpus_chunks": 247,
+    "corpus_sources": 20,
+    "query_count": 33,
+    "top_k": 5,
+    "auto_threads": 12,
+    "warm_repeats": 3,
+    "sweep_rounds": 2
+  },
+  "thread_sweep": [
+    {
+      "threads": "ort-default",
+      "threads_effective": null,
+      "threads_mode": "ort-default",
+      "n": 33,
+      "mean_ms": 804.16,
+      "p50_ms": 778.92,
+      "p95_ms": 1241.09,
+      "max_ms": 1438.49,
+      "min_ms": 532.61,
+      "round_means": [
+        804.16,
+        509.54
+      ],
+      "rounds": 2
+    },
+    {
+      "threads": 2,
+      "threads_effective": 2,
+      "threads_mode": "explicit",
+      "n": 33,
+      "mean_ms": 90.89,
+      "p50_ms": 90.15,
+      "p95_ms": 105.82,
+      "max_ms": 123.53,
+      "min_ms": 76.51,
+      "round_means": [
+        90.89,
+        78.28
+      ],
+      "rounds": 2
+    },
+    {
+      "threads": 4,
+      "threads_effective": 4,
+      "threads_mode": "explicit",
+      "n": 33,
+      "mean_ms": 41.36,
+      "p50_ms": 41.34,
+      "p95_ms": 42.49,
+      "max_ms": 43.02,
+      "min_ms": 40.44,
+      "round_means": [
+        50.87,
+        41.36
+      ],
+      "rounds": 2
+    },
+    {
+      "threads": 6,
+      "threads_effective": 6,
+      "threads_mode": "explicit",
+      "n": 33,
+      "mean_ms": 42.0,
+      "p50_ms": 40.58,
+      "p95_ms": 62.15,
+      "max_ms": 63.86,
+      "min_ms": 28.56,
+      "round_means": [
+        42.0,
+        28.78
+      ],
+      "rounds": 2
+    },
+    {
+      "threads": 8,
+      "threads_effective": 8,
+      "threads_mode": "explicit",
+      "n": 33,
+      "mean_ms": 35.72,
+      "p50_ms": 31.57,
+      "p95_ms": 63.69,
+      "max_ms": 98.98,
+      "min_ms": 23.54,
+      "round_means": [
+        35.72,
+        23.4
+      ],
+      "rounds": 2
+    },
+    {
+      "threads": 12,
+      "threads_effective": 12,
+      "threads_mode": "explicit",
+      "n": 33,
+      "mean_ms": 51.44,
+      "p50_ms": 53.78,
+      "p95_ms": 91.31,
+      "max_ms": 122.6,
+      "min_ms": 19.69,
+      "round_means": [
+        51.44,
+        18.0
+      ],
+      "rounds": 2
+    },
+    {
+      "threads": 16,
+      "threads_effective": 16,
+      "threads_mode": "explicit",
+      "n": 33,
+      "mean_ms": 39.18,
+      "p50_ms": 36.17,
+      "p95_ms": 57.27,
+      "max_ms": 71.49,
+      "min_ms": 28.72,
+      "round_means": [
+        39.18,
+        33.02
+      ],
+      "rounds": 2
+    },
+    {
+      "threads": 24,
+      "threads_effective": 24,
+      "threads_mode": "explicit",
+      "n": 33,
+      "mean_ms": 129.85,
+      "p50_ms": 127.12,
+      "p95_ms": 177.0,
+      "max_ms": 191.49,
+      "min_ms": 79.35,
+      "round_means": [
+        153.81,
+        129.85
+      ],
+      "rounds": 2
+    }
+  ],
+  "end_to_end": [
+    {
+      "label": "baseline_nocache",
+      "threads_requested": "ort-default",
+      "threads_effective": null,
+      "threads_mode": "ort-default",
+      "cache_enabled": false,
+      "cache_size": 0,
+      "top_k": 5,
+      "latency": {
+        "n": 66,
+        "mean_ms": 668.24,
+        "p50_ms": 654.06,
+        "p95_ms": 836.03,
+        "max_ms": 932.36,
+        "min_ms": 415.16
+      },
+      "cache_stats": {
+        "enabled": false,
+        "maxsize": 0,
+        "size": 0,
+        "hits": 0,
+        "misses": 0,
+        "inserts": 0,
+        "evictions": 0,
+        "hit_rate": 0.0,
+        "threads": null,
+        "threads_mode": "ort-default"
+      }
+    },
+    {
+      "label": "tuned_nocache",
+      "threads_requested": 12,
+      "threads_effective": 12,
+      "threads_mode": "explicit",
+      "cache_enabled": false,
+      "cache_size": 0,
+      "top_k": 5,
+      "latency": {
+        "n": 66,
+        "mean_ms": 54.45,
+        "p50_ms": 50.47,
+        "p95_ms": 89.57,
+        "max_ms": 110.24,
+        "min_ms": 21.32
+      },
+      "cache_stats": {
+        "enabled": false,
+        "maxsize": 0,
+        "size": 0,
+        "hits": 0,
+        "misses": 0,
+        "inserts": 0,
+        "evictions": 0,
+        "hit_rate": 0.0,
+        "threads": 12,
+        "threads_mode": "explicit"
+      }
+    },
+    {
+      "label": "tuned_cache",
+      "threads_requested": 12,
+      "threads_effective": 12,
+      "threads_mode": "explicit",
+      "cache_enabled": true,
+      "cache_size": 256,
+      "top_k": 5,
+      "cold_latency": {
+        "n": 33,
+        "mean_ms": 56.83,
+        "p50_ms": 56.81,
+        "p95_ms": 110.14,
+        "max_ms": 134.34,
+        "min_ms": 1.96
+      },
+      "warm_latency": {
+        "n": 99,
+        "mean_ms": 3.29,
+        "p50_ms": 2.76,
+        "p95_ms": 6.06,
+        "max_ms": 11.34,
+        "min_ms": 1.58
+      },
+      "cache_stats_after_cold": {
+        "enabled": true,
+        "maxsize": 256,
+        "size": 31,
+        "hits": 2,
+        "misses": 31,
+        "inserts": 31,
+        "evictions": 0,
+        "hit_rate": 0.0606,
+        "threads": 12,
+        "threads_mode": "explicit"
+      },
+      "cache_stats_after_warm": {
+        "enabled": true,
+        "maxsize": 256,
+        "size": 31,
+        "hits": 101,
+        "misses": 31,
+        "inserts": 31,
+        "evictions": 0,
+        "hit_rate": 0.7652,
+        "threads": 12,
+        "threads_mode": "explicit"
+      },
+      "speedup_cold_to_warm": 17.27
+    }
+  ],
+  "artifacts": {
+    "json": "I:\\DATA\\学习\\个人项目\\event-driven-agent\\eval\\results\\retrieval-cache-2026-12-20.json",
+    "md": "I:\\DATA\\学习\\个人项目\\event-driven-agent\\eval\\results\\retrieval-cache-2026-12-20.md"
+  }
+}

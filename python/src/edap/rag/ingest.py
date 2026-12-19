@@ -19,6 +19,7 @@ from edap.rag.chunking import (
     DEFAULT_OVERLAP_CHARS,
     build_chunks,
 )
+from edap.rag.health import chunk_ids_digest
 from edap.rag.paths import (
     backend_name,
     collection_name,
@@ -115,7 +116,15 @@ def build_index(
         else "unknown",
         "chunk_chars": chunk_chars,
         "overlap_chars": overlap_chars,
+        "retrieval": getattr(store, "retrieval_mode", "dense"),
+        "hybrid": store.config.to_dict()
+        if hasattr(store, "config") and hasattr(store.config, "to_dict")
+        else None,
         "chunk_count": indexed,
+        # Fingerprint of the exact chunk-id set (ids hash source+heading+text),
+        # so a later health check can detect a stale index even when the chunk
+        # count happens to be unchanged.
+        "chunk_ids_sha256": chunk_ids_digest([chunk.chunk_id for chunk in chunks]),
         "categories": dict(Counter(chunk.category for chunk in chunks)),
         "sources": sorted({chunk.source for chunk in chunks}),
         "corpus_paths": list(paths),

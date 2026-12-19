@@ -27,13 +27,20 @@ class SearchResult:
     category: str
     text: str
     score: float
+    # Hybrid-retrieval components (None for the dense-only default). With hybrid
+    # retrieval ``score`` is the fused rank score; these expose the raw cosine
+    # and BM25 scores plus the 1-based candidate ranks for gating and tracing.
+    dense_score: float | None = None
+    bm25_score: float | None = None
+    dense_rank: int | None = None
+    bm25_rank: int | None = None
 
     @property
     def citation(self) -> str:
         return f"{self.source}#{self.section}"
 
     def to_dict(self) -> dict[str, Any]:
-        return {
+        payload: dict[str, Any] = {
             "chunk_id": self.chunk_id,
             "source": self.source,
             "title": self.title,
@@ -44,6 +51,16 @@ class SearchResult:
             "score": round(self.score, 4),
             "citation": self.citation,
         }
+        if self.bm25_score is not None or self.dense_score is not None:
+            payload["dense_score"] = (
+                None if self.dense_score is None else round(self.dense_score, 6)
+            )
+            payload["bm25_score"] = (
+                None if self.bm25_score is None else round(self.bm25_score, 6)
+            )
+            payload["dense_rank"] = self.dense_rank
+            payload["bm25_rank"] = self.bm25_rank
+        return payload
 
 
 class VectorStore(Protocol):
@@ -165,26 +182,57 @@ def create_store(
     embedding: EmbeddingProvider | None = None,
     qdrant_url: str | None = None,
     qdrant_path: str | Path | None = None,
+    hybrid: bool | None = None,
+    hybrid_config: Any | None = None,
 ) -> VectorStore:
-    """Create the vector store selected by ``RAG_VECTOR_STORE`` (default chroma)."""
+    """Create the vector store selected by ``RAG_VECTOR_STORE`` (default chroma).
+
+    ``hybrid``/``hybrid_config`` opt into the BM25+dense fusion wrapper
+    (:class:`edap.rag.hybrid.HybridVectorStore`). When ``hybrid`` is ``None`` the
+    ``RAG_HYBRID`` environment variable decides; the default is dense-only, so
+    existing callers/tests and the response contract are unchanged.
+    """
     selected = (backend or backend_name()).lower()
+    store: Any
     if selected == "chroma":
-        return ChromaVectorStore(
+        store = ChromaVectorStore(
             persist_dir=persist_dir,
             collection=collection,
             embedding=embedding,
         )
-    if selected == "qdrant":
+    elif selected == "qdrant":
         # Imported lazily so a Chroma-only install does not need qdrant-client.
         from edap.rag.qdrant_store import QdrantVectorStore
 
-        return QdrantVectorStore(
+        store = QdrantVectorStore(
             persist_dir=persist_dir,
             collection=collection,
             embedding=embedding,
             url=qdrant_url,
             path=qdrant_path,
         )
-    raise ValueError(
-        f"unsupported RAG_VECTOR_STORE={selected!r}; supported: chroma, qdrant"
-    )
+    else:
+        raise ValueError(
+            f"unsupported RAG_VECTOR_STORE={selected!r}; supported: chroma, qdrant"
+        )
+
+    # Hybrid wrapper is imported lazily: it imports SearchResult from this
+    # module, so a top-level import would be circular.
+    from edap.rag.hybrid import HybridConfig, HybridVectorStore
+
+    if hybrid is None:
+        config = hybrid_config or HybridConfig.from_env()
+    else:
+        config = hybrid_config or HybridConfig.from_env(enabled=hybrid)
+        if hybrid_config is None and not hybrid:
+            config = HybridConfig(
+                enabled=False,
+                fusion=config.fusion,
+                rrf_k=config.rrf_k,
+                dense_weight=config.dense_weight,
+                bm25_weight=config.bm25_weight,
+                pool=config.pool,
+            )
+    if config.enabled:
+        return HybridVectorStore(store, config=config)
+    return store

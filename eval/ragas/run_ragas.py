@@ -1,8 +1,10 @@
-"""Run real RAGAS metrics over the 12-sample RAG-on E2 subset.
+"""Run real RAGAS metrics over the RAG-on E2 sample set (24 samples; --limit 12
+reproduces the original n=12 baseline subset).
 
 This script MUST run with the isolated RAGAS venv (see docs/ragas.md):
 
     logs/ragas-venv/Scripts/python.exe eval/ragas/run_ragas.py
+    logs/ragas-venv/Scripts/python.exe eval/ragas/run_ragas.py --limit 12 --tag 2026-12-20-n12
 
 It uses the real ``ragas`` package (v0.4.4, collections metrics):
   - faithfulness
@@ -38,7 +40,7 @@ from pathlib import Path
 from typing import Any
 
 REPO = Path(__file__).resolve().parents[2]
-VERSION = "2026-12-19"
+VERSION = "2026-12-20"
 
 
 def load_env() -> None:
@@ -230,7 +232,10 @@ def summarize(values: list[float]) -> dict[str, Any]:
 
 def write_summary_md(path: Path, payload: dict[str, Any]) -> None:
     lines: list[str] = []
-    lines.append(f"# RAGAS subset — real `ragas` metrics on 12 RAG-on E2 answers ({payload['tag']})")
+    n_samples = payload["n_samples"]
+    lines.append(
+        f"# RAGAS subset — real `ragas` metrics on {n_samples} RAG-on E2 answers ({payload['tag']})"
+    )
     lines.append("")
     lines.append(f"Run: `{payload['run_id']}` · started {payload['started_at']} · completed {payload['completed_at']}")
     lines.append("")
@@ -240,7 +245,7 @@ def write_summary_md(path: Path, payload: dict[str, Any]) -> None:
     lines.append(f"- **Judge LLM**: `{payload['judge']['model']}` at `{payload['judge']['base_url']}` via `ragas.llms.llm_factory` (instructor adapter); API key read from gitignored `.env`, never logged.")
     lines.append(f"- **Answer-relevancy embeddings**: {payload['embeddings']['for_answer_relevancy']}")
     lines.append(f"- **Metrics**: {', '.join(payload['metric_names'])} (RAGAS 0.4.4 `ragas.metrics.collections`).")
-    lines.append(f"- **Samples**: {payload['n_samples']} high-quality RAG-on answers from E2-final (`eval/results/agent_runs.jsonl`), covering all 8 fault classes, both aggregation arms, rounds 1–2.")
+    lines.append(f"- **Samples**: {n_samples} RAG-on answers from E2-final (`eval/results/agent_runs.jsonl`). {payload.get('selection_rule', '')}")
     lines.append("- **Reference** = scenario `expected_root_cause` from `scenarios/scenarios.yaml`.")
     lines.append("- **Contexts** = the cited runbook/document sections (full section text) + the observed evidence items (Kubernetes/Prometheus/tool observations), in evidence order. Reconstructed from the cited `file#section` references; raw top-k retrieval payloads were not persisted in E2. See `samples.json`.")
     lines.append("")
@@ -262,8 +267,8 @@ def write_summary_md(path: Path, payload: dict[str, Any]) -> None:
     lines.append("")
     lines.append("## Per-sample results")
     lines.append("")
-    lines.append("| sample | scenario | arm | round | contexts (sections+evidence) | " + " | ".join(payload["metric_names"]) + " |")
-    lines.append("|---|---|---|---|---|---|" + "---|" * len(payload["metric_names"]))
+    lines.append("| sample | group | scenario | arm | round | contexts (sections+evidence) | " + " | ".join(payload["metric_names"]) + " |")
+    lines.append("|---|---|---|---|---|---|---|" + "---|" * len(payload["metric_names"]))
     for sample in payload["samples"]:
         metrics = sample["metrics"]
         cells = []
@@ -275,7 +280,7 @@ def write_summary_md(path: Path, payload: dict[str, Any]) -> None:
         sections = sum(1 for item in meta if item["kind"] == "cited_section")
         evidence = sum(1 for item in meta if item["kind"] == "observed_evidence")
         lines.append(
-            f"| {sample['sample_id']} | {sample['scenario_id']} | {sample['arm']} | {sample['round']} | {len(meta)} ({sections}+{evidence}) | "
+            f"| {sample['sample_id']} | {sample.get('sample_group', '')} | {sample['scenario_id']} | {sample['arm']} | {sample['round']} | {len(meta)} ({sections}+{evidence}) | "
             + " | ".join(cells)
             + " |"
         )
@@ -447,6 +452,7 @@ async def run(args: argparse.Namespace) -> dict[str, Any]:
         result_samples.append(
             {
                 "sample_id": sample["sample_id"],
+                "sample_group": sample.get("sample_group"),
                 "scenario_id": sample["scenario_id"],
                 "fault_class": sample.get("fault_class"),
                 "arm": sample["arm"],

@@ -1,6 +1,6 @@
 {
-  "version": "2026-12-19",
-  "generated_at": "2026-12-19T12:12:50.380239Z",
+  "version": "2026-12-20",
+  "generated_at": "2026-12-19T14:23:48.038801Z",
   "description": "Top-k/parity query set: the 17 RAG integration-test queries plus one real search_runbook query per E2 scenario (expected source = scenario expected_runbook; expected citations = runbook citations in the E2 answer).",
   "queries": [
     {

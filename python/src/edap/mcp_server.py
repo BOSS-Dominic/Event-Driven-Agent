@@ -19,7 +19,11 @@ from typing import Any
 from fastmcp import FastMCP
 
 from edap.env import load_env
+from edap.rag.health import stale_warning
+from edap.rag.service import get_rag
+from edap.rag.service import rag_index_status as rag_index_status_report
 from edap.rag.service import search_runbook as rag_search
+from edap.rag.service import validate_runbook_citations as rag_validate_citations
 from edap.toolclient import ToolServiceClient
 
 logger = logging.getLogger("edap.mcp_server")
@@ -83,7 +87,11 @@ def k8s_events(
 
 @mcp.tool
 def search_runbook(
-    query: str, top_k: int = 5, category: str | None = None
+    query: str,
+    top_k: int = 5,
+    category: str | None = None,
+    incident_id: str | None = None,
+    action_id: str | None = None,
 ) -> dict[str, Any]:
     """Search the real EDAP runbook/benchmark corpus and return citable chunks.
 
@@ -93,8 +101,62 @@ def search_runbook(
         top_k: Number of chunks to return (1..10).
         category: Optional corpus filter:
             kubernetes | kafka | vllm | operations | reports | docs.
+        incident_id: Optional incident id recorded in the retrieval trace.
+        action_id: Optional action id recorded in the retrieval trace.
+
+    Returns the ranked chunks in ``results`` (each with ``citation`` =
+    ``file#section``, ``score`` and, under hybrid retrieval, component scores)
+    plus ``retrieval`` (backend/mode/latency/trace id), ``citations_valid`` /
+    ``validation`` (citations checked against the real corpus headings) and
+    ``evidence_gate`` (``ok`` or ``insufficient_evidence`` when the best dense
+    score is below the configured threshold or nothing was retrieved).
     """
-    return rag_search(query, top_k=top_k, category=category)
+    return rag_search(
+        query,
+        top_k=top_k,
+        category=category,
+        incident_id=incident_id,
+        action_id=action_id,
+    )
+
+
+@mcp.tool
+def validate_runbook_citations(
+    citations: list[str],
+    quotes: list[str] | None = None,
+    min_quote_overlap: float = 0.5,
+) -> dict[str, Any]:
+    """Validate runbook citations against the real corpus (read-only).
+
+    Each citation must be ``file#section`` where the file exists in the corpus
+    and the section resolves to a real Markdown heading (exact heading path, a
+    path suffix, or a leaf heading). Optional ``quotes`` (same order) are
+    checked for token overlap with the cited section: a citation whose evidence
+    quote is not covered is reported ``supported=false``.
+
+    Args:
+        citations: Citations such as "runbooks/kubernetes/pod-pending.md#Variant A: Insufficient CPU".
+        quotes: Optional evidence text per citation (same order), checked for
+            token coverage by the cited section (default threshold 0.5).
+        min_quote_overlap: Minimum fraction of quote content tokens that must
+            appear in the cited section (0..1).
+    """
+    return rag_validate_citations(
+        citations, quotes=quotes, min_quote_overlap=min_quote_overlap
+    )
+
+
+@mcp.tool
+def rag_index_status() -> dict[str, Any]:
+    """Report which runbook index the MCP server is serving and whether it is stale.
+
+    Read-only freshness check: compares the current corpus chunk ids with
+    chunks.jsonl, manifest.json and the live collection count, and includes the
+    retrieval mode, hybrid configuration and query-embedding cache stats.
+    ``status`` is ``ok``, ``stale``, ``empty`` or ``unavailable``; a non-ok
+    status means an operator should run scripts/reindex_rag.ps1.
+    """
+    return rag_index_status_report()
 
 
 @mcp.tool
@@ -126,6 +188,24 @@ def calculate_capacity(
 def main() -> None:
     load_env()
     logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"))
+    # Startup freshness check: warn loudly if the live index does not match the
+    # corpus (e.g. an old build left behind after runbooks were added). Never
+    # blocks startup; the same report is available from rag_index_status.
+    try:
+        status = get_rag().index_status()
+        warning = stale_warning(status)
+        if warning:
+            logger.warning(warning)
+        else:
+            logger.info(
+                "RAG index OK: %s chunks/%s sources, live=%s, mode=%s",
+                status.get("corpus_chunks"),
+                status.get("corpus_sources"),
+                status.get("live_count"),
+                (status.get("retrieval") or {}).get("mode"),
+            )
+    except Exception as exc:  # noqa: BLE001 - startup must not fail on health
+        logger.warning("RAG index freshness check failed at startup: %s", exc)
     transport = os.getenv("MCP_TRANSPORT", "http").lower()
     if transport == "stdio":
         mcp.run(transport="stdio")
