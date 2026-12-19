@@ -29,6 +29,11 @@ dependencies = [
   # Optional Qdrant backend (RAG_VECTOR_STORE=qdrant); Chroma stays the default.
   "qdrant-client>=1.15,<1.16",
   "pyyaml>=6.0",
+  # Tier 2 OpenTelemetry tracing (opt-in via OTEL_EXPORTER_OTLP_ENDPOINT; a
+  # strict no-op when the endpoint is unset). OTLP/gRPC exporter to Tempo.
+  "opentelemetry-api>=1.46,<1.47",
+  "opentelemetry-sdk>=1.46,<1.47",
+  "opentelemetry-exporter-otlp-proto-grpc>=1.46,<1.47",
 ]
 
 [tool.setuptools.packages.find]

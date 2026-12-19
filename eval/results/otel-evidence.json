@@ -1,0 +1,1526 @@
+{
+  "generated_at": "2026-12-19T12:53:22.138894Z",
+  "tempo": {
+    "url": "http://127.0.0.1:3200",
+    "ready_http_status": 200,
+    "ready": "ready",
+    "version": "GET /status/version",
+    "version_http_status": 200
+  },
+  "grafana": {
+    "url": "http://127.0.0.1:13000",
+    "datasources_http_status": 200,
+    "tempo_datasource": {
+      "uid": "tempo",
+      "name": "Tempo",
+      "type": "tempo",
+      "url": "http://host.docker.internal:3200",
+      "readOnly": false,
+      "health_http_status": 200,
+      "health": "{\"message\":\"Data source is working\",\"status\":\"OK\"}",
+      "proxy_search_http_status": 200,
+      "proxy_search": "{\"traces\":[{\"traceID\":\"70b49715571e4ce3acdc58a91e8a4dce\",\"rootServiceName\":\"edap-api\",\"rootTraceName\":\"GET /healthz\",\"startTimeUnixNano\":\"1797684790927355100\",\"durationMs\":1},{\"traceID\":\"2099da911b3f1b76621718d7245c0baf\",\"rootServiceName\":\"edap-api\",\"rootTraceName\":\"GET /healthz\",\"startTimeUnixNano\":\"1797684790926712400\",\"durationMs\":2},{\"traceID\":\"e5ebcd47e07648476c59b2fa374654fc\",\"rootServiceName\":\"edap-executor\",\"rootTraceName\":\"GET /healthz\",\"startTimeUnixNano\":\"1797684790912494348\"},{\"trace"
+    }
+  },
+  "traces": [
+    {
+      "label": "full-pipeline-real-alert",
+      "trace_id": "0e1c36755061a972c04144d9e744f8e0",
+      "description": "gateway POST /webhook -> raw_events -> aggregator -> incidents -> Python consumer/agent/tools -> actions -> executor consume (gateway-created trace; real pending-cpu alert)",
+      "source": "http://127.0.0.1:3200/api/traces/0e1c36755061a972c04144d9e744f8e0",
+      "http_status": 200,
+      "span_count": 17,
+      "services": [
+        "edap-aggregator",
+        "edap-consumer",
+        "edap-executor",
+        "edap-gateway"
+      ],
+      "root_span_names": [
+        "edap-gateway POST /webhook"
+      ],
+      "linked_edges": [
+        {
+          "child": "edap-gateway kafka.produce raw_events",
+          "child_span_id": "a6a575ca64bf75bc",
+          "parent": "edap-gateway POST /webhook",
+          "parent_span_id": "d8044834872ca837"
+        },
+        {
+          "child": "edap-aggregator kafka.consume raw_events",
+          "child_span_id": "db162b88b1c819a0",
+          "parent": "edap-gateway kafka.produce raw_events",
+          "parent_span_id": "a6a575ca64bf75bc"
+        },
+        {
+          "child": "edap-aggregator kafka.produce incidents",
+          "child_span_id": "f0b342cf45fc9f60",
+          "parent": "edap-aggregator kafka.consume raw_events",
+          "parent_span_id": "db162b88b1c819a0"
+        },
+        {
+          "child": "edap-consumer kafka.consume incidents",
+          "child_span_id": "b764e9ef7aa30116",
+          "parent": "edap-aggregator kafka.produce incidents",
+          "parent_span_id": "f0b342cf45fc9f60"
+        },
+        {
+          "child": "edap-consumer agent.diagnose",
+          "child_span_id": "ad7a4b6480855fec",
+          "parent": "edap-consumer kafka.consume incidents",
+          "parent_span_id": "b764e9ef7aa30116"
+        },
+        {
+          "child": "edap-consumer tool query_metrics",
+          "child_span_id": "9d2e1c17f588e9cc",
+          "parent": "edap-consumer agent.diagnose",
+          "parent_span_id": "ad7a4b6480855fec"
+        },
+        {
+          "child": "edap-consumer tool search_runbook",
+          "child_span_id": "d5001ba332f228ae",
+          "parent": "edap-consumer agent.diagnose",
+          "parent_span_id": "ad7a4b6480855fec"
+        },
+        {
+          "child": "edap-consumer tool k8s_describe",
+          "child_span_id": "d9b08b47718a87aa",
+          "parent": "edap-consumer agent.diagnose",
+          "parent_span_id": "ad7a4b6480855fec"
+        },
+        {
+          "child": "edap-consumer tool k8s_events",
+          "child_span_id": "4c8d853f93812357",
+          "parent": "edap-consumer agent.diagnose",
+          "parent_span_id": "ad7a4b6480855fec"
+        },
+        {
+          "child": "edap-consumer tool query_metrics",
+          "child_span_id": "9cf30ce4b8fd6dab",
+          "parent": "edap-consumer agent.diagnose",
+          "parent_span_id": "ad7a4b6480855fec"
+        },
+        {
+          "child": "edap-consumer tool query_metrics",
+          "child_span_id": "655462ddfd46765a",
+          "parent": "edap-consumer agent.diagnose",
+          "parent_span_id": "ad7a4b6480855fec"
+        },
+        {
+          "child": "edap-consumer tool query_metrics",
+          "child_span_id": "17b95f537cce1c2f",
+          "parent": "edap-consumer agent.diagnose",
+          "parent_span_id": "ad7a4b6480855fec"
+        },
+        {
+          "child": "edap-consumer tool query_metrics",
+          "child_span_id": "a5074ce193743197",
+          "parent": "edap-consumer agent.diagnose",
+          "parent_span_id": "ad7a4b6480855fec"
+        },
+        {
+          "child": "edap-consumer tool query_metrics",
+          "child_span_id": "e03859c594d7c9b1",
+          "parent": "edap-consumer agent.diagnose",
+          "parent_span_id": "ad7a4b6480855fec"
+        },
+        {
+          "child": "edap-consumer kafka.produce actions",
+          "child_span_id": "2897a61e32271b2c",
+          "parent": "edap-consumer kafka.consume incidents",
+          "parent_span_id": "b764e9ef7aa30116"
+        },
+        {
+          "child": "edap-executor kafka.consume actions",
+          "child_span_id": "944b4d0d9ebe1110",
+          "parent": "edap-consumer kafka.produce actions",
+          "parent_span_id": "2897a61e32271b2c"
+        }
+      ],
+      "spans": [
+        {
+          "service": "edap-gateway",
+          "name": "POST /webhook",
+          "span_id": "d8044834872ca837",
+          "parent_span_id": "",
+          "kind": "SPAN_KIND_SERVER",
+          "start_time_unix_nano": 1797684446548076620,
+          "duration_ms": 14.75,
+          "status": {},
+          "attributes": {
+            "http.request.method": "POST",
+            "http.route": "/webhook",
+            "url.path": "/webhook",
+            "server.address": "host.docker.internal:18000",
+            "http.response.status_code": 202
+          }
+        },
+        {
+          "service": "edap-gateway",
+          "name": "kafka.produce raw_events",
+          "span_id": "a6a575ca64bf75bc",
+          "parent_span_id": "d8044834872ca837",
+          "kind": "SPAN_KIND_PRODUCER",
+          "start_time_unix_nano": 1797684446548398942,
+          "duration_ms": 14.32,
+          "status": {},
+          "attributes": {
+            "messaging.system": "kafka",
+            "messaging.operation.type": "send",
+            "messaging.destination.name": "raw_events"
+          }
+        },
+        {
+          "service": "edap-aggregator",
+          "name": "kafka.consume raw_events",
+          "span_id": "db162b88b1c819a0",
+          "parent_span_id": "a6a575ca64bf75bc",
+          "kind": "SPAN_KIND_CONSUMER",
+          "start_time_unix_nano": 1797684446563008504,
+          "duration_ms": 16.14,
+          "status": {},
+          "attributes": {
+            "messaging.system": "kafka",
+            "messaging.operation.type": "process",
+            "messaging.destination.name": "raw_events",
+            "messaging.consumer.group.name": "aggregator",
+            "messaging.kafka.destination.partition": 2,
+            "messaging.kafka.message.offset": 9345,
+            "edap.handle_attempts": 1
+          }
+        },
+        {
+          "service": "edap-aggregator",
+          "name": "kafka.produce incidents",
+          "span_id": "f0b342cf45fc9f60",
+          "parent_span_id": "db162b88b1c819a0",
+          "kind": "SPAN_KIND_PRODUCER",
+          "start_time_unix_nano": 1797684446563550770,
+          "duration_ms": 13.76,
+          "status": {},
+          "attributes": {
+            "messaging.system": "kafka",
+            "messaging.operation.type": "send",
+            "messaging.destination.name": "incidents"
+          }
+        },
+        {
+          "service": "edap-consumer",
+          "name": "kafka.consume incidents",
+          "span_id": "b764e9ef7aa30116",
+          "parent_span_id": "f0b342cf45fc9f60",
+          "kind": "SPAN_KIND_CONSUMER",
+          "start_time_unix_nano": 1797684446578872300,
+          "duration_ms": 9811.78,
+          "status": {},
+          "attributes": {
+            "messaging.system": "kafka",
+            "messaging.operation.type": "process",
+            "messaging.destination.name": "incidents",
+            "messaging.consumer.group.name": "agent-otel",
+            "messaging.kafka.destination.partition": 2,
+            "messaging.kafka.message.offset": 1051,
+            "edap.incident_id": "b31f35ab-bf52-5c25-9591-cfe2874c694a",
+            "edap.incident_type": "pod_pending",
+            "edap.fingerprint": "alertname=KubePodPendingFault;container=kube-state-metrics;endpoint=http;instance=10.244.1.6:8080;job=kube-state-metrics;namespace=faults;phase=Pending;pod=pending-cpu-dbb65f567-jpxzb;prometheus=monitoring/monitoring-kube-prometheus-prometheus;service=monitoring-kube-state-metrics;severity=warning;uid=dcedfe11-128b-4954-a6af-cdf8e2c86986",
+            "edap.outcome": "action_produced",
+            "edap.action_id": "ef9d1e09-baf0-5563-98cd-7f514d3450a8"
+          }
+        },
+        {
+          "service": "edap-consumer",
+          "name": "agent.diagnose",
+          "span_id": "ad7a4b6480855fec",
+          "parent_span_id": "b764e9ef7aa30116",
+          "kind": "SPAN_KIND_INTERNAL",
+          "start_time_unix_nano": 1797684446579877500,
+          "duration_ms": 9804.61,
+          "status": {},
+          "attributes": {
+            "edap.incident_id": "b31f35ab-bf52-5c25-9591-cfe2874c694a",
+            "edap.incident_type": "pod_pending",
+            "edap.fingerprint": "alertname=KubePodPendingFault;container=kube-state-metrics;endpoint=http;instance=10.244.1.6:8080;job=kube-state-metrics;namespace=faults;phase=Pending;pod=pending-cpu-dbb65f567-jpxzb;prometheus=monitoring/monitoring-kube-prometheus-prometheus;service=monitoring-kube-state-metrics;severity=warning;uid=dcedfe11-128b-4954-a6af-cdf8e2c86986",
+            "gen_ai.request.model": "deepseek-chat",
+            "edap.prompt_version": "2026-12-19.1",
+            "edap.diagnosis.status": "diagnosed",
+            "edap.diagnosis.severity": "P2",
+            "edap.diagnosis.confidence": 0.95,
+            "edap.diagnosis.evidence_count": 10,
+            "edap.diagnosis.actions_count": 2,
+            "edap.requires_approval": true,
+            "edap.steps": 5,
+            "edap.tool_calls": 9,
+            "edap.tools": [
+              "k8s_describe",
+              "k8s_events",
+              "query_metrics",
+              "search_runbook"
+            ]
+          }
+        },
+        {
+          "service": "edap-consumer",
+          "name": "tool query_metrics",
+          "span_id": "9d2e1c17f588e9cc",
+          "parent_span_id": "ad7a4b6480855fec",
+          "kind": "SPAN_KIND_CLIENT",
+          "start_time_unix_nano": 1797684447264147000,
+          "duration_ms": 130.95,
+          "status": {},
+          "attributes": {
+            "tool.name": "query_metrics",
+            "gen_ai.tool.name": "query_metrics",
+            "edap.tool.step": 1,
+            "tool.ok": true,
+            "tool.result_chars": 3803
+          }
+        },
+        {
+          "service": "edap-consumer",
+          "name": "tool search_runbook",
+          "span_id": "d5001ba332f228ae",
+          "parent_span_id": "ad7a4b6480855fec",
+          "kind": "SPAN_KIND_CLIENT",
+          "start_time_unix_nano": 1797684447395092900,
+          "duration_ms": 493.84,
+          "status": {},
+          "attributes": {
+            "tool.name": "search_runbook",
+            "gen_ai.tool.name": "search_runbook",
+            "edap.tool.step": 1,
+            "tool.ok": true,
+            "tool.result_chars": 3709
+          }
+        },
+        {
+          "service": "edap-consumer",
+          "name": "tool k8s_describe",
+          "span_id": "d9b08b47718a87aa",
+          "parent_span_id": "ad7a4b6480855fec",
+          "kind": "SPAN_KIND_CLIENT",
+          "start_time_unix_nano": 1797684448515674900,
+          "duration_ms": 82.5,
+          "status": {},
+          "attributes": {
+            "tool.name": "k8s_describe",
+            "gen_ai.tool.name": "k8s_describe",
+            "edap.tool.step": 2,
+            "tool.ok": true,
+            "tool.result_chars": 1139
+          }
+        },
+        {
+          "service": "edap-consumer",
+          "name": "tool k8s_events",
+          "span_id": "4c8d853f93812357",
+          "parent_span_id": "ad7a4b6480855fec",
+          "kind": "SPAN_KIND_CLIENT",
+          "start_time_unix_nano": 1797684448598176300,
+          "duration_ms": 47.87,
+          "status": {},
+          "attributes": {
+            "tool.name": "k8s_events",
+            "gen_ai.tool.name": "k8s_events",
+            "edap.tool.step": 2,
+            "tool.ok": true,
+            "tool.result_chars": 335
+          }
+        },
+        {
+          "service": "edap-consumer",
+          "name": "tool query_metrics",
+          "span_id": "9cf30ce4b8fd6dab",
+          "parent_span_id": "ad7a4b6480855fec",
+          "kind": "SPAN_KIND_CLIENT",
+          "start_time_unix_nano": 1797684449352150000,
+          "duration_ms": 41.28,
+          "status": {},
+          "attributes": {
+            "tool.name": "query_metrics",
+            "gen_ai.tool.name": "query_metrics",
+            "edap.tool.step": 3,
+            "tool.ok": true,
+            "tool.result_chars": 763
+          }
+        },
+        {
+          "service": "edap-consumer",
+          "name": "tool query_metrics",
+          "span_id": "655462ddfd46765a",
+          "parent_span_id": "ad7a4b6480855fec",
+          "kind": "SPAN_KIND_CLIENT",
+          "start_time_unix_nano": 1797684449393427800,
+          "duration_ms": 43.15,
+          "status": {},
+          "attributes": {
+            "tool.name": "query_metrics",
+            "gen_ai.tool.name": "query_metrics",
+            "edap.tool.step": 3,
+            "tool.ok": true,
+            "tool.result_chars": 233
+          }
+        },
+        {
+          "service": "edap-consumer",
+          "name": "tool query_metrics",
+          "span_id": "17b95f537cce1c2f",
+          "parent_span_id": "ad7a4b6480855fec",
+          "kind": "SPAN_KIND_CLIENT",
+          "start_time_unix_nano": 1797684449436582500,
+          "duration_ms": 47.56,
+          "status": {},
+          "attributes": {
+            "tool.name": "query_metrics",
+            "gen_ai.tool.name": "query_metrics",
+            "edap.tool.step": 3,
+            "tool.ok": true,
+            "tool.result_chars": 1653
+          }
+        },
+        {
+          "service": "edap-consumer",
+          "name": "tool query_metrics",
+          "span_id": "a5074ce193743197",
+          "parent_span_id": "ad7a4b6480855fec",
+          "kind": "SPAN_KIND_CLIENT",
+          "start_time_unix_nano": 1797684450188122500,
+          "duration_ms": 30.0,
+          "status": {},
+          "attributes": {
+            "tool.name": "query_metrics",
+            "gen_ai.tool.name": "query_metrics",
+            "edap.tool.step": 4,
+            "tool.ok": true,
+            "tool.result_chars": 53
+          }
+        },
+        {
+          "service": "edap-consumer",
+          "name": "tool query_metrics",
+          "span_id": "e03859c594d7c9b1",
+          "parent_span_id": "ad7a4b6480855fec",
+          "kind": "SPAN_KIND_CLIENT",
+          "start_time_unix_nano": 1797684450219128700,
+          "duration_ms": 45.83,
+          "status": {},
+          "attributes": {
+            "tool.name": "query_metrics",
+            "gen_ai.tool.name": "query_metrics",
+            "edap.tool.step": 4,
+            "tool.ok": true,
+            "tool.result_chars": 915
+          }
+        },
+        {
+          "service": "edap-consumer",
+          "name": "kafka.produce actions",
+          "span_id": "2897a61e32271b2c",
+          "parent_span_id": "b764e9ef7aa30116",
+          "kind": "SPAN_KIND_PRODUCER",
+          "start_time_unix_nano": 1797684456384490000,
+          "duration_ms": 3.25,
+          "status": {},
+          "attributes": {
+            "messaging.system": "kafka",
+            "messaging.operation.type": "send",
+            "messaging.destination.name": "actions",
+            "edap.incident_id": "b31f35ab-bf52-5c25-9591-cfe2874c694a",
+            "edap.action_id": "ef9d1e09-baf0-5563-98cd-7f514d3450a8",
+            "messaging.kafka.destination.partition": 1,
+            "messaging.kafka.message.offset": 7,
+            "edap.trace_headers": [
+              "traceparent"
+            ]
+          }
+        },
+        {
+          "service": "edap-executor",
+          "name": "kafka.consume actions",
+          "span_id": "944b4d0d9ebe1110",
+          "parent_span_id": "2897a61e32271b2c",
+          "kind": "SPAN_KIND_CONSUMER",
+          "start_time_unix_nano": 1797684535505973110,
+          "duration_ms": 1.51,
+          "status": {},
+          "attributes": {
+            "messaging.system": "kafka",
+            "messaging.operation.type": "process",
+            "messaging.destination.name": "actions",
+            "messaging.consumer.group.name": "executor-otel",
+            "messaging.kafka.destination.partition": 1,
+            "messaging.kafka.message.offset": 7,
+            "edap.handle_attempts": 1
+          }
+        }
+      ]
+    },
+    {
+      "label": "known-traceparent-webhook-and-approve",
+      "trace_id": "4bf92f3577b34da6a3ce929d0e0e4736",
+      "description": "HTTP webhook with an injected W3C traceparent (gateway -> raw_events -> aggregator, suppressed duplicate) plus POST /actions/{id}/approve with the same traceparent (executor approve/execute)",
+      "source": "http://127.0.0.1:3200/api/traces/4bf92f3577b34da6a3ce929d0e0e4736",
+      "http_status": 200,
+      "span_count": 5,
+      "services": [
+        "edap-aggregator",
+        "edap-executor",
+        "edap-gateway"
+      ],
+      "root_span_names": [],
+      "linked_edges": [
+        {
+          "child": "edap-gateway kafka.produce raw_events",
+          "child_span_id": "33393863a763409d",
+          "parent": "edap-gateway POST /webhook",
+          "parent_span_id": "93d966970de1ee8b"
+        },
+        {
+          "child": "edap-aggregator kafka.consume raw_events",
+          "child_span_id": "23212949c4b913b6",
+          "parent": "edap-gateway kafka.produce raw_events",
+          "parent_span_id": "33393863a763409d"
+        }
+      ],
+      "spans": [
+        {
+          "service": "edap-executor",
+          "name": "POST /actions/{action_id}/approve",
+          "span_id": "1a976850474efee7",
+          "parent_span_id": "00f067aa0ba902b7",
+          "kind": "SPAN_KIND_SERVER",
+          "start_time_unix_nano": 1797684504482760062,
+          "duration_ms": 0.1,
+          "status": {},
+          "attributes": {
+            "http.request.method": "POST",
+            "http.route": "/actions/{action_id}/approve",
+            "url.path": "/actions/ef9d1e09-baf0-5563-98cd-7f514d3450a8/approve",
+            "server.address": "127.0.0.1:18070",
+            "http.response.status_code": 400
+          }
+        },
+        {
+          "service": "edap-executor",
+          "name": "POST /actions/{action_id}/approve",
+          "span_id": "62ee2a599195e23e",
+          "parent_span_id": "00f067aa0ba902b7",
+          "kind": "SPAN_KIND_SERVER",
+          "start_time_unix_nano": 1797684513061144009,
+          "duration_ms": 4.62,
+          "status": {},
+          "attributes": {
+            "http.request.method": "POST",
+            "http.route": "/actions/{action_id}/approve",
+            "url.path": "/actions/ef9d1e09-baf0-5563-98cd-7f514d3450a8/approve",
+            "server.address": "127.0.0.1:18070",
+            "http.response.status_code": 200
+          }
+        },
+        {
+          "service": "edap-gateway",
+          "name": "POST /webhook",
+          "span_id": "93d966970de1ee8b",
+          "parent_span_id": "00f067aa0ba902b7",
+          "kind": "SPAN_KIND_SERVER",
+          "start_time_unix_nano": 1797684525503608663,
+          "duration_ms": 12.34,
+          "status": {},
+          "attributes": {
+            "http.request.method": "POST",
+            "http.route": "/webhook",
+            "url.path": "/webhook",
+            "server.address": "127.0.0.1:18000",
+            "http.response.status_code": 202
+          }
+        },
+        {
+          "service": "edap-gateway",
+          "name": "kafka.produce raw_events",
+          "span_id": "33393863a763409d",
+          "parent_span_id": "93d966970de1ee8b",
+          "kind": "SPAN_KIND_PRODUCER",
+          "start_time_unix_nano": 1797684525503770982,
+          "duration_ms": 12.08,
+          "status": {},
+          "attributes": {
+            "messaging.system": "kafka",
+            "messaging.operation.type": "send",
+            "messaging.destination.name": "raw_events"
+          }
+        },
+        {
+          "service": "edap-aggregator",
+          "name": "kafka.consume raw_events",
+          "span_id": "23212949c4b913b6",
+          "parent_span_id": "33393863a763409d",
+          "kind": "SPAN_KIND_CONSUMER",
+          "start_time_unix_nano": 1797684525516059549,
+          "duration_ms": 1.14,
+          "status": {},
+          "attributes": {
+            "messaging.system": "kafka",
+            "messaging.operation.type": "process",
+            "messaging.destination.name": "raw_events",
+            "messaging.consumer.group.name": "aggregator",
+            "messaging.kafka.destination.partition": 2,
+            "messaging.kafka.message.offset": 9346,
+            "edap.handle_attempts": 1
+          }
+        }
+      ]
+    },
+    {
+      "label": "api-diagnose",
+      "trace_id": "5b8efff798038103d269b633813fc60c",
+      "description": "POST /diagnose on the agent API with an injected W3C traceparent (FastAPI server spans -> agent.diagnose -> tool spans)",
+      "source": "http://127.0.0.1:3200/api/traces/5b8efff798038103d269b633813fc60c",
+      "http_status": 200,
+      "span_count": 18,
+      "services": [
+        "edap-api"
+      ],
+      "root_span_names": [],
+      "linked_edges": [
+        {
+          "child": "edap-api fastapi.dependencies",
+          "child_span_id": "a42d013d6d4fd8d4",
+          "parent": "edap-api POST /diagnose",
+          "parent_span_id": "22609f13fd4faf6b"
+        },
+        {
+          "child": "edap-api fastapi.endpoint",
+          "child_span_id": "89e6f6a4de6f39a0",
+          "parent": "edap-api POST /diagnose",
+          "parent_span_id": "22609f13fd4faf6b"
+        },
+        {
+          "child": "edap-api agent.diagnose",
+          "child_span_id": "c436c9e711b07ce8",
+          "parent": "edap-api fastapi.endpoint",
+          "parent_span_id": "89e6f6a4de6f39a0"
+        },
+        {
+          "child": "edap-api tool search_runbook",
+          "child_span_id": "97f4c600e9a736e8",
+          "parent": "edap-api agent.diagnose",
+          "parent_span_id": "c436c9e711b07ce8"
+        },
+        {
+          "child": "edap-api tool k8s_describe",
+          "child_span_id": "9ffe1228f772f85a",
+          "parent": "edap-api agent.diagnose",
+          "parent_span_id": "c436c9e711b07ce8"
+        },
+        {
+          "child": "edap-api tool k8s_events",
+          "child_span_id": "85e24302bc14f0fa",
+          "parent": "edap-api agent.diagnose",
+          "parent_span_id": "c436c9e711b07ce8"
+        },
+        {
+          "child": "edap-api tool query_metrics",
+          "child_span_id": "eef10504ce2fdc22",
+          "parent": "edap-api agent.diagnose",
+          "parent_span_id": "c436c9e711b07ce8"
+        },
+        {
+          "child": "edap-api tool query_metrics",
+          "child_span_id": "fa3174b2fa88cb4c",
+          "parent": "edap-api agent.diagnose",
+          "parent_span_id": "c436c9e711b07ce8"
+        },
+        {
+          "child": "edap-api tool query_metrics",
+          "child_span_id": "bfb0dbaa9dc056d4",
+          "parent": "edap-api agent.diagnose",
+          "parent_span_id": "c436c9e711b07ce8"
+        },
+        {
+          "child": "edap-api tool query_metrics",
+          "child_span_id": "ab1a60570c9d9f45",
+          "parent": "edap-api agent.diagnose",
+          "parent_span_id": "c436c9e711b07ce8"
+        },
+        {
+          "child": "edap-api tool query_metrics",
+          "child_span_id": "b0f1af19c2b64273",
+          "parent": "edap-api agent.diagnose",
+          "parent_span_id": "c436c9e711b07ce8"
+        },
+        {
+          "child": "edap-api tool query_metrics",
+          "child_span_id": "f1d6ee0408176cb1",
+          "parent": "edap-api agent.diagnose",
+          "parent_span_id": "c436c9e711b07ce8"
+        },
+        {
+          "child": "edap-api tool k8s_events",
+          "child_span_id": "0429126600ba79f7",
+          "parent": "edap-api agent.diagnose",
+          "parent_span_id": "c436c9e711b07ce8"
+        },
+        {
+          "child": "edap-api tool k8s_describe",
+          "child_span_id": "f834075148328182",
+          "parent": "edap-api agent.diagnose",
+          "parent_span_id": "c436c9e711b07ce8"
+        },
+        {
+          "child": "edap-api tool query_metrics",
+          "child_span_id": "f9a5c932a7876ed1",
+          "parent": "edap-api agent.diagnose",
+          "parent_span_id": "c436c9e711b07ce8"
+        },
+        {
+          "child": "edap-api fastapi.serialization",
+          "child_span_id": "6d45570489cb05a7",
+          "parent": "edap-api POST /diagnose",
+          "parent_span_id": "22609f13fd4faf6b"
+        }
+      ],
+      "spans": [
+        {
+          "service": "edap-api",
+          "name": "POST /diagnose",
+          "span_id": "69c351aaa7cdb08c",
+          "parent_span_id": "eee19b7ec3c1b174",
+          "kind": "SPAN_KIND_SERVER",
+          "start_time_unix_nano": 1797684586622014400,
+          "duration_ms": 14069.11,
+          "status": {},
+          "attributes": {
+            "server.address": "127.0.0.1",
+            "server.port": 18066,
+            "url.path": "/diagnose",
+            "url.scheme": "http",
+            "http.request.method": "POST",
+            "network.protocol.version": "1.1",
+            "http.route": "/diagnose",
+            "http.response.status_code": 200
+          }
+        },
+        {
+          "service": "edap-api",
+          "name": "POST /diagnose",
+          "span_id": "22609f13fd4faf6b",
+          "parent_span_id": "eee19b7ec3c1b174",
+          "kind": "SPAN_KIND_SERVER",
+          "start_time_unix_nano": 1797684586623018300,
+          "duration_ms": 14068.11,
+          "status": {},
+          "attributes": {
+            "http.request.method": "POST",
+            "http.route": "/diagnose",
+            "url.path": "/diagnose",
+            "http.response.status_code": 200
+          }
+        },
+        {
+          "service": "edap-api",
+          "name": "fastapi.dependencies",
+          "span_id": "a42d013d6d4fd8d4",
+          "parent_span_id": "22609f13fd4faf6b",
+          "kind": "SPAN_KIND_INTERNAL",
+          "start_time_unix_nano": 1797684586624018000,
+          "duration_ms": 0.0,
+          "status": {},
+          "attributes": {
+            "code.function.name": "edap.api.create_app.<locals>.diagnose"
+          }
+        },
+        {
+          "service": "edap-api",
+          "name": "fastapi.endpoint",
+          "span_id": "89e6f6a4de6f39a0",
+          "parent_span_id": "22609f13fd4faf6b",
+          "kind": "SPAN_KIND_INTERNAL",
+          "start_time_unix_nano": 1797684586624018000,
+          "duration_ms": 14066.05,
+          "status": {},
+          "attributes": {
+            "code.function.name": "edap.api.create_app.<locals>.diagnose"
+          }
+        },
+        {
+          "service": "edap-api",
+          "name": "agent.diagnose",
+          "span_id": "c436c9e711b07ce8",
+          "parent_span_id": "89e6f6a4de6f39a0",
+          "kind": "SPAN_KIND_INTERNAL",
+          "start_time_unix_nano": 1797684588503112600,
+          "duration_ms": 12186.95,
+          "status": {},
+          "attributes": {
+            "edap.incident_id": "b31f35ab-bf52-5c25-9591-cfe2874c694a",
+            "edap.incident_type": "pod_pending",
+            "edap.fingerprint": "alertname=KubePodPendingFault;container=kube-state-metrics;endpoint=http;instance=10.244.1.6:8080;job=kube-state-metrics;namespace=faults;phase=Pending;pod=pending-cpu-dbb65f567-jpxzb;prometheus=monitoring/monitoring-kube-prometheus-prometheus;service=monitoring-kube-state-metrics;severity=warning;uid=dcedfe11-128b-4954-a6af-cdf8e2c86986",
+            "gen_ai.request.model": "deepseek-chat",
+            "edap.prompt_version": "2026-12-19.1",
+            "edap.diagnosis.status": "diagnosed",
+            "edap.diagnosis.severity": "P2",
+            "edap.diagnosis.confidence": 0.9,
+            "edap.diagnosis.evidence_count": 10,
+            "edap.diagnosis.actions_count": 3,
+            "edap.requires_approval": true,
+            "edap.steps": 6,
+            "edap.tool_calls": 12,
+            "edap.tools": [
+              "k8s_describe",
+              "k8s_events",
+              "query_metrics",
+              "search_runbook"
+            ]
+          }
+        },
+        {
+          "service": "edap-api",
+          "name": "tool search_runbook",
+          "span_id": "97f4c600e9a736e8",
+          "parent_span_id": "c436c9e711b07ce8",
+          "kind": "SPAN_KIND_CLIENT",
+          "start_time_unix_nano": 1797684589267750900,
+          "duration_ms": 433.24,
+          "status": {},
+          "attributes": {
+            "tool.name": "search_runbook",
+            "gen_ai.tool.name": "search_runbook",
+            "edap.tool.step": 1,
+            "tool.ok": true,
+            "tool.result_chars": 3709
+          }
+        },
+        {
+          "service": "edap-api",
+          "name": "tool k8s_describe",
+          "span_id": "9ffe1228f772f85a",
+          "parent_span_id": "c436c9e711b07ce8",
+          "kind": "SPAN_KIND_CLIENT",
+          "start_time_unix_nano": 1797684589700993400,
+          "duration_ms": 264.71,
+          "status": {},
+          "attributes": {
+            "tool.name": "k8s_describe",
+            "gen_ai.tool.name": "k8s_describe",
+            "edap.tool.step": 1,
+            "tool.ok": true,
+            "tool.result_chars": 64
+          }
+        },
+        {
+          "service": "edap-api",
+          "name": "tool k8s_events",
+          "span_id": "85e24302bc14f0fa",
+          "parent_span_id": "c436c9e711b07ce8",
+          "kind": "SPAN_KIND_CLIENT",
+          "start_time_unix_nano": 1797684590734047100,
+          "duration_ms": 34.72,
+          "status": {},
+          "attributes": {
+            "tool.name": "k8s_events",
+            "gen_ai.tool.name": "k8s_events",
+            "edap.tool.step": 2,
+            "tool.ok": true,
+            "tool.result_chars": 335
+          }
+        },
+        {
+          "service": "edap-api",
+          "name": "tool query_metrics",
+          "span_id": "eef10504ce2fdc22",
+          "parent_span_id": "c436c9e711b07ce8",
+          "kind": "SPAN_KIND_CLIENT",
+          "start_time_unix_nano": 1797684590768765000,
+          "duration_ms": 47.82,
+          "status": {},
+          "attributes": {
+            "tool.name": "query_metrics",
+            "gen_ai.tool.name": "query_metrics",
+            "edap.tool.step": 2,
+            "tool.ok": true,
+            "tool.result_chars": 53
+          }
+        },
+        {
+          "service": "edap-api",
+          "name": "tool query_metrics",
+          "span_id": "fa3174b2fa88cb4c",
+          "parent_span_id": "c436c9e711b07ce8",
+          "kind": "SPAN_KIND_CLIENT",
+          "start_time_unix_nano": 1797684590816585300,
+          "duration_ms": 33.77,
+          "status": {},
+          "attributes": {
+            "tool.name": "query_metrics",
+            "gen_ai.tool.name": "query_metrics",
+            "edap.tool.step": 2,
+            "tool.ok": true,
+            "tool.result_chars": 53
+          }
+        },
+        {
+          "service": "edap-api",
+          "name": "tool query_metrics",
+          "span_id": "bfb0dbaa9dc056d4",
+          "parent_span_id": "c436c9e711b07ce8",
+          "kind": "SPAN_KIND_CLIENT",
+          "start_time_unix_nano": 1797684591605233100,
+          "duration_ms": 32.86,
+          "status": {},
+          "attributes": {
+            "tool.name": "query_metrics",
+            "gen_ai.tool.name": "query_metrics",
+            "edap.tool.step": 3,
+            "tool.ok": true,
+            "tool.result_chars": 625
+          }
+        },
+        {
+          "service": "edap-api",
+          "name": "tool query_metrics",
+          "span_id": "ab1a60570c9d9f45",
+          "parent_span_id": "c436c9e711b07ce8",
+          "kind": "SPAN_KIND_CLIENT",
+          "start_time_unix_nano": 1797684591638649100,
+          "duration_ms": 42.31,
+          "status": {},
+          "attributes": {
+            "tool.name": "query_metrics",
+            "gen_ai.tool.name": "query_metrics",
+            "edap.tool.step": 3,
+            "tool.ok": true,
+            "tool.result_chars": 53
+          }
+        },
+        {
+          "service": "edap-api",
+          "name": "tool query_metrics",
+          "span_id": "b0f1af19c2b64273",
+          "parent_span_id": "c436c9e711b07ce8",
+          "kind": "SPAN_KIND_CLIENT",
+          "start_time_unix_nano": 1797684592416343500,
+          "duration_ms": 49.06,
+          "status": {},
+          "attributes": {
+            "tool.name": "query_metrics",
+            "gen_ai.tool.name": "query_metrics",
+            "edap.tool.step": 4,
+            "tool.ok": true,
+            "tool.result_chars": 53
+          }
+        },
+        {
+          "service": "edap-api",
+          "name": "tool query_metrics",
+          "span_id": "f1d6ee0408176cb1",
+          "parent_span_id": "c436c9e711b07ce8",
+          "kind": "SPAN_KIND_CLIENT",
+          "start_time_unix_nano": 1797684592465407400,
+          "duration_ms": 57.98,
+          "status": {},
+          "attributes": {
+            "tool.name": "query_metrics",
+            "gen_ai.tool.name": "query_metrics",
+            "edap.tool.step": 4,
+            "tool.ok": true,
+            "tool.result_chars": 1653
+          }
+        },
+        {
+          "service": "edap-api",
+          "name": "tool k8s_events",
+          "span_id": "0429126600ba79f7",
+          "parent_span_id": "c436c9e711b07ce8",
+          "kind": "SPAN_KIND_CLIENT",
+          "start_time_unix_nano": 1797684592524383100,
+          "duration_ms": 59.81,
+          "status": {},
+          "attributes": {
+            "tool.name": "k8s_events",
+            "gen_ai.tool.name": "k8s_events",
+            "edap.tool.step": 4,
+            "tool.ok": true,
+            "tool.result_chars": 2211
+          }
+        },
+        {
+          "service": "edap-api",
+          "name": "tool k8s_describe",
+          "span_id": "f834075148328182",
+          "parent_span_id": "c436c9e711b07ce8",
+          "kind": "SPAN_KIND_CLIENT",
+          "start_time_unix_nano": 1797684593228758800,
+          "duration_ms": 259.84,
+          "status": {},
+          "attributes": {
+            "tool.name": "k8s_describe",
+            "gen_ai.tool.name": "k8s_describe",
+            "edap.tool.step": 5,
+            "tool.ok": true,
+            "tool.result_chars": 71
+          }
+        },
+        {
+          "service": "edap-api",
+          "name": "tool query_metrics",
+          "span_id": "f9a5c932a7876ed1",
+          "parent_span_id": "c436c9e711b07ce8",
+          "kind": "SPAN_KIND_CLIENT",
+          "start_time_unix_nano": 1797684593488597100,
+          "duration_ms": 46.97,
+          "status": {},
+          "attributes": {
+            "tool.name": "query_metrics",
+            "gen_ai.tool.name": "query_metrics",
+            "edap.tool.step": 5,
+            "tool.ok": true,
+            "tool.result_chars": 53
+          }
+        },
+        {
+          "service": "edap-api",
+          "name": "fastapi.serialization",
+          "span_id": "6d45570489cb05a7",
+          "parent_span_id": "22609f13fd4faf6b",
+          "kind": "SPAN_KIND_INTERNAL",
+          "start_time_unix_nano": 1797684600690066500,
+          "duration_ms": 0.0,
+          "status": {},
+          "attributes": {
+            "code.function.name": "edap.api.create_app.<locals>.diagnose"
+          }
+        }
+      ]
+    },
+    {
+      "label": "consumer-to-executor-backlog-replay",
+      "trace_id": "a1bab42a49f845197e69e123b3cb5e5d",
+      "description": "incident produced before the aggregator restart (no upstream traceparent) -> consumer/agent/actions -> executor consume",
+      "source": "http://127.0.0.1:3200/api/traces/a1bab42a49f845197e69e123b3cb5e5d",
+      "http_status": 200,
+      "span_count": 19,
+      "services": [
+        "edap-consumer",
+        "edap-executor"
+      ],
+      "root_span_names": [
+        "edap-consumer kafka.consume incidents"
+      ],
+      "linked_edges": [
+        {
+          "child": "edap-consumer agent.diagnose",
+          "child_span_id": "323bfe31e7f4b69a",
+          "parent": "edap-consumer kafka.consume incidents",
+          "parent_span_id": "7758a6e07c9f7bc7"
+        },
+        {
+          "child": "edap-consumer tool query_metrics",
+          "child_span_id": "4dd87b309f008d77",
+          "parent": "edap-consumer agent.diagnose",
+          "parent_span_id": "323bfe31e7f4b69a"
+        },
+        {
+          "child": "edap-consumer tool search_runbook",
+          "child_span_id": "582a875502860fcc",
+          "parent": "edap-consumer agent.diagnose",
+          "parent_span_id": "323bfe31e7f4b69a"
+        },
+        {
+          "child": "edap-consumer tool query_metrics",
+          "child_span_id": "ce52902f871e5551",
+          "parent": "edap-consumer agent.diagnose",
+          "parent_span_id": "323bfe31e7f4b69a"
+        },
+        {
+          "child": "edap-consumer tool k8s_describe",
+          "child_span_id": "c56073f0631d30cf",
+          "parent": "edap-consumer agent.diagnose",
+          "parent_span_id": "323bfe31e7f4b69a"
+        },
+        {
+          "child": "edap-consumer tool k8s_events",
+          "child_span_id": "8e10436bb35fbd56",
+          "parent": "edap-consumer agent.diagnose",
+          "parent_span_id": "323bfe31e7f4b69a"
+        },
+        {
+          "child": "edap-consumer tool query_metrics",
+          "child_span_id": "99301f63e6a20817",
+          "parent": "edap-consumer agent.diagnose",
+          "parent_span_id": "323bfe31e7f4b69a"
+        },
+        {
+          "child": "edap-consumer tool query_metrics",
+          "child_span_id": "fce878adc9564bd2",
+          "parent": "edap-consumer agent.diagnose",
+          "parent_span_id": "323bfe31e7f4b69a"
+        },
+        {
+          "child": "edap-consumer tool k8s_events",
+          "child_span_id": "e8440f9a1805315e",
+          "parent": "edap-consumer agent.diagnose",
+          "parent_span_id": "323bfe31e7f4b69a"
+        },
+        {
+          "child": "edap-consumer tool query_metrics",
+          "child_span_id": "c3c58cb2b4055df5",
+          "parent": "edap-consumer agent.diagnose",
+          "parent_span_id": "323bfe31e7f4b69a"
+        },
+        {
+          "child": "edap-consumer tool query_metrics",
+          "child_span_id": "3757c5829f3e0034",
+          "parent": "edap-consumer agent.diagnose",
+          "parent_span_id": "323bfe31e7f4b69a"
+        },
+        {
+          "child": "edap-consumer tool query_metrics",
+          "child_span_id": "32442dd339eb1893",
+          "parent": "edap-consumer agent.diagnose",
+          "parent_span_id": "323bfe31e7f4b69a"
+        },
+        {
+          "child": "edap-consumer tool query_metrics",
+          "child_span_id": "f9a739e1fd57f7f7",
+          "parent": "edap-consumer agent.diagnose",
+          "parent_span_id": "323bfe31e7f4b69a"
+        },
+        {
+          "child": "edap-consumer tool query_metrics",
+          "child_span_id": "6925d11db5a78681",
+          "parent": "edap-consumer agent.diagnose",
+          "parent_span_id": "323bfe31e7f4b69a"
+        },
+        {
+          "child": "edap-consumer tool query_metrics",
+          "child_span_id": "5d0d80e36bb57104",
+          "parent": "edap-consumer agent.diagnose",
+          "parent_span_id": "323bfe31e7f4b69a"
+        },
+        {
+          "child": "edap-consumer kafka.produce actions",
+          "child_span_id": "c73abfa1570acf6f",
+          "parent": "edap-consumer kafka.consume incidents",
+          "parent_span_id": "7758a6e07c9f7bc7"
+        },
+        {
+          "child": "edap-executor kafka.consume actions",
+          "child_span_id": "fc6712c04dc4877a",
+          "parent": "edap-consumer kafka.produce actions",
+          "parent_span_id": "c73abfa1570acf6f"
+        },
+        {
+          "child": "edap-executor kafka.consume actions",
+          "child_span_id": "9aa0503d7d57de13",
+          "parent": "edap-consumer kafka.produce actions",
+          "parent_span_id": "c73abfa1570acf6f"
+        }
+      ],
+      "spans": [
+        {
+          "service": "edap-consumer",
+          "name": "agent.diagnose",
+          "span_id": "323bfe31e7f4b69a",
+          "parent_span_id": "7758a6e07c9f7bc7",
+          "kind": "SPAN_KIND_INTERNAL",
+          "start_time_unix_nano": 1797684388767311700,
+          "duration_ms": 10278.96,
+          "status": {},
+          "attributes": {
+            "edap.incident_id": "60c508bc-2810-5c40-80b4-59b2ff413352",
+            "edap.incident_type": "pvc_pending",
+            "edap.fingerprint": "alertname=KubePVCPendingFault;container=kube-state-metrics;endpoint=http;instance=10.244.1.5:8080;job=kube-state-metrics;namespace=faults;persistentvolumeclaim=pvc-pending-no-class;phase=Pending;pod=monitoring-kube-state-metrics-ff7ff689b-p6jjk;prometheus=monitoring/monitoring-kube-prometheus-prometheus;service=monitoring-kube-state-metrics;severity=warning",
+            "gen_ai.request.model": "deepseek-chat",
+            "edap.prompt_version": "2026-12-19.1",
+            "edap.diagnosis.status": "diagnosed",
+            "edap.diagnosis.severity": "P3",
+            "edap.diagnosis.confidence": 0.85,
+            "edap.diagnosis.evidence_count": 8,
+            "edap.diagnosis.actions_count": 2,
+            "edap.requires_approval": true,
+            "edap.steps": 6,
+            "edap.tool_calls": 14,
+            "edap.tools": [
+              "k8s_describe",
+              "k8s_events",
+              "query_metrics",
+              "search_runbook"
+            ]
+          }
+        },
+        {
+          "service": "edap-consumer",
+          "name": "kafka.consume incidents",
+          "span_id": "7758a6e07c9f7bc7",
+          "parent_span_id": "",
+          "kind": "SPAN_KIND_CONSUMER",
+          "start_time_unix_nano": 1797684388767311700,
+          "duration_ms": 10283.8,
+          "status": {},
+          "attributes": {
+            "messaging.system": "kafka",
+            "messaging.operation.type": "process",
+            "messaging.destination.name": "incidents",
+            "messaging.consumer.group.name": "agent",
+            "messaging.kafka.destination.partition": 1,
+            "messaging.kafka.message.offset": 0,
+            "edap.incident_id": "60c508bc-2810-5c40-80b4-59b2ff413352",
+            "edap.incident_type": "pvc_pending",
+            "edap.fingerprint": "alertname=KubePVCPendingFault;container=kube-state-metrics;endpoint=http;instance=10.244.1.5:8080;job=kube-state-metrics;namespace=faults;persistentvolumeclaim=pvc-pending-no-class;phase=Pending;pod=monitoring-kube-state-metrics-ff7ff689b-p6jjk;prometheus=monitoring/monitoring-kube-prometheus-prometheus;service=monitoring-kube-state-metrics;severity=warning",
+            "edap.outcome": "action_produced",
+            "edap.action_id": "5a372e58-cacc-516a-8aa6-f5a2e6c708cb"
+          }
+        },
+        {
+          "service": "edap-consumer",
+          "name": "tool query_metrics",
+          "span_id": "4dd87b309f008d77",
+          "parent_span_id": "323bfe31e7f4b69a",
+          "kind": "SPAN_KIND_CLIENT",
+          "start_time_unix_nano": 1797684389615523100,
+          "duration_ms": 83.63,
+          "status": {},
+          "attributes": {
+            "tool.name": "query_metrics",
+            "gen_ai.tool.name": "query_metrics",
+            "edap.tool.step": 1,
+            "tool.ok": true,
+            "tool.result_chars": 53
+          }
+        },
+        {
+          "service": "edap-consumer",
+          "name": "tool search_runbook",
+          "span_id": "582a875502860fcc",
+          "parent_span_id": "323bfe31e7f4b69a",
+          "kind": "SPAN_KIND_CLIENT",
+          "start_time_unix_nano": 1797684389699149600,
+          "duration_ms": 456.79,
+          "status": {},
+          "attributes": {
+            "tool.name": "search_runbook",
+            "gen_ai.tool.name": "search_runbook",
+            "edap.tool.step": 1,
+            "tool.ok": true,
+            "tool.result_chars": 4506
+          }
+        },
+        {
+          "service": "edap-consumer",
+          "name": "tool query_metrics",
+          "span_id": "ce52902f871e5551",
+          "parent_span_id": "323bfe31e7f4b69a",
+          "kind": "SPAN_KIND_CLIENT",
+          "start_time_unix_nano": 1797684391264949900,
+          "duration_ms": 46.85,
+          "status": {},
+          "attributes": {
+            "tool.name": "query_metrics",
+            "gen_ai.tool.name": "query_metrics",
+            "edap.tool.step": 2,
+            "tool.ok": true,
+            "tool.result_chars": 53
+          }
+        },
+        {
+          "service": "edap-consumer",
+          "name": "tool k8s_describe",
+          "span_id": "c56073f0631d30cf",
+          "parent_span_id": "323bfe31e7f4b69a",
+          "kind": "SPAN_KIND_CLIENT",
+          "start_time_unix_nano": 1797684391311796700,
+          "duration_ms": 460.76,
+          "status": {},
+          "attributes": {
+            "tool.name": "k8s_describe",
+            "gen_ai.tool.name": "k8s_describe",
+            "edap.tool.step": 2,
+            "tool.ok": true,
+            "tool.result_chars": 64
+          }
+        },
+        {
+          "service": "edap-consumer",
+          "name": "tool k8s_events",
+          "span_id": "8e10436bb35fbd56",
+          "parent_span_id": "323bfe31e7f4b69a",
+          "kind": "SPAN_KIND_CLIENT",
+          "start_time_unix_nano": 1797684391773552800,
+          "duration_ms": 49.82,
+          "status": {},
+          "attributes": {
+            "tool.name": "k8s_events",
+            "gen_ai.tool.name": "k8s_events",
+            "edap.tool.step": 2,
+            "tool.ok": true,
+            "tool.result_chars": 13
+          }
+        },
+        {
+          "service": "edap-consumer",
+          "name": "tool query_metrics",
+          "span_id": "99301f63e6a20817",
+          "parent_span_id": "323bfe31e7f4b69a",
+          "kind": "SPAN_KIND_CLIENT",
+          "start_time_unix_nano": 1797684392553908000,
+          "duration_ms": 31.5,
+          "status": {},
+          "attributes": {
+            "tool.name": "query_metrics",
+            "gen_ai.tool.name": "query_metrics",
+            "edap.tool.step": 3,
+            "tool.ok": true,
+            "tool.result_chars": 53
+          }
+        },
+        {
+          "service": "edap-consumer",
+          "name": "tool query_metrics",
+          "span_id": "fce878adc9564bd2",
+          "parent_span_id": "323bfe31e7f4b69a",
+          "kind": "SPAN_KIND_CLIENT",
+          "start_time_unix_nano": 1797684392585403700,
+          "duration_ms": 46.32,
+          "status": {},
+          "attributes": {
+            "tool.name": "query_metrics",
+            "gen_ai.tool.name": "query_metrics",
+            "edap.tool.step": 3,
+            "tool.ok": true,
+            "tool.result_chars": 53
+          }
+        },
+        {
+          "service": "edap-consumer",
+          "name": "tool k8s_events",
+          "span_id": "e8440f9a1805315e",
+          "parent_span_id": "323bfe31e7f4b69a",
+          "kind": "SPAN_KIND_CLIENT",
+          "start_time_unix_nano": 1797684392632723100,
+          "duration_ms": 33.92,
+          "status": {},
+          "attributes": {
+            "tool.name": "k8s_events",
+            "gen_ai.tool.name": "k8s_events",
+            "edap.tool.step": 3,
+            "tool.ok": true,
+            "tool.result_chars": 1478
+          }
+        },
+        {
+          "service": "edap-consumer",
+          "name": "tool query_metrics",
+          "span_id": "c3c58cb2b4055df5",
+          "parent_span_id": "323bfe31e7f4b69a",
+          "kind": "SPAN_KIND_CLIENT",
+          "start_time_unix_nano": 1797684393466721100,
+          "duration_ms": 62.63,
+          "status": {},
+          "attributes": {
+            "tool.name": "query_metrics",
+            "gen_ai.tool.name": "query_metrics",
+            "edap.tool.step": 4,
+            "tool.ok": true,
+            "tool.result_chars": 873
+          }
+        },
+        {
+          "service": "edap-consumer",
+          "name": "tool query_metrics",
+          "span_id": "3757c5829f3e0034",
+          "parent_span_id": "323bfe31e7f4b69a",
+          "kind": "SPAN_KIND_CLIENT",
+          "start_time_unix_nano": 1797684393529352400,
+          "duration_ms": 58.02,
+          "status": {},
+          "attributes": {
+            "tool.name": "query_metrics",
+            "gen_ai.tool.name": "query_metrics",
+            "edap.tool.step": 4,
+            "tool.ok": true,
+            "tool.result_chars": 53
+          }
+        },
+        {
+          "service": "edap-consumer",
+          "name": "tool query_metrics",
+          "span_id": "32442dd339eb1893",
+          "parent_span_id": "323bfe31e7f4b69a",
+          "kind": "SPAN_KIND_CLIENT",
+          "start_time_unix_nano": 1797684393587369200,
+          "duration_ms": 47.28,
+          "status": {},
+          "attributes": {
+            "tool.name": "query_metrics",
+            "gen_ai.tool.name": "query_metrics",
+            "edap.tool.step": 4,
+            "tool.ok": true,
+            "tool.result_chars": 673
+          }
+        },
+        {
+          "service": "edap-consumer",
+          "name": "tool query_metrics",
+          "span_id": "f9a739e1fd57f7f7",
+          "parent_span_id": "323bfe31e7f4b69a",
+          "kind": "SPAN_KIND_CLIENT",
+          "start_time_unix_nano": 1797684394563298000,
+          "duration_ms": 47.86,
+          "status": {},
+          "attributes": {
+            "tool.name": "query_metrics",
+            "gen_ai.tool.name": "query_metrics",
+            "edap.tool.step": 5,
+            "tool.ok": true,
+            "tool.result_chars": 2507
+          }
+        },
+        {
+          "service": "edap-consumer",
+          "name": "tool query_metrics",
+          "span_id": "6925d11db5a78681",
+          "parent_span_id": "323bfe31e7f4b69a",
+          "kind": "SPAN_KIND_CLIENT",
+          "start_time_unix_nano": 1797684394611156000,
+          "duration_ms": 50.42,
+          "status": {},
+          "attributes": {
+            "tool.name": "query_metrics",
+            "gen_ai.tool.name": "query_metrics",
+            "edap.tool.step": 5,
+            "tool.ok": true,
+            "tool.result_chars": 953
+          }
+        },
+        {
+          "service": "edap-consumer",
+          "name": "tool query_metrics",
+          "span_id": "5d0d80e36bb57104",
+          "parent_span_id": "323bfe31e7f4b69a",
+          "kind": "SPAN_KIND_CLIENT",
+          "start_time_unix_nano": 1797684394661576200,
+          "duration_ms": 52.29,
+          "status": {},
+          "attributes": {
+            "tool.name": "query_metrics",
+            "gen_ai.tool.name": "query_metrics",
+            "edap.tool.step": 5,
+            "tool.ok": true,
+            "tool.result_chars": 3025
+          }
+        },
+        {
+          "service": "edap-consumer",
+          "name": "kafka.produce actions",
+          "span_id": "c73abfa1570acf6f",
+          "parent_span_id": "7758a6e07c9f7bc7",
+          "kind": "SPAN_KIND_PRODUCER",
+          "start_time_unix_nano": 1797684399046267100,
+          "duration_ms": 2.73,
+          "status": {},
+          "attributes": {
+            "messaging.system": "kafka",
+            "messaging.operation.type": "send",
+            "messaging.destination.name": "actions",
+            "edap.incident_id": "60c508bc-2810-5c40-80b4-59b2ff413352",
+            "edap.action_id": "5a372e58-cacc-516a-8aa6-f5a2e6c708cb",
+            "messaging.kafka.destination.partition": 2,
+            "messaging.kafka.message.offset": 8,
+            "edap.trace_headers": [
+              "traceparent"
+            ]
+          }
+        },
+        {
+          "service": "edap-executor",
+          "name": "kafka.consume actions",
+          "span_id": "fc6712c04dc4877a",
+          "parent_span_id": "c73abfa1570acf6f",
+          "kind": "SPAN_KIND_CONSUMER",
+          "start_time_unix_nano": 1797684399049234629,
+          "duration_ms": 9.34,
+          "status": {},
+          "attributes": {
+            "messaging.system": "kafka",
+            "messaging.operation.type": "process",
+            "messaging.destination.name": "actions",
+            "messaging.consumer.group.name": "executor",
+            "messaging.kafka.destination.partition": 2,
+            "messaging.kafka.message.offset": 8,
+            "edap.handle_attempts": 1
+          }
+        },
+        {
+          "service": "edap-executor",
+          "name": "kafka.consume actions",
+          "span_id": "9aa0503d7d57de13",
+          "parent_span_id": "c73abfa1570acf6f",
+          "kind": "SPAN_KIND_CONSUMER",
+          "start_time_unix_nano": 1797684535514227729,
+          "duration_ms": 1.31,
+          "status": {},
+          "attributes": {
+            "messaging.system": "kafka",
+            "messaging.operation.type": "process",
+            "messaging.destination.name": "actions",
+            "messaging.consumer.group.name": "executor-otel",
+            "messaging.kafka.destination.partition": 2,
+            "messaging.kafka.message.offset": 8,
+            "edap.handle_attempts": 1
+          }
+        }
+      ]
+    },
+    {
+      "label": "grpc-toolclient-smoke",
+      "trace_id": "c4f1a2b3d4e5f60718293a4b5c6d7e8f",
+      "description": "scripts/otel-grpc-smoke.py: known traceparent -> Python ToolServiceClient gRPC client span -> Go tool-service CalculateCapacity RPC (grpc_status=0); traceparent injected into gRPC metadata",
+      "source": "http://127.0.0.1:3200/api/traces/c4f1a2b3d4e5f60718293a4b5c6d7e8f",
+      "http_status": 200,
+      "span_count": 2,
+      "services": [
+        "edap-toolclient"
+      ],
+      "root_span_names": [],
+      "linked_edges": [
+        {
+          "child": "edap-toolclient grpc.toolservice.CalculateCapacity",
+          "child_span_id": "f47cef7657e9af53",
+          "parent": "edap-toolclient grpc.smoke.ToolServiceClient",
+          "parent_span_id": "2c317f24797b573f"
+        }
+      ],
+      "spans": [
+        {
+          "service": "edap-toolclient",
+          "name": "grpc.smoke.ToolServiceClient",
+          "span_id": "2c317f24797b573f",
+          "parent_span_id": "2233445566778899",
+          "kind": "SPAN_KIND_CLIENT",
+          "start_time_unix_nano": 1797684770953362500,
+          "duration_ms": 3.77,
+          "status": {},
+          "attributes": {
+            "edap.smoke": "grpc-toolclient"
+          }
+        },
+        {
+          "service": "edap-toolclient",
+          "name": "grpc.toolservice.CalculateCapacity",
+          "span_id": "f47cef7657e9af53",
+          "parent_span_id": "2c317f24797b573f",
+          "kind": "SPAN_KIND_CLIENT",
+          "start_time_unix_nano": 1797684770954370500,
+          "duration_ms": 2.76,
+          "status": {},
+          "attributes": {
+            "rpc.system": "grpc",
+            "rpc.service": "edap.tools.v1.ToolService",
+            "rpc.method": "CalculateCapacity",
+            "server.address": "127.0.0.1:50051",
+            "rpc.grpc.status_code": 0
+          }
+        }
+      ]
+    }
+  ]
+}

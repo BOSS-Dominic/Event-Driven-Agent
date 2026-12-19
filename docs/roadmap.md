@@ -123,7 +123,7 @@ story.
       and interview script ([docs/resume.md](resume.md)). Video recording itself
       is a manual capture (no screen recorder installed in this environment).
 
-## Tier 2 — extended additions (complete by 2026-12-27)
+## Tier 2 — extended additions (complete, 2026-12-19; target 2026-12-27)
 
 - [x] Postgres 16 for executor audit/approval/action state (Compose `postgres`
       on host port 5433; in-memory store for unit tests); real Postgres integration
@@ -139,9 +139,12 @@ story.
       context recall 0.9167 (replicate run in `-r2`); judge/embeddings/prompts
       versioned in `eval/results/ragas-2026-12-19*`, method + findings in
       [docs/ragas.md](ragas.md).
-- [ ] OpenTelemetry tracing across Go/Python (W3C traceparent through Kafka
-      headers) + Tempo/Jaeger + Grafana — planned next; the only remaining
-      Tier 2 item.
+- [x] OpenTelemetry tracing across Go/Python, W3C traceparent in real Kafka
+      record headers, Grafana Tempo 2.7.2 + tracing dashboard: one live
+      **17-span trace across 4 services** (`edap-gateway → edap-aggregator →
+      edap-consumer/agent + 9 tool spans → edap-executor`), known traceparent
+      honored by gateway/executor/API, raw headers verified; no-op when OTLP
+      endpoint unset ([docs/otel.md](otel.md), `eval/results/otel-evidence.json`).
 - [x] Makefile one-command targets (`test`, `lint`, `build`, `up/down`, `eval`,
       `docs`, `tier3-*`) and GitHub Actions CI (`.github/workflows/ci.yml`:
       Go vet/test/build, Python ruff + unit tests, YAML/harness syntax).

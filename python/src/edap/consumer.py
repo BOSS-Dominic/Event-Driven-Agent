@@ -21,6 +21,7 @@ from typing import Any
 
 from aiokafka import AIOKafkaConsumer, AIOKafkaProducer, TopicPartition
 
+from edap import telemetry
 from edap.agent import PROMPT_VERSION, create_agent_from_env
 
 logger = logging.getLogger("edap.consumer")
@@ -122,49 +123,127 @@ class IncidentConsumer:
             while max_messages is None or processed < max_messages:
                 record = await consumer.getone()
                 topic_partition = TopicPartition(record.topic, record.partition)
-                try:
-                    incident = json.loads(record.value)
-                    if not isinstance(incident, dict):
-                        raise TypeError("incident value must be a JSON object")
-                except (ValueError, TypeError) as exc:
-                    logger.error(
-                        "poison incident at %s[%s]@%s: %s",
-                        record.topic,
-                        record.partition,
-                        record.offset,
-                        exc,
-                    )
-                    # Do not loop forever on bytes the agent can never parse.
-                    await consumer.commit()
-                    continue
 
-                try:
-                    result = await agent.diagnose(incident)
-                    message = build_action_message(incident, result, os.getenv("LLM_MODEL", ""))
-                    await producer.send_and_wait(
-                        self.actions_topic,
-                        value=message,
-                        key=message["incident_id"] or message["action_id"],
+                # W3C trace context comes from the real Kafka record headers
+                # (injected by the aggregator's producer), not from the event
+                # JSON. With tracing disabled this returns None and every
+                # span/header helper below is a no-op.
+                parent_context = telemetry.extract_kafka_context(record.headers)
+                with telemetry.start_span(
+                    "kafka.consume " + str(record.topic),
+                    kind="consumer",
+                    context=parent_context,
+                    attributes={
+                        "messaging.system": "kafka",
+                        "messaging.operation.type": "process",
+                        "messaging.destination.name": str(record.topic),
+                        "messaging.consumer.group.name": self.group_id,
+                        "messaging.kafka.destination.partition": int(record.partition),
+                        "messaging.kafka.message.offset": int(record.offset),
+                    },
+                ) as span:
+                    try:
+                        incident = json.loads(record.value)
+                        if not isinstance(incident, dict):
+                            raise TypeError("incident value must be a JSON object")
+                    except (ValueError, TypeError) as exc:
+                        telemetry.set_span_attributes(
+                            span, {"edap.outcome": "poison_incident"}
+                        )
+                        telemetry.set_span_status(
+                            span, error=True, description=f"poison incident: {exc}"
+                        )
+                        logger.error(
+                            "poison incident at %s[%s]@%s: %s",
+                            record.topic,
+                            record.partition,
+                            record.offset,
+                            exc,
+                        )
+                        # Do not loop forever on bytes the agent can never parse.
+                        await consumer.commit()
+                        continue
+
+                    telemetry.set_span_attributes(
+                        span,
+                        {
+                            "edap.incident_id": str(incident.get("incident_id", "")),
+                            "edap.incident_type": str(incident.get("type", "")),
+                            "edap.fingerprint": str(incident.get("fingerprint", "")),
+                        },
                     )
-                    await consumer.commit()
-                    processed += 1
-                    logger.info(
-                        "action produced action_id=%s incident_id=%s",
-                        message["action_id"],
-                        message["incident_id"],
-                    )
-                except asyncio.CancelledError:
-                    raise
-                except Exception:
-                    logger.exception(
-                        "agent failed for %s[%s]@%s; re-seeking after %.1fs",
-                        record.topic,
-                        record.partition,
-                        record.offset,
-                        self.retry_delay,
-                    )
-                    await consumer.seek(topic_partition, record.offset)
-                    await asyncio.sleep(self.retry_delay)
+
+                    try:
+                        result = await agent.diagnose(incident)
+                        message = build_action_message(
+                            incident, result, os.getenv("LLM_MODEL", "")
+                        )
+                        # Producer span: parented to the consumer span, and its
+                        # traceparent is injected into the actions record
+                        # headers so the Go executor continues the same trace.
+                        with telemetry.start_span(
+                            "kafka.produce " + self.actions_topic,
+                            kind="producer",
+                            attributes={
+                                "messaging.system": "kafka",
+                                "messaging.operation.type": "send",
+                                "messaging.destination.name": self.actions_topic,
+                                "edap.incident_id": message["incident_id"],
+                                "edap.action_id": message["action_id"],
+                            },
+                        ) as produce_span:
+                            headers = telemetry.inject_kafka_headers()
+                            metadata = await producer.send_and_wait(
+                                self.actions_topic,
+                                value=message,
+                                key=message["incident_id"] or message["action_id"],
+                                headers=headers,
+                            )
+                            telemetry.set_span_attributes(
+                                produce_span,
+                                {
+                                    "messaging.kafka.destination.partition": int(
+                                        getattr(metadata, "partition", -1)
+                                    ),
+                                    "messaging.kafka.message.offset": int(
+                                        getattr(metadata, "offset", -1)
+                                    ),
+                                    "edap.trace_headers": sorted(
+                                        key for key, _ in headers
+                                    ),
+                                },
+                            )
+                        await consumer.commit()
+                        processed += 1
+                        telemetry.set_span_attributes(
+                            span,
+                            {
+                                "edap.outcome": "action_produced",
+                                "edap.action_id": message["action_id"],
+                            },
+                        )
+                        logger.info(
+                            "action produced action_id=%s incident_id=%s",
+                            message["action_id"],
+                            message["incident_id"],
+                        )
+                    except asyncio.CancelledError:
+                        raise
+                    except Exception as exc:
+                        telemetry.set_span_attributes(span, {"edap.outcome": "retry"})
+                        telemetry.record_exception(span, exc)
+                        telemetry.set_span_status(
+                            span, error=True, description=type(exc).__name__
+                        )
+                        logger.exception(
+                            "agent failed for %s[%s]@%s; re-seeking after %.1fs",
+                            record.topic,
+                            record.partition,
+                            record.offset,
+                            self.retry_delay,
+                        )
+                        await consumer.seek(topic_partition, record.offset)
+                        await asyncio.sleep(self.retry_delay)
         finally:
             await consumer.stop()
             await producer.stop()
@@ -172,6 +251,8 @@ class IncidentConsumer:
 
 
 async def _main() -> None:
+    # No-op unless OTEL_EXPORTER_OTLP_ENDPOINT is set; safe to call twice.
+    telemetry.setup_telemetry("edap-consumer")
     agent = await create_agent_from_env()
     consumer = IncidentConsumer.from_env()
     await consumer.run(agent)
@@ -182,7 +263,12 @@ def main() -> None:
 
     load_env()
     logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"))
-    asyncio.run(_main())
+    telemetry.setup_telemetry("edap-consumer")
+    try:
+        asyncio.run(_main())
+    finally:
+        # Flush buffered spans so the last incident is exported before exit.
+        telemetry.shutdown_telemetry()
 
 
 if __name__ == "__main__":

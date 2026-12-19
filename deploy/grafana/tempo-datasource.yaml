@@ -1,0 +1,39 @@
+# Grafana Tempo datasource for the kind `monitoring` Grafana (port-forward :13000).
+#
+# The kube-prometheus-stack Grafana runs a `grafana-sc-datasources` sidecar that
+# watches ConfigMaps labelled `grafana_datasource: "1"` in the monitoring
+# namespace and merges any datasource*.yaml they contain into
+# /etc/grafana/provisioning/datasources. This ConfigMap is therefore additive:
+# the Helm-managed Prometheus/Alertmanager ConfigMap is not modified.
+#
+# Tempo runs in Docker Compose (deploy/compose.yml, container edap-tempo) on
+# host port 3200. Pods in kind reach the host through host.docker.internal.
+#
+# Apply with:  kubectl apply -f deploy/grafana/tempo-datasource.yaml
+# Verify with: curl -s -u admin:aiops http://127.0.0.1:13000/api/datasources
+#              (or GET /api/datasources/uid/tempo and POST /api/ds/query)
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: edap-tempo-datasource
+  namespace: monitoring
+  labels:
+    grafana_datasource: "1"
+    app.kubernetes.io/part-of: edap
+data:
+  edap-tempo-datasource.yaml: |
+    apiVersion: 1
+    datasources:
+      - name: Tempo
+        type: tempo
+        uid: tempo
+        access: proxy
+        url: http://host.docker.internal:3200
+        isDefault: false
+        editable: true
+        jsonData:
+          httpMethod: GET
+          nodeGraph:
+            enabled: true
+          search:
+            hide: false

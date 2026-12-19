@@ -14,12 +14,15 @@ import (
 	"time"
 
 	"github.com/segmentio/kafka-go"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/codes"
 
 	"github.com/BOSS-Dominic/Event-Driven-Agent/internal/aggregate"
 	"github.com/BOSS-Dominic/Event-Driven-Agent/internal/broker"
 	"github.com/BOSS-Dominic/Event-Driven-Agent/internal/config"
 	"github.com/BOSS-Dominic/Event-Driven-Agent/internal/metrics"
 	"github.com/BOSS-Dominic/Event-Driven-Agent/internal/store"
+	"github.com/BOSS-Dominic/Event-Driven-Agent/internal/telemetry"
 )
 
 func main() {
@@ -58,6 +61,20 @@ func run(logger *slog.Logger) error {
 	maxAttempts := config.Int("RETRY_MAX_ATTEMPTS", 3)
 	baseBackoff := config.Duration("RETRY_BASE_BACKOFF", 200*time.Millisecond)
 	retryDelay := config.Duration("RETRY_DELAY", time.Second)
+
+	// Telemetry is opt-in: without OTEL_EXPORTER_OTLP_ENDPOINT this is a no-op.
+	shutdownTelemetry, err := telemetry.Init(context.Background(), "edap-aggregator")
+	if err != nil {
+		logger.Warn("tracing disabled: telemetry init failed", "error", err)
+	} else {
+		defer func() {
+			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+			if err := shutdownTelemetry(ctx); err != nil {
+				logger.Warn("shutdown telemetry", "error", err)
+			}
+		}()
+	}
 
 	m := metrics.New()
 
@@ -117,7 +134,8 @@ func run(logger *slog.Logger) error {
 	logger.Info("aggregator started",
 		"kafka_bootstrap", brokers, "raw_topic", rawTopic, "incidents_topic", incidentsTopic,
 		"dlq_topic", dlqTopic, "group_id", groupID, "redis_addr", redisAddr,
-		"aggregation_window", window.String(), "max_attempts", maxAttempts, "metrics_addr", metricsAddr)
+		"aggregation_window", window.String(), "max_attempts", maxAttempts, "metrics_addr", metricsAddr,
+		"tracing_enabled", telemetry.Enabled(), "otel_endpoint", telemetry.Endpoint())
 
 	consumeErrCh := make(chan error, 1)
 	consumeDone := make(chan struct{})
@@ -188,21 +206,40 @@ func consume(ctx context.Context, reader messageReader, processor recordHandler,
 			GroupID:   groupID,
 		}
 
+		// One consumer span per raw_events record. StartConsumerSpan extracts
+		// the W3C traceparent from the real Kafka record headers, so this span
+		// is a child of the gateway's producer span. Passing msgCtx (not ctx)
+		// into processor.Handle makes the incident produce inside it a child of
+		// this consumer span and injects the matching traceparent into the
+		// incidents record headers. With tracing disabled this is a no-op.
+		msgCtx, span := telemetry.StartConsumerSpan(
+			ctx, msg.Topic, groupID, msg.Partition, msg.Offset, msg.Headers)
+
 		// Handle retries transient processing failures and dead-letters poison
 		// records itself. It only returns an error when the record could not be
 		// settled (for example the DLQ produce failed), in which case we must
 		// not commit the offset and should retry the same record.
+		attempts := 0
 		for {
-			err := processor.Handle(ctx, msg.Value, meta)
+			attempts++
+			err := processor.Handle(msgCtx, msg.Value, meta)
 			if err == nil {
+				span.SetAttributes(attribute.Int("edap.handle_attempts", attempts))
 				break
 			}
+			span.RecordError(err)
 			if ctx.Err() != nil {
+				span.SetAttributes(attribute.Int("edap.handle_attempts", attempts))
+				span.SetStatus(codes.Error, "consumer cancelled before record settled")
+				span.End()
 				return nil
 			}
 			logger.Error("record not settled, retrying",
 				"topic", msg.Topic, "partition", msg.Partition, "offset", msg.Offset, "error", err)
 			if !sleep(ctx, retryDelay) {
+				span.SetAttributes(attribute.Int("edap.handle_attempts", attempts))
+				span.SetStatus(codes.Error, "consumer cancelled before record settled")
+				span.End()
 				return nil
 			}
 		}
@@ -213,15 +250,20 @@ func consume(ctx context.Context, reader messageReader, processor recordHandler,
 			if err := reader.CommitMessages(ctx, msg); err == nil {
 				break
 			} else if ctx.Err() != nil {
+				span.SetStatus(codes.Error, "consumer cancelled before offset commit")
+				span.End()
 				return nil
 			} else {
 				logger.Error("commit offset failed, retrying",
 					"topic", msg.Topic, "partition", msg.Partition, "offset", msg.Offset, "error", err)
 				if !sleep(ctx, retryDelay) {
+					span.SetStatus(codes.Error, "consumer cancelled before offset commit")
+					span.End()
 					return nil
 				}
 			}
 		}
+		span.End()
 	}
 }
 

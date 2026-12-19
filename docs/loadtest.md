@@ -126,9 +126,12 @@ the binary under `logs/k6` (I:)**, keeping C: untouched:
 ```powershell
 $root = (Get-Location).Path
 $k6root = Join-Path $root 'logs\k6'
-New-Item -ItemType Directory -Force -Path "$k6root\bin","$k6root\go","$k6root\go\cache","$root\logs\tmp" | Out-Null
-$env:GOPATH = "$k6root\go"; $env:GOMODCACHE = "$k6root\go\pkg\mod"
-$env:GOCACHE = "$k6root\go\cache"; $env:GOBIN = "$k6root\bin"
+# Use the dot-directory `.go`: Go's `./...` walk skips directories beginning
+# with `.` or `_`. A plain `logs\k6\go` module cache inside the repo would make
+# `go build ./...` / `make test-go` fail on the cached k6 sources.
+New-Item -ItemType Directory -Force -Path "$k6root\bin","$k6root\.go","$k6root\.go\cache","$root\logs\tmp" | Out-Null
+$env:GOPATH = "$k6root\.go"; $env:GOMODCACHE = "$k6root\.go\pkg\mod"
+$env:GOCACHE = "$k6root\.go\cache"; $env:GOBIN = "$k6root\bin"
 $env:TMP = "$root\logs\tmp"; $env:TEMP = $env:TMP
 $env:GOPROXY = 'https://goproxy.cn,https://proxy.golang.org,direct'
 go install go.k6.io/k6@latest        # exit 0; downloaded go.k6.io/k6 v1.8.3 + deps
@@ -389,6 +392,8 @@ was restored immediately after the run.
 - **k6 v1.8.3 summary export has no `state` block**; the wrapper derives the
   actual rate window from `http_reqs.count / http_reqs.rate` (30.0 s here).
 - `logs/k6` is gitignored; the binary, raw k6 JSON and evidence logs are local
+  (the Go module cache lives in `logs/k6/.go`, hidden from `go build ./...` so
+  the repo's own Go build is not polluted by cached k6 sources);
   only. The tracked deliverables are the scripts, `eval/results/k6-*` reports
   and the docs.
 

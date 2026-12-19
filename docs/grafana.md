@@ -1,16 +1,26 @@
-# Grafana Dashboards — EDAP 5-Board Set
+# Grafana Dashboards — EDAP metric boards + Tempo tracing
 
-_Last verified: 2026-12-19 11:00–11:10 UTC against the kind `aiops` cluster
+_Last verified: 2026-12-19 12:56 UTC against the kind `aiops` cluster
 (kube-prometheus-stack in namespace `monitoring`, Grafana `13.3.0`); the
 2026-12-18 sections below remain as the historical acceptance record unless
 superseded by the 2026-12-19 update._
 
-Five dashboards are provisioned as code from `deploy/grafana/dashboards/*.json`
-through ConfigMaps watched by the Grafana sidecar. All five load in the live
-Grafana and show **real Prometheus data** from the host-run EDAP services, vLLM
-and kafka-exporter: the four core boards plus the Tier 3 Kafka Runtime board.
-The vLLM board is now live (the earlier "pending wiring" state is historical);
-no mock or synthetic metrics were added to any board.
+Five metric dashboards are provisioned as code from `deploy/grafana/dashboards/*.json`
+through ConfigMaps watched by the Grafana sidecar, plus the Tier 2 **Tracing**
+board and Tempo datasource (`deploy/grafana/tempo-datasource.yaml`,
+[otel.md](otel.md)). All five metric boards load in the live Grafana and show
+**real Prometheus data** from the host-run EDAP services, vLLM and
+kafka-exporter: the four core boards plus the Tier 3 Kafka Runtime board.
+
+> **Tier 2 tracing addendum:** the sixth board `EDAP - Tracing` (uid
+> `edap-tracing`) queries Tempo via the sidecar-provisioned `tempo` datasource
+> (`http://host.docker.internal:3200`); it lists recent EDAP traces and the
+> verified 17-span trace ids. Full evidence and query examples:
+> [otel.md](otel.md). It is intentionally not counted in the five screenshot
+> captures below.
+>
+> The vLLM board is now live (the earlier "pending wiring" state is historical);
+> no mock or synthetic metrics were added to any board.
 
 > **2026-12-19 update (supersedes "pending" notes below):** vLLM v0.31 is live on
 > `:18080` and scraped; the vLLM board shows real TTFT/queueing/KV-cache data
@@ -29,6 +39,7 @@ no mock or synthetic metrics were added to any board.
 | 3 | EDAP - HTTP 5xx & API Health | `edap-http-health` | `deploy/grafana/dashboards/edap-http-health.json` | `deploy/grafana/edap-http-health-dashboard.yaml` | [`docs/images/grafana-edap-http-health.png`](images/grafana-edap-http-health.png) | **Yes** — real 5xx load captured; tool-service pending scrape |
 | 4 | EDAP - vLLM Serving | `edap-vllm-serving` | `deploy/grafana/dashboards/edap-vllm-serving.json` | `deploy/grafana/edap-vllm-serving-dashboard.yaml` | [`docs/images/grafana-edap-vllm-serving.png`](images/grafana-edap-vllm-serving.png) | **Yes** — live since 2026-12-19: TTFT P50/P95/P99, queueing, KV cache, tokens from real vLLM at `:18080` |
 | 5 | EDAP - Kafka Runtime (Tier 3) | `edap-kafka-runtime` | `deploy/grafana/dashboards/edap-kafka-runtime.json` | `deploy/grafana/edap-kafka-runtime-dashboard.yaml` | [`docs/images/grafana-edap-kafka-runtime.png`](images/grafana-edap-kafka-runtime.png) | **Yes** — kafka-exporter broker/topic/partition metrics and KEDA `aggregator-k8s` consumer-group lag |
+| 6 | EDAP - Tracing (Tier 2, Tempo) | `edap-tracing` | `deploy/grafana/dashboards/edap-tracing.json` | `deploy/grafana/edap-tracing-dashboard.yaml` | API-verified (no PNG; [otel.md](otel.md)) | **Yes** — Tempo TraceQL table + verified trace ids across gateway/aggregator/consumer/executor |
 
 The existing preview board was **extended in place** rather than replaced:
 `edap-pipeline` keeps its UID, file name and title, and its ConfigMap and

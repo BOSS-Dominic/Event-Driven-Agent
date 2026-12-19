@@ -17,6 +17,7 @@ import (
 	"github.com/BOSS-Dominic/Event-Driven-Agent/internal/config"
 	"github.com/BOSS-Dominic/Event-Driven-Agent/internal/gateway"
 	"github.com/BOSS-Dominic/Event-Driven-Agent/internal/metrics"
+	"github.com/BOSS-Dominic/Event-Driven-Agent/internal/telemetry"
 )
 
 func main() {
@@ -33,6 +34,22 @@ func run(logger *slog.Logger) error {
 	httpAddr := config.String("HTTP_ADDR", ":18000")
 	metricsAddr := config.String("METRICS_ADDR", ":9101")
 
+	// Telemetry is opt-in: without OTEL_EXPORTER_OTLP_ENDPOINT this is a no-op
+	// and the service behaves exactly as before. A bad endpoint only disables
+	// tracing; it never prevents the gateway from serving webhooks.
+	shutdownTelemetry, err := telemetry.Init(context.Background(), "edap-gateway")
+	if err != nil {
+		logger.Warn("tracing disabled: telemetry init failed", "error", err)
+	} else {
+		defer func() {
+			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+			if err := shutdownTelemetry(ctx); err != nil {
+				logger.Warn("shutdown telemetry", "error", err)
+			}
+		}()
+	}
+
 	m := metrics.New()
 	producer := broker.NewProducer(brokers)
 	defer func() {
@@ -44,7 +61,11 @@ func run(logger *slog.Logger) error {
 	webhook := gateway.NewHandler(gateway.Config{RawTopic: rawTopic}, producer, logger, m)
 
 	webhookMux := http.NewServeMux()
-	webhookMux.Handle("/webhook", webhook)
+	// One server span per webhook call. An incoming W3C traceparent header is
+	// honoured as the parent; the span context then flows into Kafka record
+	// headers via broker.Producer. When tracing is disabled this middleware is
+	// a pure pass-through.
+	webhookMux.Handle("/webhook", telemetry.HTTPMiddleware(webhook))
 	webhookMux.HandleFunc("/healthz", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet {
 			w.Header().Set("Allow", http.MethodGet)
@@ -75,7 +96,8 @@ func run(logger *slog.Logger) error {
 
 	logger.Info("gateway started",
 		"http_addr", httpAddr, "metrics_addr", metricsAddr,
-		"kafka_bootstrap", brokers, "raw_topic", rawTopic)
+		"kafka_bootstrap", brokers, "raw_topic", rawTopic,
+		"tracing_enabled", telemetry.Enabled(), "otel_endpoint", telemetry.Endpoint())
 
 	select {
 	case <-ctx.Done():

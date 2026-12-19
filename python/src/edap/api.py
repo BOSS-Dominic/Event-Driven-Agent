@@ -15,10 +15,67 @@ from typing import Any
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
+from edap import telemetry
 from edap.agent import DiagnosisAgent, create_agent_from_env
 from edap.schemas import Diagnosis
 
 logger = logging.getLogger("edap.api")
+
+
+class _TelemetryMiddleware:
+    """Pure-ASGI HTTP server span middleware (no extra dependency).
+
+    A pass-through when tracing is disabled. The incoming W3C ``traceparent``
+    header is honoured as the parent; otherwise a new trace is started. Because
+    this is ASGI-level middleware, the server span stays the current span while
+    the route handler runs, so ``agent.diagnose`` becomes its child.
+    """
+
+    def __init__(self, app: Any) -> None:
+        self.app = app
+
+    async def __call__(self, scope: dict[str, Any], receive: Any, send: Any) -> None:
+        if scope.get("type") != "http" or not telemetry.is_enabled():
+            await self.app(scope, receive, send)
+            return
+
+        headers = {
+            key.decode("latin-1").lower(): value.decode("latin-1")
+            for key, value in scope.get("headers", [])
+        }
+        method = str(scope.get("method", "GET"))
+        path = str(scope.get("path", "/"))
+        parent = telemetry.extract_http_context(headers)
+        with telemetry.start_span(
+            f"{method} {path}",
+            kind="server",
+            context=parent,
+            attributes={
+                "http.request.method": method,
+                "http.route": path,
+                "url.path": path,
+            },
+        ) as span:
+            status = {"code": 500}
+
+            async def send_with_status(message: dict[str, Any]) -> None:
+                if message.get("type") == "http.response.start":
+                    status["code"] = int(message.get("status", 200))
+                await send(message)
+
+            try:
+                await self.app(scope, receive, send_with_status)
+            except Exception as exc:
+                telemetry.set_span_status(span, error=True, description=type(exc).__name__)
+                raise
+            else:
+                telemetry.set_span_attributes(
+                    span, {"http.response.status_code": status["code"]}
+                )
+                if status["code"] >= 500:
+                    telemetry.set_span_status(
+                        span, error=True, description=str(status["code"])
+                    )
 
 AgentFactory = Callable[[], Awaitable[DiagnosisAgent]]
 
@@ -47,7 +104,11 @@ def create_app(
     agent: DiagnosisAgent | None = None,
     agent_factory: AgentFactory | None = None,
 ) -> FastAPI:
+    # No-op unless OTEL_EXPORTER_OTLP_ENDPOINT is set. Safe to call even when
+    # .env was loaded after this module was first imported.
+    telemetry.setup_telemetry("edap-api")
     app = FastAPI(title="EDAP Agent API", version="0.1.0")
+    app.add_middleware(_TelemetryMiddleware)
     app.state.agent = agent
     app.state.agent_factory = agent_factory or _default_agent_factory
     app.state.agent_lock = asyncio.Lock()
@@ -105,14 +166,18 @@ def main() -> None:
 
     load_env()
     logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"))
+    telemetry.setup_telemetry("edap-api")
     import uvicorn
 
-    uvicorn.run(
-        "edap.api:app",
-        host=os.getenv("AGENT_API_HOST", "0.0.0.0"),
-        port=int(os.getenv("AGENT_API_PORT", "18066")),
-        reload=False,
-    )
+    try:
+        uvicorn.run(
+            "edap.api:app",
+            host=os.getenv("AGENT_API_HOST", "0.0.0.0"),
+            port=int(os.getenv("AGENT_API_PORT", "18066")),
+            reload=False,
+        )
+    finally:
+        telemetry.shutdown_telemetry()
 
 
 if __name__ == "__main__":

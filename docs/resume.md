@@ -37,9 +37,15 @@ Alertmanager, Grafana, Helm, KEDA, kind, Docker Compose.
 - Delivered **Helm + KEDA**: Go/Python services deployed into kind; KEDA
   ScaledObject scales the aggregator 0→3 on Kafka lag; live drill 0 → 3 replicas
   at t+11 s → back to 0 at t+39 s ([tier3.md](tier3.md)).
-- Built **five Grafana dashboards as code** (Event Pipeline, Kafka & Consumer
-  Lag, HTTP 5xx & API Health, vLLM Serving, Kafka Runtime), provisioned via
-  ConfigMaps and verified with real data ([grafana.md](grafana.md)).
+- Built **five Grafana metric dashboards + a Tempo tracing board as code**
+  (Event Pipeline, Kafka & Consumer Lag, HTTP 5xx & API Health, vLLM Serving,
+  Kafka Runtime, Tracing), provisioned via ConfigMaps and verified with real
+  data ([grafana.md](grafana.md)).
+- Instrumented the Go and Python halves with **OpenTelemetry**: W3C `traceparent`
+  in real Kafka record headers across gateway → aggregator → agent consumer →
+  tools → actions → executor; **one 17-span trace across 4 services** in Tempo
+  2.7.2, known traceparent honored, Grafana Tempo datasource + board; opt-in
+  no-op when the OTLP endpoint is unset ([otel.md](otel.md)).
 
 ### LLM / Agent application engineer
 
@@ -145,9 +151,10 @@ Alertmanager, Grafana, Helm, KEDA, kind, Docker Compose.
    metrics disappeared with `--disable-log-stats`; KEDA needed a KIND listener
    and `crane` mirror; delayed Alertmanager notifications contaminated captures
    → label filters + sustained-clear wait.
-8. **What would you do next?** Tier 2 remaining (Qdrant switch/RAGAS — see
-   `docs/ragas.md`; OpenTelemetry + Tempo; k6; platform alerts), plus real
-   executor backends, auth/multi-tenancy, and multi-broker HA testing.
+8. **What would you do next?** Tier 2 is complete (Qdrant, RAGAS/top-k,
+   reliability/DLQ replay, k6, platform alerts, OpenTelemetry+Tempo); next would
+   be the narrated demo recording, real executor backends, auth/multi-tenancy,
+   and multi-broker HA testing.
 9. **What are the limitations?** Single-node lab, RF=1, simulated execution,
    no API auth, deterministic rubric, retained gaps in
    [tier3.md](tier3.md) / [eval-results.md](eval-results.md).
@@ -164,10 +171,11 @@ Alertmanager, Grafana, Helm, KEDA, kind, Docker Compose.
 | KEDA drill | 0→3 at t+11 s, back to 0 at t+39 s |
 | Kafka alerts fired | `KafkaExporterDown`, `KafkaConsumerGroupLagHigh` |
 | TTFT probes | P95 2.42 s (queueing), P95 ~7 s / KV 91–98% (cache pressure) |
-| Grafana | 5 boards, real data, screenshots under `docs/images/` |
+| Grafana | 5 metric boards + tracing board, real data, screenshots under `docs/images/` |
 | Executor | 80 tests incl. 11 Postgres; real action approved+executed, duplicate ignored |
 | Reliability | 331/331 checks; 120-event kill/restart: 0 lost, 0 dup, 120 incidents; 18 Go tests |
 | k6 | 300 events/30 s, 300×202, p95 18.9 ms, 0 lost, duplicate action rate 0 |
 | RAGAS (12 samples) | faithfulness 0.8337, answer relevancy 0.6724, context precision 0.7274, context recall 0.9167 |
 | Qdrant / top-k | 33/33 top-5 parity; keep top-k 5 (citation hit 93.8% @3 → 100% @5/8) |
 | Platform alerts | 6 rules + 6 runbooks; 2 fired/resolved live |
+| Tracing | 17 spans / 4 services / 3 Kafka hops; traceparent in real headers; Tempo+Grafana |

@@ -19,7 +19,8 @@ $env:NO_PROXY='127.0.0.1,19066,18080'; .\.venv\Scripts\python.exe -m edap.api
 ```
 
 Grafana login: `admin` / `aiops`. Boards: `EDAP - Event Pipeline`, `Kafka &
-Consumer Lag`, `HTTP 5xx & API Health`, `vLLM Serving`, `Kafka Runtime (Tier 3)`.
+Consumer Lag`, `HTTP 5xx & API Health`, `vLLM Serving`, `Kafka Runtime (Tier 3)`,
+and `EDAP - Tracing` (Tempo; [otel.md](otel.md)).
 
 ## Automated 90-second terminal run (tested)
 
@@ -86,6 +87,12 @@ Cleanup the fault: `kubectl delete -f faults/02-pending-selector.yaml`.
    (KV-bound 3 replicas vs throughput-only 1; [capacity-plan.md](capacity-plan.md)).
 7. **Evaluation**: `python -m eval.score` (or `docs/eval-results.md`): 192 tasks;
    RAG-on 100%, RAG-off 95.8%/97.9%; citation 100% vs 0%; aggregation −66%.
+8. **Tracing**: open `EDAP - Tracing` (or Tempo Explore with
+   `{resource.service.name=~"edap-.*"}`); show the verified trace
+   `0e1c36755061a972c04144d9e744f8e0` — 17 spans across `edap-gateway`,
+   `edap-aggregator`, `edap-consumer` (+9 tool spans) and `edap-executor`,
+   parented across three Kafka hops carrying W3C `traceparent` headers
+   ([otel.md](otel.md)).
 
 ## Verified components and evidence
 
@@ -96,7 +103,8 @@ Cleanup the fault: `kubectl delete -f faults/02-pending-selector.yaml`.
 - 192-task evaluation: [eval-results.md](eval-results.md).
 - vLLM/TTFT: [vllm-ttft.md](vllm-ttft.md); executor:
   [executor.md](executor.md); Tier 3: [tier3.md](tier3.md); Grafana:
-  [grafana.md](grafana.md).
+  [grafana.md](grafana.md); tracing: [otel.md](otel.md); reliability:
+  [reliability.md](reliability.md); k6: [loadtest.md](loadtest.md).
 
 ## Honest caveats for the demo
 

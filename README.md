@@ -21,7 +21,7 @@
 
 ![EDAP architecture](docs/images/architecture.svg)
 
-*Architecture at a glance — green = implemented and verified, blue = in verification/additional, dashed = planned (Tier 2/4). Regenerate with `python scripts/render_architecture.py`.*
+*Architecture at a glance — green = implemented and verified, dashed = planned Tier 4. Regenerate with `python scripts/render_architecture.py`.*
 
 An event-driven AIOps agent platform for real incident triage and operations:
 
@@ -40,7 +40,7 @@ Alertmanager / real faults (kind, HTTP 5xx, Kafka lag, vLLM TTFT)
 
 ## Current status
 
-Implemented and verified locally on 2026-12-18–19 (acceptance records: [day2](docs/day2-acceptance.md), [kind](docs/kind-acceptance.md), [MCP](docs/mcp-acceptance.md), [agent](docs/agent-progress.md), [RAG](docs/rag.md), [RAGAS/top-k](docs/ragas.md), [fault matrix](docs/fault-matrix.md), [HTTP 5xx](docs/http-5xx-acceptance.md), [executor](docs/executor.md), [Grafana](docs/grafana.md), [vLLM/TTFT](docs/vllm-ttft.md), [evaluation](docs/eval-results.md), [capacity plan](docs/capacity-plan.md), [reliability](docs/reliability.md), [k6](docs/loadtest.md), [platform observability](docs/platform-observability.md), [Tier 3](docs/tier3.md)):
+Implemented and verified locally on 2026-12-18–19 (acceptance records: [day2](docs/day2-acceptance.md), [kind](docs/kind-acceptance.md), [MCP](docs/mcp-acceptance.md), [agent](docs/agent-progress.md), [RAG](docs/rag.md), [RAGAS/top-k](docs/ragas.md), [fault matrix](docs/fault-matrix.md), [HTTP 5xx](docs/http-5xx-acceptance.md), [executor](docs/executor.md), [Grafana](docs/grafana.md), [vLLM/TTFT](docs/vllm-ttft.md), [evaluation](docs/eval-results.md), [capacity plan](docs/capacity-plan.md), [reliability](docs/reliability.md), [k6](docs/loadtest.md), [platform observability](docs/platform-observability.md), [OpenTelemetry/Tempo](docs/otel.md), [Tier 3](docs/tier3.md)):
 
 - **Go gateway** (`cmd/gateway`): Alertmanager webhook -> deterministic normalized events -> Kafka `raw_events`. Returns 503 when the broker write fails so Alertmanager retries; `event_id` is deterministic on the alert so retries are safe.
 - **Go aggregator** (`cmd/aggregator`): manual offset commit, Redis idempotency per `event_id`, 5-minute fingerprint window suppression, bounded retries with exponential backoff, `dead_letter` topic, incident emission into `incidents`.
@@ -52,11 +52,11 @@ Implemented and verified locally on 2026-12-18–19 (acceptance records: [day2](
 - **Real kind alert chain** (verified 2026-12-18–19): kind v1.37.0 + kube-prometheus-stack + kube-state-metrics; real faults produced firing alerts, which Alertmanager delivered to the gateway and the aggregator turned into the matching incidents in Kafka. Verified classes: `pod_pending` (2), `crashloop` (2), `oom_killed` (2), `image_pull` (2), `pvc_pending` (2), consumer-lag (slow at 1% CPU + 800-event burst; consumer down), `http_5xx` (timeout 504 and retry storm 500), TTFT (concurrency queueing and KV-cache pressure). Alert-rule fixes (PVC-blocked pods excluded from Pending, KSM pod label removed from PVC alerts, crashloop restart-based rule, lag grouping) are in [docs/fault-matrix.md](docs/fault-matrix.md).
 - **Go gRPC tool service** (`cmd/tool-service`): read-only Prometheus/Kubernetes/capacity tools behind Protobuf; auth, namespace allowlist, rate limiting, timeouts and audit logging interceptors. Unit-tested and exercised against the live kind Prometheus/Kubernetes API.
 - **Python tool layer** (`python/src/edap`): typed gRPC client + FastMCP server exposing six tools: `query_metrics`, `k8s_describe`, `k8s_logs`, `k8s_events`, `search_runbook`, `calculate_capacity`. Live MCP → gRPC checks passed on 2026-12-18 (see [docs/mcp-acceptance.md](docs/mcp-acceptance.md)).
-- **Runbook RAG (Day 4)**: local Chroma index over 10 real runbooks + the vLLM benchmark report + architecture doc (121 chunks, 800/120 heading-aware chunking, ONNX all-MiniLM-L6-v2); `search_runbook` returns `file#section` citations. 20 retrieval tests pass; live DeepSeek runs cited runbook sections. See [docs/rag.md](docs/rag.md).
+- **Runbook RAG (Day 4)**: local Chroma index over real runbooks + benchmark reports + the architecture doc + platform runbooks (current corpus 214 chunks / 19 sources; 800/120 heading-aware chunking, ONNX all-MiniLM-L6-v2); `search_runbook` returns `file#section` citations. Chroma is the default; Qdrant is a switchable backend; 20 retrieval tests + 29 Qdrant tests; live DeepSeek runs cited runbook sections. See [docs/rag.md](docs/rag.md) and [docs/ragas.md](docs/ragas.md).
 - **Diagnosis agent + FastAPI + Kafka consumer + live LLM (Day 3–4)**: LangGraph `agent → tools → finalize` loop over the MCP tools, Pydantic `Diagnosis` with mandatory evidence/severity/suggestion, guardrails (allowlist, step budget, truncation, approval forcing, RAG on/off switch), FastAPI `GET /healthz` / `POST /diagnose`, and a manual-commit `incidents → agent → actions` consumer with deterministic `action_id` and retry/re-seek. Verified live with DeepSeek `deepseek-chat` (prompt `2026-12-18.2`) on real kind incidents, including RAG citations; the consumer produced a real action for a `pvc_pending` incident in 9.9s. 48 Python tests pass (24 unit + 24 live integration). Details: [docs/agent-progress.md](docs/agent-progress.md).
 - **HTTP 5xx fault service**: `cmd/fault-http` (`:9105`) with real `timeout` (504, no retries) and `retry_storm` (500, 4 backend attempts, 3 retries per client request) modes; `KubeHTTP5xxFault` fired on real load and produced an `http_5xx` incident. Evidence: [docs/http-5xx-acceptance.md](docs/http-5xx-acceptance.md).
 - **Go executor + Postgres audit (Day 5)**: consumes `actions`, validates the contract, stores one action state row per `action_id`, enforces `proposed → pending_approval → approved → executed` (or `rejected`/`failed`), and exposes HTTP approval/audit APIs; execution is **simulated only** and idempotent. A real action from the live Python consumer was ingested, approved via the API, simulated-executed, and a duplicate redelivery was ignored with the execution count unchanged; 80 executor tests pass, including 11 against real Compose Postgres 16. The executor image build was not completed (host binary was verified against Compose Kafka/Postgres). Details: [docs/executor.md](docs/executor.md).
-- **Grafana boards** (provisioned from ConfigMaps): Event Pipeline overview, Kafka & Consumer Lag, HTTP 5xx & API Health, vLLM Serving (now live with real vLLM metrics; see [docs/vllm-ttft.md](docs/vllm-ttft.md)), and the Tier 3 Kafka Runtime board (kafka-exporter broker/consumer-group view; see [docs/tier3.md](docs/tier3.md)). Screenshot at the top; inventory, queries and evidence: [docs/grafana.md](docs/grafana.md).
+- **Grafana boards** (provisioned from ConfigMaps): Event Pipeline overview, Kafka & Consumer Lag, HTTP 5xx & API Health, vLLM Serving (live with real vLLM metrics; see [docs/vllm-ttft.md](docs/vllm-ttft.md)), the Tier 3 Kafka Runtime board (kafka-exporter broker/consumer-group view; see [docs/tier3.md](docs/tier3.md)), plus the Tier 2 **EDAP - Tracing** board backed by Tempo ([docs/otel.md](docs/otel.md)). Screenshot at the top; inventory, queries and evidence: [docs/grafana.md](docs/grafana.md).
 - **Alert routing note (Tier 3):** the main fault chain (`Kube*Fault`, `VLLMTTFTDegradation`, `KubeHTTP5xxFault`, `KubeKafkaConsumerLagFault`) is routed by Alertmanager to the gateway and creates incidents. Tier 3 Kafka runtime alerts (`KafkaExporterDown`, `KafkaConsumerGroupLagHigh`, ...) deliberately route to the `null` receiver, so they fire in Prometheus/Alertmanager and are verified via the API/board but do not create agent incidents; extending the webhook matcher is a one-line follow-up. This keeps the tested fault chain unchanged.
 - **vLLM + TTFT (Day 5)**: vLLM 0.31.0 serves Qwen2.5-1.5B-Instruct on `:18080` (Prometheus target up); observed `vllm:time_to_first_token_seconds_bucket`, `vllm:num_requests_waiting`, `vllm:kv_cache_usage_perc`; real `VLLMTTFTDegradation` fires for concurrency queueing (TTFT P95 2.42s) and KV-cache pressure with unique long prompts (TTFT P95 ~7s, KV ~91–98%). Details: [docs/vllm-ttft.md](docs/vllm-ttft.md).
 - **192-task evaluation (Day 6)**: 16 real fault scenarios × 3 rounds × 4 arms (RAG on/off × aggregation on/off), live per-scenario so evidence exists during diagnosis; 384 diagnoses, 2,379 LLM calls. RAG-on 100% root-cause under both aggregation settings; RAG-off 95.8%/97.9%; citation 100% vs 0%; tool exact 81.2% vs 0%; aggregation-on cuts LLM calls by 66% (~2.95×) with accuracy preserved; 4/4 negative samples show the expected behaviour. Details: [docs/eval-results.md](docs/eval-results.md).
@@ -64,10 +64,11 @@ Implemented and verified locally on 2026-12-18–19 (acceptance records: [day2](
 - **Reliability + DLQ replay (Tier 2)**: real-Kafka reliability suite **331/331 checks** ([docs/reliability.md](docs/reliability.md)): 120-event mid-stream hard kill/restart (120/120 incidents, 0 lost, 0 duplicates, ~22 s recovery), duplicate-delivery semantics (processed 2 / duplicate 2 / suppressed 2), committed-offset replay (0 extra incidents), and poison→DLQ→`dlq-replay` (new `cmd/dlq-replay`, dry-run/limit/repair/requeue, provenance verified across 3 fingerprints × 3 windows); 18 Go tests.
 - **k6 load test + platform self-observability (Tier 2)**: k6 v1.8.3; 300 events/30 s at 10 req/s → 300/300 HTTP 202, p95 18.9 ms, 0 lost events, 6 incidents → 6 actions, duplicate action rate 0, lag 0 at peak ([docs/loadtest.md](docs/loadtest.md)); new 6-alert `platform-self` PrometheusRule with 6 runbooks, two alerts fired/resolved live ([docs/platform-observability.md](docs/platform-observability.md)).
 - **RAG backends, RAGAS and top-k (Tier 2)**: Qdrant switch (`RAG_VECTOR_STORE=qdrant`) live with **33/33 top-5 citation parity** against Chroma (214-point collection); top-k 3/5/8 tuning keeps default 5 (agent citation hit 93.8% @3 → 100% @5/8); real `ragas==0.4.4` subset (12 samples, DeepSeek judge) — faithfulness **0.8337**, answer relevancy 0.6724, context precision 0.7274, context recall **0.9167**; see [docs/ragas.md](docs/ragas.md) and [docs/rag.md](docs/rag.md).
+- **OpenTelemetry + Tempo tracing (Tier 2)**: W3C `traceparent` carried in real Kafka record headers across gateway → aggregator → agent consumer → tools → actions → executor; one live **17-span trace across 4 services** (plus 9 tool spans), Tempo 2.7.2 + Grafana datasource/tracing board, known traceparent honored; tracing is opt-in and a strict no-op when the OTLP endpoint is unset ([docs/otel.md](docs/otel.md), [docs/grafana.md](docs/grafana.md)).
 
-Status 2026-12-19: event chain, tool service/MCP, live agent, RAG (Chroma/Qdrant/RAGAS/top-k), executor approval/audit, all 8 fault classes, vLLM/TTFT, the 16×3×4 evaluation, capacity planning, reliability/DLQ replay, k6, platform observability and **Tier 3 (Helm + KEDA lag scaling + Kafka runtime monitoring)** are verified with real services and the real model ([docs/tier3.md](docs/tier3.md): KEDA 0→3→0, kafka-exporter, KafkaExporterDown + KafkaConsumerGroupLagHigh fired, 5 Grafana boards). Remaining: OpenTelemetry + Tempo tracing and the final narrated demo recording (a tested 90-second demo script is ready). The Go module path matches the GitHub repository.
+Status 2026-12-19: event chain, tool service/MCP, live agent, RAG (Chroma/Qdrant/RAGAS/top-k), executor approval/audit, all 8 fault classes, vLLM/TTFT, the 16×3×4 evaluation, capacity planning, reliability/DLQ replay, k6, platform observability, **OpenTelemetry/Tempo tracing** and **Tier 3 (Helm + KEDA lag scaling + Kafka runtime monitoring)** are verified with real services and the real model ([docs/tier3.md](docs/tier3.md): KEDA 0→3→0, kafka-exporter, KafkaExporterDown + KafkaConsumerGroupLagHigh fired, 5 metric boards + tracing board). **Tier 2 is complete**; the only remaining demo item is the manual narrated screen recording (a tested 90-second demo script and [docs/demo.md](docs/demo.md) are ready). The Go module path matches the GitHub repository.
 
-The expanded plan is in [docs/roadmap.md](docs/roadmap.md). In short: the **core full version** (Go gRPC tool service behind MCP, Python LangGraph agent, real Prometheus/K8s tools, guardrails, RAG over real runbooks, Go executor with approval/audit, `capacity_plan`, vLLM metrics, 16×3×4 evaluation, reliability tests, Grafana, demo/resume) is frozen on 2026-12-24; **Tier 2** adds Postgres, Qdrant, RAGAS, OpenTelemetry tracing, Makefile/CI and k6 load tests by 2026-12-27; **Tier 3 prioritizes Helm + KEDA and Kafka runtime monitoring** (committed, 2026-12-28–29). Flink, Spark, Hadoop, Temporal, Kafka EOS/Schema Registry and the Streamlit console are documented as unscheduled Tier 4 candidates. The 16 scenarios / 192 runs count is unchanged.
+The expanded plan is in [docs/roadmap.md](docs/roadmap.md). In short: the **core full version** (Go gRPC tool service behind MCP, Python LangGraph agent, real Prometheus/K8s tools, guardrails, RAG over real runbooks, Go executor with approval/audit, `capacity_plan`, vLLM metrics, 16×3×4 evaluation, reliability tests, Grafana, demo/resume) is frozen on 2026-12-24; **Tier 2 is complete (2026-12-19)** — Postgres, Qdrant, RAGAS/top-k, reliability/DLQ replay, OpenTelemetry+Tempo, Makefile/CI, k6 and platform self-observability; **Tier 3 prioritizes Helm + KEDA and Kafka runtime monitoring** (committed, 2026-12-28–29). Flink, Spark, Hadoop, Temporal, Kafka EOS/Schema Registry and the Streamlit console are documented as unscheduled Tier 4 candidates. The 16 scenarios / 192 runs count is unchanged.
 
 ## Developer tasks (Makefile + CI)
 
@@ -468,17 +469,20 @@ Lag exporter (`:9103`):
 | `edap_consumer_lag` | `group`, `topic`, `partition` | High watermark minus committed offset |
 | `edap_aggregator_lag_poll_errors_total` | — | Failed lag polls |
 
-### Grafana (5-board set)
+### Grafana (five metric boards + tracing board)
 
-Five dashboards are provisioned from `deploy/grafana/dashboards/*.json` through
-ConfigMaps watched by the Grafana sidecar:
+Five metric dashboards are provisioned from `deploy/grafana/dashboards/*.json`
+through ConfigMaps watched by the Grafana sidecar; the Tempo tracing dashboard
+is provisioned the same way alongside the Tempo datasource:
 
 ```bash
 kubectl apply -f deploy/grafana/edap-pipeline-dashboard.yaml \
   -f deploy/grafana/edap-kafka-consumer-dashboard.yaml \
   -f deploy/grafana/edap-http-health-dashboard.yaml \
   -f deploy/grafana/edap-vllm-serving-dashboard.yaml \
-  -f deploy/grafana/edap-kafka-runtime-dashboard.yaml
+  -f deploy/grafana/edap-kafka-runtime-dashboard.yaml \
+  -f deploy/grafana/edap-tracing-dashboard.yaml \
+  -f deploy/grafana/tempo-datasource.yaml
 kubectl -n monitoring port-forward svc/monitoring-grafana 3000:80
 # open http://localhost:3000, login admin / aiops (local Helm values)
 ```
@@ -490,12 +494,14 @@ kubectl -n monitoring port-forward svc/monitoring-grafana 3000:80
 | EDAP - HTTP 5xx & API Health | `edap-http-health` | live during the real 5xx retry-storm load; tool-service scrape is now up (`:9104`) |
 | EDAP - vLLM Serving | `edap-vllm-serving` | live since 2026-12-19: TTFT, queueing, KV cache, tokens from real vLLM (`:18080`) |
 | EDAP - Kafka Runtime (Tier 3) | `edap-kafka-runtime` | live kafka-exporter broker/topic/consumer-group metrics and KEDA `aggregator-k8s` lag |
+| EDAP - Tracing (Tier 2, Tempo) | `edap-tracing` | Tempo TraceQL table + verified trace ids; one 17-span trace across 4 services ([docs/otel.md](docs/otel.md)) |
 
 The screenshot at the top of this README is the extended Event Pipeline board,
-captured from live data with `scripts/screenshot_boards.py`; all five captures
-and every PromQL query are in [docs/grafana.md](docs/grafana.md). The queries
-filter by `instance="host.docker.internal:9101|9102|9103|9105"` because the Go
-services expose the shared metric registry.
+captured from live data with `scripts/screenshot_boards.py`; all five metric
+captures and every PromQL query are in [docs/grafana.md](docs/grafana.md), and
+the tracing dashboard/datasource evidence is in [docs/otel.md](docs/otel.md).
+The queries filter by `instance="host.docker.internal:9101|9102|9103|9105"`
+because the Go services expose the shared metric registry.
 
 ## Real Kubernetes alert path (verified on kind)
 

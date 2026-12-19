@@ -223,15 +223,18 @@ All topics are created by the one-shot `kafka-init` Compose service with replica
   vLLM `/metrics` + TTFT verified ([docs/vllm-ttft.md](vllm-ttft.md)).
 - **Day 6 (done):** `capacity_plan` verified ([docs/capacity-plan.md](capacity-plan.md));
   all 8 fault classes / 16 scenarios real-triggered; Tier 3 Helm/KEDA/Kafka
-  runtime [docs/tier3.md](tier3.md). Qdrant remains Tier 2.
-- **Day 7 (done):** 192-task live evaluation + 4 negatives ([docs/eval-results.md](eval-results.md)).
-  Remaining: RAGAS subset, reliability tests and DLQ replay, RAGAS/top-k.
+  runtime [docs/tier3.md](tier3.md).
+- **Day 7 (done):** 192-task live evaluation + 4 negatives ([docs/eval-results.md](eval-results.md));
+  negatives include a live unauthorized-request rerun; reliability/DLQ replay,
+  RAGAS/top-k and Qdrant completed as Tier 2 items.
 - **Day 8 (12/24):** README/demo/resume/interview material; core freeze.
-- **Tier 2 (by 12/27, 6/7 done):** Qdrant switchable with Chroma (33/33 parity),
-  real RAGAS subset + top-k tuning, reliability suite + DLQ replay CLI,
-  Makefile/CI, k6 load test, platform self-observability alerts/runbooks —
-  all verified 2026-12-19. Remaining: OpenTelemetry + Tempo tracing
-  (W3C traceparent through Kafka headers).
+  Delivered early: [docs/demo.md](demo.md) + tested `scripts/demo_90s.ps1`,
+  [docs/resume.md](resume.md); a narrated screen recording remains manual.
+- **Tier 2 (complete, 2026-12-19; target 12/27):** Postgres, Qdrant switch
+  (33/33 parity), real RAGAS subset + top-k tuning, reliability suite + DLQ
+  replay CLI, Makefile/CI, k6 load test, platform self-observability
+  alerts/runbooks and OpenTelemetry+Tempo (W3C traceparent in Kafka headers,
+  17-span live trace) — all verified 2026-12-19.
 - **Tier 3 (committed, 12/28–29):** Helm chart + KEDA and Kafka runtime
   monitoring implemented and verified live on 2026-12-19 (rollout pulled forward).
 - **Tier 4 (unscheduled, documented):** Flink/Spark, Hadoop, Temporal, Schema Registry /
@@ -239,8 +242,10 @@ All topics are created by the one-shot `kafka-init` Compose service with replica
 - **Verified 2026-12-19:** all 8 fault classes / 16 scenarios real-triggered;
   vLLM TTFT (queueing + KV-cache pressure); 192-task live evaluation (RAG-on
   100%, RAG-off 95.8%/97.9%, aggregation −66% LLM calls); 4/4 negatives;
-  capacity planning; Tier 3 Helm + KEDA 0→N→0 scaling + kafka-exporter runtime
-  monitoring; five Grafana boards. Next: Tier 2 (Qdrant, RAGAS, OTel+Tempo,
-  Makefile/CI, k6, platform alerts) and demo/resume material.
+  capacity planning; Tier 2 complete (Qdrant/RAGAS/top-k, reliability/DLQ,
+  k6, platform alerts, OpenTelemetry+Tempo with a 17-span trace across 4
+  services); Tier 3 Helm + KEDA 0→N→0 scaling + kafka-exporter runtime
+  monitoring; six Grafana boards (five metric + tracing). Remaining: the
+  narrated demo recording and Tier 4 candidates.
 
 See [docs/roadmap.md](roadmap.md) for the public roadmap and acceptance criteria.

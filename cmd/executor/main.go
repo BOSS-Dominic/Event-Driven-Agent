@@ -21,10 +21,13 @@ import (
 	"time"
 
 	"github.com/segmentio/kafka-go"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/codes"
 
 	"github.com/BOSS-Dominic/Event-Driven-Agent/internal/broker"
 	"github.com/BOSS-Dominic/Event-Driven-Agent/internal/config"
 	"github.com/BOSS-Dominic/Event-Driven-Agent/internal/executor"
+	"github.com/BOSS-Dominic/Event-Driven-Agent/internal/telemetry"
 )
 
 func main() {
@@ -71,6 +74,20 @@ func run(logger *slog.Logger) error {
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
+
+	// Telemetry is opt-in: without OTEL_EXPORTER_OTLP_ENDPOINT this is a no-op.
+	shutdownTelemetry, telErr := telemetry.Init(ctx, "edap-executor")
+	if telErr != nil {
+		logger.Warn("tracing disabled: telemetry init failed", "error", telErr)
+	} else {
+		defer func() {
+			shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+			if err := shutdownTelemetry(shutdownCtx); err != nil {
+				logger.Warn("shutdown telemetry", "error", err)
+			}
+		}()
+	}
 
 	// Postgres is the durable source of truth for action state and audit.
 	// Connect + apply idempotent migrations before consuming anything: an
@@ -125,8 +142,11 @@ func run(logger *slog.Logger) error {
 	// consumer: if it cannot bind, the process exits non-zero rather than
 	// silently parking every action in pending_approval.
 	api := executor.NewAPI(svc, logger)
+	// Server spans for the approval API (POST /actions/{id}/approve|reject and
+	// the read endpoints). An incoming traceparent is honoured as the parent;
+	// otherwise the request starts its own trace. Pass-through when disabled.
 	httpSrv := &http.Server{
-		Handler:           api.Handler(),
+		Handler:           telemetry.HTTPMiddleware(api.Handler()),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      30 * time.Second,
@@ -163,7 +183,8 @@ func run(logger *slog.Logger) error {
 		"kafka_bootstrap", brokers, "actions_topic", actionsTopic, "group_id", groupID,
 		"dlq_topic", dlqTopic, "http_addr", httpAddr, "metrics_addr", metricsAddr,
 		"auto_approve", autoApprove, "migrations_dir", migrationsDir,
-		"max_attempts", maxAttempts, "postgres", "connected")
+		"max_attempts", maxAttempts, "postgres", "connected",
+		"tracing_enabled", telemetry.Enabled(), "otel_endpoint", telemetry.Endpoint())
 
 	consumeErrCh := make(chan error, 1)
 	consumeDone := make(chan struct{})
@@ -242,21 +263,38 @@ func consume(ctx context.Context, reader messageReader, handler recordHandler, g
 			GroupID:   groupID,
 		}
 
+		// One consumer span per actions record: the W3C traceparent in the real
+		// Kafka record headers (injected by the Python consumer's producer)
+		// makes this span a child of the agent's produce span. Ingest — and, in
+		// EXECUTOR_AUTO_APPROVE mode, the simulated execute — runs inside it.
+		msgCtx, span := telemetry.StartConsumerSpan(
+			ctx, msg.Topic, groupID, msg.Partition, msg.Offset, msg.Headers)
+
 		// Handle retries transient ingest failures and dead-letters poison
 		// records itself. It only returns an error when the record could not be
 		// settled (for example the DLQ produce failed), in which case we must
 		// not commit the offset and should retry the same record.
+		attempts := 0
 		for {
-			err := handler.Handle(ctx, msg.Value, meta)
+			attempts++
+			err := handler.Handle(msgCtx, msg.Value, meta)
 			if err == nil {
+				span.SetAttributes(attribute.Int("edap.handle_attempts", attempts))
 				break
 			}
+			span.RecordError(err)
 			if ctx.Err() != nil {
+				span.SetAttributes(attribute.Int("edap.handle_attempts", attempts))
+				span.SetStatus(codes.Error, "consumer cancelled before record settled")
+				span.End()
 				return nil
 			}
 			logger.Error("action record not settled, retrying",
 				"topic", msg.Topic, "partition", msg.Partition, "offset", msg.Offset, "error", err)
 			if !sleep(ctx, retryDelay) {
+				span.SetAttributes(attribute.Int("edap.handle_attempts", attempts))
+				span.SetStatus(codes.Error, "consumer cancelled before record settled")
+				span.End()
 				return nil
 			}
 		}
@@ -267,15 +305,20 @@ func consume(ctx context.Context, reader messageReader, handler recordHandler, g
 			if err := reader.CommitMessages(ctx, msg); err == nil {
 				break
 			} else if ctx.Err() != nil {
+				span.SetStatus(codes.Error, "consumer cancelled before offset commit")
+				span.End()
 				return nil
 			} else {
 				logger.Error("commit offset failed, retrying",
 					"topic", msg.Topic, "partition", msg.Partition, "offset", msg.Offset, "error", err)
 				if !sleep(ctx, retryDelay) {
+					span.SetStatus(codes.Error, "consumer cancelled before offset commit")
+					span.End()
 					return nil
 				}
 			}
 		}
+		span.End()
 	}
 }
 

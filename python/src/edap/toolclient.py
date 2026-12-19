@@ -13,6 +13,7 @@ import grpc
 from google.protobuf import timestamp_pb2
 from typing_extensions import Self
 
+from edap import telemetry
 from edap.tools.v1 import tools_pb2 as pb
 from edap.tools.v1 import tools_pb2_grpc as pb_grpc
 
@@ -51,6 +52,10 @@ class ToolServiceClient:
 
     @classmethod
     def from_env(cls) -> Self:
+        # The MCP server builds its client through from_env; initialising
+        # tracing here makes its gRPC spans visible when the MCP process is
+        # started with OTEL_EXPORTER_OTLP_ENDPOINT set. No-op otherwise.
+        telemetry.setup_telemetry("edap-mcp")
         api_key = os.getenv("TOOL_API_KEY") or None
         timeout = float(os.getenv("TOOL_TIMEOUT_SECONDS", "10"))
         return cls(
@@ -69,12 +74,37 @@ class ToolServiceClient:
         self.close()
 
     def _call(self, method: Any, request: Any) -> Any:
-        try:
-            return method(request, metadata=self._metadata, timeout=self.timeout)
-        except grpc.RpcError as exc:
-            code = exc.code().name if hasattr(exc, "code") else "UNKNOWN"
-            details = exc.details() if hasattr(exc, "details") else str(exc)
-            raise ToolServiceError(f"{code}: {details}") from exc
+        # One gRPC client span per ToolService RPC, with the W3C trace context
+        # injected into the gRPC metadata (headers). No-op when tracing is off.
+        raw_method = getattr(method, "_method", "") or ""
+        if isinstance(raw_method, bytes):
+            raw_method = raw_method.decode("utf-8", "replace")
+        raw_method = str(raw_method).strip("'\"")
+        rpc_name = raw_method.rsplit("/", 1)[-1] or "ToolService"
+        rpc_service = raw_method.rsplit("/", 1)[0].lstrip("/") or "edap.tools.v1.ToolService"
+        with telemetry.start_span(
+            f"grpc.toolservice.{rpc_name}",
+            kind="client",
+            attributes={
+                "rpc.system": "grpc",
+                "rpc.service": rpc_service,
+                "rpc.method": rpc_name,
+                "server.address": self.address,
+            },
+        ) as span:
+            metadata = tuple(self._metadata) + telemetry.inject_carrier()
+            try:
+                response = method(request, metadata=metadata, timeout=self.timeout)
+            except grpc.RpcError as exc:
+                code = exc.code().name if hasattr(exc, "code") else "UNKNOWN"
+                details = exc.details() if hasattr(exc, "details") else str(exc)
+                telemetry.record_exception(span, exc)
+                telemetry.set_span_status(
+                    span, error=True, description=f"{code}: {details}"
+                )
+                raise ToolServiceError(f"{code}: {details}") from exc
+            telemetry.set_span_attributes(span, {"rpc.grpc.status_code": 0})
+            return response
 
     def query_metrics(self, query: str, time: str | None = None) -> dict[str, Any]:
         request = pb.QueryPrometheusRequest(query=query)

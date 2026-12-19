@@ -36,6 +36,7 @@ from langchain_core.tools import BaseTool
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.message import add_messages
 
+from edap import telemetry
 from edap.env import load_env
 from edap.schemas import Diagnosis, Evidence, ProposedAction
 
@@ -265,12 +266,29 @@ class DiagnosisAgent:
             if tool is None:
                 content = f"Tool {name!r} is not available/allowed in this run."
             else:
+                # One client span per MCP tool call, a child of agent.diagnose
+                # (and therefore of the Kafka consumer span in the live
+                # pipeline). An exception marks the span errored and is still
+                # surfaced to the model as evidence, exactly as before.
                 try:
-                    result = await tool.ainvoke(args)
-                    content = render_tool_result(
-                        result, limit=self.guardrails.max_tool_result_chars
-                    )
-                    ok = True
+                    with telemetry.start_span(
+                        f"tool {name}",
+                        kind="client",
+                        attributes={
+                            "tool.name": name,
+                            "gen_ai.tool.name": name,
+                            "edap.tool.step": step,
+                        },
+                    ) as tool_span:
+                        result = await tool.ainvoke(args)
+                        content = render_tool_result(
+                            result, limit=self.guardrails.max_tool_result_chars
+                        )
+                        ok = True
+                        telemetry.set_span_attributes(
+                            tool_span,
+                            {"tool.ok": True, "tool.result_chars": len(content)},
+                        )
                 except Exception as exc:  # noqa: BLE001 - surfaced to the model as evidence
                     content = f"Tool {name} failed: {type(exc).__name__}: {exc}"
             outputs.append(
@@ -346,21 +364,54 @@ class DiagnosisAgent:
             "step": 0,
             "tool_log": [],
         }
-        final_state = await self._graph.ainvoke(
-            initial,
-            config={"recursion_limit": max(25, self.guardrails.max_steps * 3 + 8)},
-        )
-        diagnosis = final_state.get("diagnosis")
-        if diagnosis is None:
-            raise RuntimeError("agent finished without a structured diagnosis")
-        return DiagnosisResult(
-            diagnosis=diagnosis
-            if isinstance(diagnosis, Diagnosis)
-            else Diagnosis.model_validate(diagnosis),
-            tool_log=list(final_state.get("tool_log", [])),
-            step_count=int(final_state.get("step", 0)),
-            messages=list(final_state.get("messages", [])),
-        )
+        # One span around the whole diagnosis (LLM loop + tool calls). It is a
+        # child of the Kafka consumer span in the live pipeline and of the HTTP
+        # server span when invoked through POST /diagnose. No-op when tracing is
+        # disabled; an exception marks the span errored and propagates.
+        with telemetry.start_span(
+            "agent.diagnose",
+            kind="internal",
+            attributes={
+                "edap.incident_id": str(incident.get("incident_id", "")),
+                "edap.incident_type": str(incident.get("type", "")),
+                "edap.fingerprint": str(incident.get("fingerprint", "")),
+                "gen_ai.request.model": os.getenv("LLM_MODEL", ""),
+                "edap.prompt_version": PROMPT_VERSION,
+            },
+        ) as span:
+            final_state = await self._graph.ainvoke(
+                initial,
+                config={"recursion_limit": max(25, self.guardrails.max_steps * 3 + 8)},
+            )
+            diagnosis = final_state.get("diagnosis")
+            if diagnosis is None:
+                raise RuntimeError("agent finished without a structured diagnosis")
+            result = DiagnosisResult(
+                diagnosis=diagnosis
+                if isinstance(diagnosis, Diagnosis)
+                else Diagnosis.model_validate(diagnosis),
+                tool_log=list(final_state.get("tool_log", [])),
+                step_count=int(final_state.get("step", 0)),
+                messages=list(final_state.get("messages", [])),
+            )
+            tool_log = result.tool_log
+            telemetry.set_span_attributes(
+                span,
+                {
+                    "edap.diagnosis.status": str(result.diagnosis.status),
+                    "edap.diagnosis.severity": str(result.diagnosis.severity),
+                    "edap.diagnosis.confidence": float(result.diagnosis.confidence),
+                    "edap.diagnosis.evidence_count": len(result.diagnosis.evidence),
+                    "edap.diagnosis.actions_count": len(result.diagnosis.actions),
+                    "edap.requires_approval": bool(result.diagnosis.requires_approval),
+                    "edap.steps": result.step_count,
+                    "edap.tool_calls": len(tool_log),
+                    "edap.tools": sorted(
+                        {str(entry.get("tool", "")) for entry in tool_log if entry.get("tool")}
+                    ),
+                },
+            )
+            return result
 
 
 async def load_mcp_tools(mcp_url: str | None = None) -> list[BaseTool]:

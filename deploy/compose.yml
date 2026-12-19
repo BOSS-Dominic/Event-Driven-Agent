@@ -100,6 +100,28 @@ services:
       - qdrant-data:/qdrant/storage
     restart: unless-stopped
 
+  # Tier 2 OpenTelemetry: Grafana Tempo single-binary trace backend. Go services
+  # and the Python agent export OTLP/gRPC to tempo:4317; the HTTP API on :3200 is
+  # used by the kind Grafana Tempo datasource (host.docker.internal:3200) and by
+  # scripts/otel-evidence.ps1. OTLP/HTTP on :4318 is exposed for smoke tests.
+  # Traces are stored in the `tempo-data` named volume (24h block retention).
+  # The image was pulled on 2026-12-19 via docker.1ms.run and retagged
+  # grafana/tempo:2.7.2 (pinned 2.x: `latest` is Tempo 3.x, whose config schema
+  # dropped the ingester/compactor blocks; the upstream image has no shell, so
+  # there is no healthcheck).
+  tempo:
+    image: grafana/tempo:2.7.2
+    container_name: edap-tempo
+    command: ["-config.file=/etc/tempo/tempo.yaml"]
+    ports:
+      - "3200:3200"
+      - "4317:4317"
+      - "4318:4318"
+    volumes:
+      - ./tempo/tempo.yaml:/etc/tempo/tempo.yaml:ro
+      - tempo-data:/var/tempo
+    restart: unless-stopped
+
   redis:
     image: redis:7-alpine
     container_name: edap-redis
@@ -128,6 +150,10 @@ services:
       RAW_TOPIC: raw_events
       HTTP_ADDR: ":18000"
       METRICS_ADDR: ":9101"
+      # Tracing is a no-op when OTEL_EXPORTER_OTLP_ENDPOINT is unset; set it
+      # (or remove these lines) to disable export without rebuilding.
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://tempo:4317
+      OTEL_SERVICE_NAME: edap-gateway
     ports:
       - "18000:18000"
       - "9101:9101"
@@ -155,6 +181,8 @@ services:
       RETRY_MAX_ATTEMPTS: "3"
       RETRY_BASE_BACKOFF: 200ms
       METRICS_ADDR: ":9102"
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://tempo:4317
+      OTEL_SERVICE_NAME: edap-aggregator
     ports:
       - "9102:9102"
     depends_on:
@@ -248,6 +276,8 @@ services:
       EXECUTOR_MIGRATIONS_DIR: /migrations
       HTTP_ADDR: ":18070"
       METRICS_ADDR: ":9106"
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://tempo:4317
+      OTEL_SERVICE_NAME: edap-executor
       # Automated-evaluation mode; keep "false" for human approval of
       # requires_approval=true actions (see docs/executor.md).
       EXECUTOR_AUTO_APPROVE: "false"
@@ -273,3 +303,4 @@ volumes:
   redis-data:
   postgres-data:
   qdrant-data:
+  tempo-data:

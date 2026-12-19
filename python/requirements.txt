@@ -22,3 +22,10 @@ chromadb==1.5.9
 qdrant-client==1.15.1
 onnxruntime==1.23.2
 pyyaml==6.0.5
+# Tier 2 OpenTelemetry tracing. Exports OTLP/gRPC to Tempo only when
+# OTEL_EXPORTER_OTLP_ENDPOINT is set; otherwise tracing is a no-op and these
+# packages are inert. The exporter/API/SDK versions match what is installed in
+# .venv and are compatible with each other.
+opentelemetry-api==1.46.2
+opentelemetry-sdk==1.46.2
+opentelemetry-exporter-otlp-proto-grpc==1.46.2

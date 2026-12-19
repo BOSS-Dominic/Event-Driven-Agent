@@ -1,0 +1,50 @@
+# Single-binary Grafana Tempo for the host/Compose EDAP stack.
+#
+# Ports:
+#   3200  Tempo HTTP API (Grafana Tempo datasource, /api/traces/<id>, /ready, /metrics)
+#   4317  OTLP gRPC receiver (Go services + Python services export here)
+#   4318  OTLP HTTP receiver (kept for curl/OTLP-HTTP smoke tests)
+#   9095  Tempo internal gRPC (not published)
+#
+# Storage is local disk under /var/tempo, backed by the `tempo-data` Compose
+# named volume so traces survive `docker compose up -d` restarts (block
+# retention 24h). The kind Grafana reaches this container through
+# host.docker.internal:3200 (see deploy/grafana/tempo-datasource.yaml).
+server:
+  http_listen_port: 3200
+  grpc_listen_port: 9095
+  log_level: info
+
+distributor:
+  receivers:
+    otlp:
+      protocols:
+        grpc:
+          endpoint: 0.0.0.0:4317
+        http:
+          endpoint: 0.0.0.0:4318
+
+ingester:
+  # Keep recent traces in the ingester long enough for an immediate trace-id
+  # lookup right after the pipeline run (they are also flushed to local blocks).
+  trace_idle_period: 10s
+  max_block_duration: 5m
+  flush_check_period: 10s
+
+storage:
+  trace:
+    backend: local
+    wal:
+      path: /var/tempo/wal
+    local:
+      path: /var/tempo/blocks
+
+# Retention is a compactor setting in Tempo 2.7 (storage.trace.block_retention
+# was removed); 24h is plenty for a local dev stack.
+compactor:
+  compaction:
+    block_retention: 24h
+
+# Do not phone home from a local dev stack.
+usage_report:
+  reporting_enabled: false
