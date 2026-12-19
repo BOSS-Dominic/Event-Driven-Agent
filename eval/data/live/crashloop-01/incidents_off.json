@@ -1,0 +1,147 @@
+{
+  "scenario_id": "crashloop-01",
+  "raw_event_count": 3,
+  "incidents": [
+    {
+      "schema_version": "1.0",
+      "incident_id": "068e2694-6888-507e-8e67-b2936c80ca2c",
+      "type": "crashloop_backoff",
+      "severity": "warning",
+      "fingerprint": "alertname=KubePodCrashLoopFault;container=app;namespace=faults;pod=crashloop-bad-command-866ff84ffb-tr45q;prometheus=monitoring/monitoring-kube-prometheus-prometheus;severity=warning",
+      "source": "alertmanager",
+      "window_start": "2026-12-19T10:20:36.535Z",
+      "window_end": "2026-12-19T10:20:36.535Z",
+      "window_seconds": 0,
+      "event_count": 1,
+      "first_seen": "2026-12-19T10:20:36.535Z",
+      "last_seen": "2026-12-19T10:20:36.535Z",
+      "created_at": "2026-12-19T10:20:46.8312085Z",
+      "trace_id": "f556f3dc-b528-5e48-bfe1-983b713b5e8c",
+      "event": {
+        "schema_version": "1.0",
+        "event_id": "f556f3dc-b528-5e48-bfe1-983b713b5e8c",
+        "source": "alertmanager",
+        "type": "crashloop_backoff",
+        "severity": "warning",
+        "fingerprint": "alertname=KubePodCrashLoopFault;container=app;namespace=faults;pod=crashloop-bad-command-866ff84ffb-tr45q;prometheus=monitoring/monitoring-kube-prometheus-prometheus;severity=warning",
+        "occurred_at": "2026-12-19T10:20:36.535Z",
+        "trace_id": "f556f3dc-b528-5e48-bfe1-983b713b5e8c",
+        "payload": {
+          "alertname": "KubePodCrashLoopFault",
+          "annotations": {
+            "description": "namespace=faults pod=crashloop-bad-command-866ff84ffb-tr45q container=app",
+            "summary": "Pod crashloop-bad-command-866ff84ffb-tr45q is CrashLoopBackOff"
+          },
+          "external_url": "http://monitoring-kube-prometheus-alertmanager.monitoring:9093",
+          "generator_url": "http://monitoring-kube-prometheus-prometheus.monitoring:9090/graph?g0.expr=%28max+by+%28namespace%2C+pod%2C+container%29+%28max_over_time%28kube_pod_container_status_waiting_reason%7Bnamespace%3D%22faults%22%2Creason%3D%22CrashLoopBackOff%22%7D%5B2m%5D%29+%3D%3D+1%29+or+max+by+%28namespace%2C+pod%2C+container%29+%28increase%28kube_pod_container_status_restarts_total%7Bnamespace%3D%22faults%22%7D%5B2m%5D%29+%3E%3D+2%29%29+unless+on+%28namespace%2C+pod%2C+container%29+kube_pod_container_status_last_terminated_reason%7Bnamespace%3D%22faults%22%2Creason%3D~%22OOMKilled%7CCompleted%22%7D+%3D%3D+1&g0.tab=1",
+          "group_key": "{}/{alertname=~\"KubePodPendingFault|KubePodCrashLoopFault|KubePodImagePullFault|KubePodOOMKilledFault|KubePVCPendingFault|KubeKafkaConsumerLagFault|KubeHTTP5xxFault|VLLMTTFTDegradation\"}:{alertname=\"KubePodCrashLoopFault\", namespace=\"faults\", pod=\"crashloop-bad-command-866ff84ffb-tr45q\"}",
+          "labels": {
+            "alertname": "KubePodCrashLoopFault",
+            "container": "app",
+            "namespace": "faults",
+            "pod": "crashloop-bad-command-866ff84ffb-tr45q",
+            "prometheus": "monitoring/monitoring-kube-prometheus-prometheus",
+            "severity": "warning"
+          },
+          "receiver": "webhook",
+          "starts_at": "2026-12-19T10:20:36.535Z",
+          "status": "firing"
+        }
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "incident_id": "1651b2cf-8742-5f7f-945c-6e182f7550ef",
+      "type": "crashloop_backoff",
+      "severity": "warning",
+      "fingerprint": "alertname=KubePodCrashLoopFault;container=app;namespace=faults;pod=crashloop-bad-command-866ff84ffb-tr45q;prometheus=monitoring/monitoring-kube-prometheus-prometheus;severity=warning",
+      "source": "alertmanager",
+      "window_start": "2026-12-19T10:20:37.535Z",
+      "window_end": "2026-12-19T10:20:37.535Z",
+      "window_seconds": 0,
+      "event_count": 1,
+      "first_seen": "2026-12-19T10:20:37.535Z",
+      "last_seen": "2026-12-19T10:20:37.535Z",
+      "created_at": "2026-12-19T10:20:46.8557135Z",
+      "trace_id": "8ca06f62-0575-5967-ab48-7c0b5b63c921",
+      "event": {
+        "schema_version": "1.0",
+        "event_id": "8ca06f62-0575-5967-ab48-7c0b5b63c921",
+        "source": "alertmanager",
+        "type": "crashloop_backoff",
+        "severity": "warning",
+        "fingerprint": "alertname=KubePodCrashLoopFault;container=app;namespace=faults;pod=crashloop-bad-command-866ff84ffb-tr45q;prometheus=monitoring/monitoring-kube-prometheus-prometheus;severity=warning",
+        "occurred_at": "2026-12-19T10:20:37.535Z",
+        "trace_id": "8ca06f62-0575-5967-ab48-7c0b5b63c921",
+        "payload": {
+          "alertname": "KubePodCrashLoopFault",
+          "annotations": {
+            "description": "namespace=faults pod=crashloop-bad-command-866ff84ffb-tr45q container=app",
+            "summary": "Pod crashloop-bad-command-866ff84ffb-tr45q is CrashLoopBackOff"
+          },
+          "external_url": "http://monitoring-kube-prometheus-alertmanager.monitoring:9093",
+          "generator_url": "http://monitoring-kube-prometheus-prometheus.monitoring:9090/graph?g0.expr=%28max+by+%28namespace%2C+pod%2C+container%29+%28max_over_time%28kube_pod_container_status_waiting_reason%7Bnamespace%3D%22faults%22%2Creason%3D%22CrashLoopBackOff%22%7D%5B2m%5D%29+%3D%3D+1%29+or+max+by+%28namespace%2C+pod%2C+container%29+%28increase%28kube_pod_container_status_restarts_total%7Bnamespace%3D%22faults%22%7D%5B2m%5D%29+%3E%3D+2%29%29+unless+on+%28namespace%2C+pod%2C+container%29+kube_pod_container_status_last_terminated_reason%7Bnamespace%3D%22faults%22%2Creason%3D~%22OOMKilled%7CCompleted%22%7D+%3D%3D+1&g0.tab=1",
+          "group_key": "{}/{alertname=~\"KubePodPendingFault|KubePodCrashLoopFault|KubePodImagePullFault|KubePodOOMKilledFault|KubePVCPendingFault|KubeKafkaConsumerLagFault|KubeHTTP5xxFault|VLLMTTFTDegradation\"}:{alertname=\"KubePodCrashLoopFault\", namespace=\"faults\", pod=\"crashloop-bad-command-866ff84ffb-tr45q\"}",
+          "labels": {
+            "alertname": "KubePodCrashLoopFault",
+            "container": "app",
+            "namespace": "faults",
+            "pod": "crashloop-bad-command-866ff84ffb-tr45q",
+            "prometheus": "monitoring/monitoring-kube-prometheus-prometheus",
+            "severity": "warning"
+          },
+          "receiver": "webhook",
+          "starts_at": "2026-12-19T10:20:37.535Z",
+          "status": "firing"
+        }
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "incident_id": "801610d8-662f-53a6-a5bc-cf70dc378745",
+      "type": "crashloop_backoff",
+      "severity": "warning",
+      "fingerprint": "alertname=KubePodCrashLoopFault;container=app;namespace=faults;pod=crashloop-bad-command-866ff84ffb-tr45q;prometheus=monitoring/monitoring-kube-prometheus-prometheus;severity=warning",
+      "source": "alertmanager",
+      "window_start": "2026-12-19T10:20:38.535Z",
+      "window_end": "2026-12-19T10:20:38.535Z",
+      "window_seconds": 0,
+      "event_count": 1,
+      "first_seen": "2026-12-19T10:20:38.535Z",
+      "last_seen": "2026-12-19T10:20:38.535Z",
+      "created_at": "2026-12-19T10:20:46.8707932Z",
+      "trace_id": "faa7ce4c-6175-582d-9d79-36898d6cb8cd",
+      "event": {
+        "schema_version": "1.0",
+        "event_id": "faa7ce4c-6175-582d-9d79-36898d6cb8cd",
+        "source": "alertmanager",
+        "type": "crashloop_backoff",
+        "severity": "warning",
+        "fingerprint": "alertname=KubePodCrashLoopFault;container=app;namespace=faults;pod=crashloop-bad-command-866ff84ffb-tr45q;prometheus=monitoring/monitoring-kube-prometheus-prometheus;severity=warning",
+        "occurred_at": "2026-12-19T10:20:38.535Z",
+        "trace_id": "faa7ce4c-6175-582d-9d79-36898d6cb8cd",
+        "payload": {
+          "alertname": "KubePodCrashLoopFault",
+          "annotations": {
+            "description": "namespace=faults pod=crashloop-bad-command-866ff84ffb-tr45q container=app",
+            "summary": "Pod crashloop-bad-command-866ff84ffb-tr45q is CrashLoopBackOff"
+          },
+          "external_url": "http://monitoring-kube-prometheus-alertmanager.monitoring:9093",
+          "generator_url": "http://monitoring-kube-prometheus-prometheus.monitoring:9090/graph?g0.expr=%28max+by+%28namespace%2C+pod%2C+container%29+%28max_over_time%28kube_pod_container_status_waiting_reason%7Bnamespace%3D%22faults%22%2Creason%3D%22CrashLoopBackOff%22%7D%5B2m%5D%29+%3D%3D+1%29+or+max+by+%28namespace%2C+pod%2C+container%29+%28increase%28kube_pod_container_status_restarts_total%7Bnamespace%3D%22faults%22%7D%5B2m%5D%29+%3E%3D+2%29%29+unless+on+%28namespace%2C+pod%2C+container%29+kube_pod_container_status_last_terminated_reason%7Bnamespace%3D%22faults%22%2Creason%3D~%22OOMKilled%7CCompleted%22%7D+%3D%3D+1&g0.tab=1",
+          "group_key": "{}/{alertname=~\"KubePodPendingFault|KubePodCrashLoopFault|KubePodImagePullFault|KubePodOOMKilledFault|KubePVCPendingFault|KubeKafkaConsumerLagFault|KubeHTTP5xxFault|VLLMTTFTDegradation\"}:{alertname=\"KubePodCrashLoopFault\", namespace=\"faults\", pod=\"crashloop-bad-command-866ff84ffb-tr45q\"}",
+          "labels": {
+            "alertname": "KubePodCrashLoopFault",
+            "container": "app",
+            "namespace": "faults",
+            "pod": "crashloop-bad-command-866ff84ffb-tr45q",
+            "prometheus": "monitoring/monitoring-kube-prometheus-prometheus",
+            "severity": "warning"
+          },
+          "receiver": "webhook",
+          "starts_at": "2026-12-19T10:20:38.535Z",
+          "status": "firing"
+        }
+      }
+    }
+  ]
+}

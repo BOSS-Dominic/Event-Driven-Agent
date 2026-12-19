@@ -1,5 +1,6 @@
 {
-  "captured_scenarios": [
+  "mode": "live per-scenario replay",
+  "scenarios": [
     "crashloop-01",
     "crashloop-02",
     "http5xx-01",
@@ -13,34 +14,16 @@
     "pending-01",
     "pending-02",
     "pvc-01",
-    "pvc-02"
+    "pvc-02",
+    "ttft-01",
+    "ttft-02"
   ],
-  "raw_event_counts": {
-    "pending-01": 3,
-    "pending-02": 3,
-    "crashloop-01": 3,
-    "crashloop-02": 3,
-    "oom-01": 3,
-    "oom-02": 3,
-    "imagepull-01": 3,
-    "imagepull-02": 3,
-    "pvc-01": 3,
-    "pvc-02": 3,
-    "lag-01": 3,
-    "lag-02": 3,
-    "http5xx-01": 3,
-    "http5xx-02": 3
-  },
   "on": {
-    "produced_events": 42,
-    "consumed_incidents": 14,
-    "unmapped_incidents": 0,
-    "mismatches": {}
+    "produced_events": 48,
+    "consumed_incidents": 16
   },
   "off": {
-    "produced_events": 42,
-    "consumed_incidents": 42,
-    "unmapped_incidents": 0,
-    "mismatches": {}
+    "produced_events": 48,
+    "consumed_incidents": 48
   }
 }

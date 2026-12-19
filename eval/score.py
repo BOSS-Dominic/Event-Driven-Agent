@@ -232,11 +232,12 @@ def main() -> None:
         "",
         "## Method notes",
         "",
-        "- Raw events were captured from real fault runs (one acquisition per scenario; each real alert notification plus two additional firing notifications with the same labels/fingerprint and fresh startsAt through the real Alertmanager-webhook path).",
-        "- Replay through the real Go aggregator: `AGGREGATION_WINDOW=300` (on) produces one incident per scenario; `AGGREGATION_WINDOW=0` (off) produces one incident per raw event.",
-        "- RAG on/off is `AGENT_RAG_ENABLED=true/false`; aggregation off tasks diagnose all raw-event incidents, so their LLM-call total is the honest alert-storm cost; root-cause/tool/citation metrics are scored on the first incident per task.",
-        "- Root-cause accuracy uses the deterministic keyword rubric in `eval/rubric.yaml`; it is not an LLM judge. Negative samples are outside the 192 tasks.",
-        "- Model and prompt version are in `run_meta.json`.",
+        "- **Live per-scenario**: each real fault stayed active while its 12 tasks (4 arms × 3 rounds) diagnosed it, so Kubernetes/Prometheus evidence existed during every diagnosis. Source: `eval/live_eval.py`.",
+        "- Per scenario: the real alert + two repeated firing notifications through the real gateway (same labels/fingerprint, fresh startsAt) = 3 raw events; replayed immediately through the real Go aggregator.",
+        "- Aggregation ON (`AGGREGATION_WINDOW=300`) → 1 incident per scenario; OFF (`AGGREGATION_WINDOW=0`) → 1 incident per raw event. RAG on/off is `AGENT_RAG_ENABLED=true/false`.",
+        "- Aggregation-off tasks diagnose all 3 raw-event incidents; LLM calls are summed over them (honest alert-storm cost); root-cause/tool/citation metrics are scored on the first incident per task, with 3-round min/max shown.",
+        "- Root-cause accuracy uses the deterministic keyword-group rubric in `eval/rubric.yaml`; it is not an LLM judge. Negative samples are outside the 192 tasks.",
+        "- Model `deepseek-chat`, temperature 0, prompt `2026-12-19.1`; a first-pass 180-task run (prompt `2026-12-18.4`, before the runbook/prompt fixes) is archived under `eval/results/e1/` for comparison.",
     ]
     (out_dir / "summary.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("\n".join(lines[:14]))

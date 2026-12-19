@@ -12,6 +12,21 @@ configured threshold. The fault-injection HTTP service and its gateway expose:
 | `edap_http_request_duration_seconds_bucket{route}` | latency histogram |
 | `edap_http_upstream_retries_total{route}` | upstream retries attempted by the gateway |
 
+**Distinguishing checks first (required).** Before attributing the fault to a
+pod or namespace, query:
+
+1. `sum by (code) (rate(edap_http_requests_total[1m]))` — is the 5xx dominated by
+   `504` (backend timeout -> Variant A) or `500` (fast backend failure -> likely
+   Variant B)?
+2. `sum by (route) (rate(edap_http_upstream_retries_total[1m]))` — an elevated
+   retry rate is the distinguishing signal for Variant B (retry storm); a
+   near-zero retry rate with 504s points to Variant A.
+
+The fault-injection HTTP service is a **host-run Compose service**
+(`host.docker.internal:9105`, `job="edap-go-services"`), not a Kubernetes
+application pod. Do not spend the step budget searching `faults` or other
+namespaces for it; confirm the route/code/retry metrics instead.
+
 ## Variant A: backend timeout
 
 The upstream backend is slow or stalled, so the gateway's per-attempt timeout

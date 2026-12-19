@@ -1,0 +1,5 @@
+arm,tasks,rounds,root_cause_accuracy,root_cause_round_min,root_cause_round_max,tool_exact_accuracy,mean_tool_recall,evidence_all_rate,mean_evidence_hit_rate,citation_hit_rate,citation_round_min,citation_round_max,insufficient_evidence_rate,error_rate,avg_steps,total_llm_calls,avg_llm_calls_per_task,total_incidents,total_raw_events
+agg_off_rag_off,42,3,0.9286,0.9286,0.9286,0.0,0.5496,0.7619,0.869,0.0,0.0,0.0,0.0238,0.0,4.76,728,17.33,126,126
+agg_off_rag_on,42,3,0.9524,0.9286,1.0,0.7381,0.9167,0.9524,0.9762,1.0,1.0,1.0,0.0476,0.0,5,748,17.81,126,126
+agg_on_rag_off,42,3,0.8333,0.7143,0.9286,0.0,0.5853,0.7143,0.8452,0.0,0.0,0.0,0.0952,0.0,4.86,246,5.86,42,126
+agg_on_rag_on,42,3,0.9524,0.9286,1.0,0.7143,0.9048,0.9286,0.9643,0.9762,0.9286,1.0,0.0238,0.0,4.98,251,5.98,42,126

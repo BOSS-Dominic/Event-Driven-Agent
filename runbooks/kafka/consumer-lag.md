@@ -13,6 +13,15 @@ the aggregator itself is down or paused, which is exactly the failure mode this
 alert must detect. Do not use an aggregator-internal metric as the only source
 of truth for consumer lag.
 
+**Liveness first (required).** Before calling this a slow consumer, query
+`up{job="edap-go-services",instance="host.docker.internal:9102"}` (the aggregator
+target). `0` means the consumer process is down -> Variant B. `1` means it is
+running -> check whether it is keeping up (Variant A). Do **not** infer liveness
+from `rate(edap_aggregator_events_processed_total[5m])`: that 5-minute rate can
+remain non-zero for minutes after a process stops and is not proof of a live
+consumer. Also check whether lag is still growing or draining, and quote the
+`up` value in the diagnosis.
+
 ## Variant A: slow consumer
 
 The aggregator is alive and committing offsets, but processing is slower than
@@ -48,14 +57,17 @@ difference is that the consumer is absent, not slow.
 
 ### Diagnosis steps
 
-1. `query_metrics('sum(edap_consumer_lag{group="aggregator",topic="raw_events"})')`
-   — confirm the lag and that `edap_consumer_lag` still reports samples.
-2. Check whether the aggregator process/pod is running:
+1. `query_metrics('up{job="edap-go-services",instance="host.docker.internal:9102"}')`
+   — **`up == 0` is the primary evidence for Variant B** (consumer down).
+   `query_metrics('up{job="edap-go-services"}')` shows the other EDAP targets
+   still up, isolating the outage to the aggregator.
+2. `query_metrics('sum(edap_consumer_lag{group="aggregator",topic="raw_events"})')`
+   — confirm the lag and that `edap_consumer_lag` still reports samples; with
+   the consumer down the lag stays elevated or keeps growing.
+3. Check the aggregator process/pod state:
    - Compose: `docker compose -f deploy/compose.yml ps aggregator`
    - Kubernetes: `kubectl -n edap get pods -l app=aggregator` or
      `k8s_describe(kind="pod", namespace="edap", name="<aggregator-pod>")`.
-3. `query_metrics('up{job="edap-go-services"}')` — if only the aggregator target
-   is down, the consumer is unavailable rather than slow.
 4. `search_runbook("consumer lag consumer down aggregator stopped edap_consumer_lag")`.
 
 ### Resolution

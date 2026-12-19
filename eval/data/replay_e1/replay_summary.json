@@ -1,0 +1,28 @@
+{
+  "mode": "live per-scenario replay",
+  "scenarios": [
+    "crashloop-01",
+    "crashloop-02",
+    "http5xx-01",
+    "http5xx-02",
+    "imagepull-01",
+    "imagepull-02",
+    "lag-01",
+    "lag-02",
+    "oom-01",
+    "oom-02",
+    "pending-01",
+    "pending-02",
+    "pvc-01",
+    "pvc-02",
+    "ttft-01"
+  ],
+  "on": {
+    "produced_events": 45,
+    "consumed_incidents": 15
+  },
+  "off": {
+    "produced_events": 45,
+    "consumed_incidents": 45
+  }
+}

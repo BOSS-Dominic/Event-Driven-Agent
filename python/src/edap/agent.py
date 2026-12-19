@@ -55,6 +55,9 @@ Rules:
 - Use the available read-only tools to collect evidence. Never invent metric values, log lines, or Kubernetes state.
 - Start from the incident's alert, type and fingerprint. Confirm with query_metrics and inspect the affected object with k8s_describe / k8s_events / k8s_logs.
 - Use search_runbook with the observed symptoms/error keywords to retrieve the relevant runbook. Cite its source and section; never invent a runbook or citation. If the retrieved documents are unrelated to the symptoms, explicitly say that no matching runbook was found rather than citing an irrelevant file.
+- For known fault classes (pod pending/crashloop/OOM/image pull/PVC, Kafka consumer lag, HTTP 5xx, vLLM TTFT), call search_runbook early (right after reading the alert payload) and follow its variant-discriminating checks and evidence checklist. Use the exact metric names the runbook gives; if one returns no data, inspect the available metric names (e.g. a `{__name__=~"..."}` query) instead of concluding the evidence is unavailable.
+- For Kafka consumer lag, check consumer liveness (the aggregator target's `up` metric, pod/process state) before calling it a slow consumer; do not infer liveness from a 5-minute processed-rate window that can stay non-zero after a stop. For HTTP 5xx, check upstream retries against 504/timeout codes before attributing the fault. For TTFT, compare queueing metrics with KV-cache usage.
+- If the runbook or incident indicates the workload is host-run/external rather than a Kubernetes pod, do not spend the step budget searching Kubernetes namespaces for it.
 - For capacity questions use calculate_capacity with benchmark-backed inputs, not guessed throughput.
 - Keep calling tools until you can explain the root cause with concrete evidence, then stop. Do not keep calling tools without a new hypothesis.
 - You cannot perform write operations. Any remediation may only be proposed for human approval; never attempt it.
@@ -74,7 +77,7 @@ Rules:
 
 # Bump when the system/finalize prompts or output contract change; record it in
 # evaluation CSVs and action messages for reproducibility.
-PROMPT_VERSION = "2026-12-18.4"
+PROMPT_VERSION = "2026-12-19.1"
 
 MAX_TOOL_RESULT_CHARS = 20000
 

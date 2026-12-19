@@ -2,7 +2,7 @@
   "annotations": {
     "list": []
   },
-  "description": "vLLM serving view using the standard vLLM /metrics names from runbooks/vllm/ttft-degradation.md. vLLM is not running or scraped yet, so every panel currently shows no data; no mock metrics are used.",
+  "description": "vLLM serving view using the observed vLLM v0.31 Prometheus metrics. vLLM is live on host.docker.internal:18080 and scraped by the edap-go-services job; no mock metrics are used.",
   "editable": true,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 0,
@@ -49,7 +49,7 @@
     {
       "id": 1,
       "type": "text",
-      "title": "Pending vLLM wiring (read first)",
+      "title": "vLLM serving - live wiring (read first)",
       "gridPos": {
         "h": 7,
         "w": 24,
@@ -58,7 +58,7 @@
       },
       "options": {
         "mode": "markdown",
-        "content": "## PENDING vLLM WIRING — panels intentionally show \"No data\"\n\nNo vLLM endpoint is running or scraped in this environment yet. This board uses only the standard vLLM Prometheus metric names collected in `runbooks/vllm/ttft-degradation.md`; it does not use mock, seeded or synthetic data. Once vLLM's `/metrics` is scraped, the panels populate automatically.\n\n- **Wired now:** nothing — the `edap-go-services` scrape job has no vLLM target and there is no `vllm` job.\n- **Missing metrics:** `vllm:time_to_first_token_seconds_bucket`, `vllm:num_requests_running`, `vllm:num_requests_waiting`, `vllm:gpu_cache_usage_perc`, `vllm:generation_tokens_total`, `vllm:prompt_tokens_total`.\n- **Also pending:** the `VLLMTTFTDegradation` alert rule and the TTFT fault scenarios (`ttft-01`, `ttft-02` in `docs/fault-matrix.md`).\n\nSee the **Wiring status** section at the bottom and `docs/grafana.md` for how to finish wiring."
+        "content": "## vLLM serving - live\n\nvLLM **v0.31.0** is running with Qwen2.5-1.5B-Instruct on host port `18080` and scraped by the `edap-go-services` job (`host.docker.internal:18080`). Panels show real Prometheus data; no mock metrics are used.\n\n- **Metric names (observed):** `vllm:time_to_first_token_seconds_bucket`, `vllm:e2e_request_latency_seconds_bucket`, `vllm:num_requests_running`, `vllm:num_requests_waiting`, `vllm:num_requests_waiting_by_reason`, `vllm:kv_cache_usage_perc`, `vllm:num_preemptions_total`, `vllm:prompt_tokens_total`, `vllm:generation_tokens_total`, `vllm:request_success_total`, `vllm:prefix_cache_hits_total`.\n- **Important:** vLLM v0.31 exposes `vllm:kv_cache_usage_perc` (the older `gpu_cache_usage_perc` name is not emitted). Also, starting vLLM with `--disable-log-stats` disables the engine stats/Prometheus metrics; only Python/process metrics remain. Leave it off and use `--enable-per-request-metrics`.\n- **TTFT threshold:** `VLLMTTFTDegradation` fires when TTFT P95 (1m rate) > 0.25 s for 15 s. Observed: TTFT P95 0.039 s at concurrency 4, and 2.42 s during a concurrency-64 probe (869 requests, 23.15 req/s, latency P95 2.97 s) where the rule fired.\n- **Runbook:** `runbooks/vllm/ttft-degradation.md`; fault scenarios `ttft-01` (concurrency queueing) and `ttft-02` (long-context / KV-cache pressure)."
       }
     },
     {
@@ -434,7 +434,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max(vllm:gpu_cache_usage_perc)",
+          "expr": "max(vllm:kv_cache_usage_perc)",
           "instant": true,
           "range": false
         }
@@ -703,7 +703,7 @@
       "id": 14,
       "type": "timeseries",
       "title": "GPU KV cache usage (0-1)",
-      "description": "Peak vllm:gpu_cache_usage_perc (0-1). Near 1.0 with rising waiting/TTFT means KV-cache pressure.",
+      "description": "Peak vllm:kv_cache_usage_perc (0-1). Near 1.0 with rising waiting/TTFT means KV-cache pressure.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -764,7 +764,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max(vllm:gpu_cache_usage_perc)",
+          "expr": "max(vllm:kv_cache_usage_perc)",
           "legendFormat": "max"
         }
       ]
@@ -939,7 +939,7 @@
     {
       "id": 18,
       "type": "row",
-      "title": "Wiring status",
+      "title": "Live scrape status",
       "collapsed": false,
       "gridPos": {
         "h": 1,
@@ -953,7 +953,7 @@
       "id": 19,
       "type": "stat",
       "title": "vLLM metric series in Prometheus",
-      "description": "Number of time series matching vllm:.* currently in Prometheus. 0 means vLLM is not scraped yet (pending wiring).",
+      "description": "Number of time series matching vllm:.* currently in Prometheus. 0 means vLLM is not scraped; it is currently scraped and up.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -1017,7 +1017,7 @@
     {
       "id": 20,
       "type": "text",
-      "title": "How to wire vLLM metrics",
+      "title": "Runtime and wiring notes",
       "gridPos": {
         "h": 8,
         "w": 16,
@@ -1026,7 +1026,7 @@
       },
       "options": {
         "mode": "markdown",
-        "content": "**How to finish wiring** (out of scope for the Grafana task; needs a vLLM runtime and a scrape-config change):\n\n1. Run vLLM with its built-in Prometheus `/metrics` endpoint enabled.\n2. Add the vLLM `/metrics` target to the scrape config — e.g. `host.docker.internal:8000` in `additionalScrapeConfigs` of `deploy/helm/kube-prometheus-stack-values.yaml`, or a dedicated `vllm` job — then upgrade the Prometheus release.\n3. Confirm `count({__name__=~\"vllm:.*\"}) > 0` in Prometheus; these panels then render real data automatically.\n4. Add the `VLLMTTFTDegradation` alert rule (P95 TTFT threshold) and run `ttft-01` / `ttft-02` from `docs/fault-matrix.md`.\n\nNo mock/seeded metrics were added to make this board look populated."
+        "content": "**Runtime (2026-12-19)**\n\n- Image `edap-vllm:0.31.0`: GPU worker image + `pip install vllm==0.31.0` from the Tencent PyPI mirror; the 9 GB `vllm/vllm-openai` Docker image pull was abandoned because bandwidth was too low.\n- Start: `docker run -d --name edap-vllm --gpus all --ipc=host --shm-size=16g -p 18080:8000 -v I:\\DockerData\\models:/models -e VLLM_USE_FLASHINFER_SAMPLER=0 --entrypoint bash edap-vllm:0.31.0 -lc \"exec python3 -m vllm.entrypoints.openai.api_server --model /models/qwen1.5b --served-model-name qwen-1.5b --host 0.0.0.0 --port 8000 --gpu-memory-utilization 0.4 --max-model-len 2048 --max-num-seqs 32 --no-enable-log-requests --enable-per-request-metrics\"`\n- Model: `/models/qwen1.5b` = Qwen2.5-1.5B-Instruct (RTX 5070 Ti Laptop, 8 GB).\n- Do **not** add `--disable-log-stats`: it disables vLLM engine stats/Prometheus metrics on v0.31; `/metrics` then exposes only Python/process metrics.\n- Scrape: `host.docker.internal:18080` in the `edap-go-services` job in `deploy/helm/kube-prometheus-stack-values.yaml`; verify `up == 1` and `count({__name__=~\"vllm:.*\"}) > 0`.\n- Load probes: `scripts/vllm_load.py --concurrency 4 --prompt-chars 300 --max-tokens 32 --duration 20` (baseline), and `--concurrency 64 --prompt-chars 300 --max-tokens 128 --duration 35` (TTFT probe)."
       }
     }
   ],
@@ -1034,8 +1034,7 @@
   "schemaVersion": 39,
   "tags": [
     "edap",
-    "vllm",
-    "pending-wiring"
+    "vllm"
   ],
   "templating": {
     "list": []
@@ -1046,7 +1045,7 @@
   },
   "timepicker": {},
   "timezone": "browser",
-  "title": "EDAP - vLLM Serving (pending wiring)",
+  "title": "EDAP - vLLM Serving",
   "uid": "edap-vllm-serving",
   "version": 1
 }

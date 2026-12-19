@@ -1,0 +1,59 @@
+{
+  "scenario_id": "oom-02",
+  "raw_event_count": 3,
+  "incidents": [
+    {
+      "schema_version": "1.0",
+      "incident_id": "8605478d-b191-5aef-bf3c-0089417a7cb8",
+      "type": "oom_killed",
+      "severity": "warning",
+      "fingerprint": "alertname=KubePodOOMKilledFault;container=app;endpoint=http;instance=10.244.1.6:8080;job=kube-state-metrics;namespace=faults;pod=oom-memory-growth-7d7d69dd47-w52tp;prometheus=monitoring/monitoring-kube-prometheus-prometheus;reason=OOMKilled;service=monitoring-kube-state-metrics;severity=warning;uid=1ab1e4dc-4daa-46c8-8bfa-14a671e2adb5",
+      "source": "alertmanager",
+      "window_start": "2026-12-19T09:45:00Z",
+      "window_end": "2026-12-19T09:50:00Z",
+      "window_seconds": 300,
+      "event_count": 1,
+      "first_seen": "2026-12-19T09:46:26.535Z",
+      "last_seen": "2026-12-19T09:46:26.535Z",
+      "created_at": "2026-12-19T09:46:30.4520094Z",
+      "trace_id": "86cbdb27-8439-5125-8ac1-962260d05c39",
+      "event": {
+        "schema_version": "1.0",
+        "event_id": "86cbdb27-8439-5125-8ac1-962260d05c39",
+        "source": "alertmanager",
+        "type": "oom_killed",
+        "severity": "warning",
+        "fingerprint": "alertname=KubePodOOMKilledFault;container=app;endpoint=http;instance=10.244.1.6:8080;job=kube-state-metrics;namespace=faults;pod=oom-memory-growth-7d7d69dd47-w52tp;prometheus=monitoring/monitoring-kube-prometheus-prometheus;reason=OOMKilled;service=monitoring-kube-state-metrics;severity=warning;uid=1ab1e4dc-4daa-46c8-8bfa-14a671e2adb5",
+        "occurred_at": "2026-12-19T09:46:26.535Z",
+        "trace_id": "86cbdb27-8439-5125-8ac1-962260d05c39",
+        "payload": {
+          "alertname": "KubePodOOMKilledFault",
+          "annotations": {
+            "description": "namespace=faults pod=oom-memory-growth-7d7d69dd47-w52tp container=app",
+            "summary": "Pod oom-memory-growth-7d7d69dd47-w52tp was OOMKilled"
+          },
+          "external_url": "http://monitoring-kube-prometheus-alertmanager.monitoring:9093",
+          "generator_url": "http://monitoring-kube-prometheus-prometheus.monitoring:9090/graph?g0.expr=kube_pod_container_status_last_terminated_reason%7Bnamespace%3D%22faults%22%2Creason%3D%22OOMKilled%22%7D+%3D%3D+1+and+on+%28pod%2C+namespace%2C+container%29+%28time%28%29+-+kube_pod_container_status_last_terminated_timestamp%7Bnamespace%3D%22faults%22%7D%29+%3C+300&g0.tab=1",
+          "group_key": "{}/{alertname=~\"KubePodPendingFault|KubePodCrashLoopFault|KubePodImagePullFault|KubePodOOMKilledFault|KubePVCPendingFault|KubeKafkaConsumerLagFault|KubeHTTP5xxFault|VLLMTTFTDegradation\"}:{alertname=\"KubePodOOMKilledFault\", namespace=\"faults\", pod=\"oom-memory-growth-7d7d69dd47-w52tp\"}",
+          "labels": {
+            "alertname": "KubePodOOMKilledFault",
+            "container": "app",
+            "endpoint": "http",
+            "instance": "10.244.1.6:8080",
+            "job": "kube-state-metrics",
+            "namespace": "faults",
+            "pod": "oom-memory-growth-7d7d69dd47-w52tp",
+            "prometheus": "monitoring/monitoring-kube-prometheus-prometheus",
+            "reason": "OOMKilled",
+            "service": "monitoring-kube-state-metrics",
+            "severity": "warning",
+            "uid": "1ab1e4dc-4daa-46c8-8bfa-14a671e2adb5"
+          },
+          "receiver": "webhook",
+          "starts_at": "2026-12-19T09:46:26.535Z",
+          "status": "firing"
+        }
+      }
+    }
+  ]
+}

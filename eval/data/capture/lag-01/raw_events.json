@@ -8,36 +8,36 @@
       "severity": "warning"
     },
     "annotations": {
-      "description": "group=aggregator topic=raw_events total lag=110",
+      "description": "group=aggregator topic=raw_events total lag=414",
       "summary": "Aggregator consumer lag is high"
     },
     "state": "firing",
-    "value": "1.1e+02",
-    "activeAt": "2026-12-18T15:31:26.535644634Z"
+    "value": "4.14e+02",
+    "activeAt": "2026-12-19T10:37:06.535644634Z"
   },
   "duplicate_webhook_statuses": [
     202,
     202
   ],
   "event_ids": [
-    "3b8a7f13-6798-5ecf-a535-4cace5bcd6db",
-    "f13f588b-e544-5682-be2e-8fe643331a99",
-    "7837cb5e-abca-5d8f-ab94-8372a9a77331"
+    "e6e177ac-0db8-531a-adde-5bc023f8d373",
+    "df3120f7-76e7-538e-baae-1397e7601a11",
+    "6563325b-c821-54a4-8987-c306ccdd9928"
   ],
   "raw_events": [
     {
       "schema_version": "1.0",
-      "event_id": "3b8a7f13-6798-5ecf-a535-4cace5bcd6db",
+      "event_id": "e6e177ac-0db8-531a-adde-5bc023f8d373",
       "source": "alertmanager",
       "type": "consumer_lag",
       "severity": "warning",
       "fingerprint": "alertname=KubeKafkaConsumerLagFault;prometheus=monitoring/monitoring-kube-prometheus-prometheus;severity=warning",
-      "occurred_at": "2026-12-18T15:31:56.535Z",
-      "trace_id": "3b8a7f13-6798-5ecf-a535-4cace5bcd6db",
+      "occurred_at": "2026-12-19T10:37:36.535Z",
+      "trace_id": "e6e177ac-0db8-531a-adde-5bc023f8d373",
       "payload": {
         "alertname": "KubeKafkaConsumerLagFault",
         "annotations": {
-          "description": "group=aggregator topic=raw_events total lag=110",
+          "description": "group=aggregator topic=raw_events total lag=414",
           "summary": "Aggregator consumer lag is high"
         },
         "external_url": "http://monitoring-kube-prometheus-alertmanager.monitoring:9093",
@@ -49,23 +49,23 @@
           "severity": "warning"
         },
         "receiver": "webhook",
-        "starts_at": "2026-12-18T15:31:56.535Z",
+        "starts_at": "2026-12-19T10:37:36.535Z",
         "status": "firing"
       }
     },
     {
       "schema_version": "1.0",
-      "event_id": "f13f588b-e544-5682-be2e-8fe643331a99",
+      "event_id": "df3120f7-76e7-538e-baae-1397e7601a11",
       "source": "alertmanager",
       "type": "consumer_lag",
       "severity": "warning",
       "fingerprint": "alertname=KubeKafkaConsumerLagFault;prometheus=monitoring/monitoring-kube-prometheus-prometheus;severity=warning",
-      "occurred_at": "2026-12-18T15:31:57.535Z",
-      "trace_id": "f13f588b-e544-5682-be2e-8fe643331a99",
+      "occurred_at": "2026-12-19T10:37:37.535Z",
+      "trace_id": "df3120f7-76e7-538e-baae-1397e7601a11",
       "payload": {
         "alertname": "KubeKafkaConsumerLagFault",
         "annotations": {
-          "description": "group=aggregator topic=raw_events total lag=110",
+          "description": "group=aggregator topic=raw_events total lag=414",
           "summary": "Aggregator consumer lag is high"
         },
         "external_url": "http://monitoring-kube-prometheus-alertmanager.monitoring:9093",
@@ -77,23 +77,23 @@
           "severity": "warning"
         },
         "receiver": "webhook",
-        "starts_at": "2026-12-18T15:31:57.535Z",
+        "starts_at": "2026-12-19T10:37:37.535Z",
         "status": "firing"
       }
     },
     {
       "schema_version": "1.0",
-      "event_id": "7837cb5e-abca-5d8f-ab94-8372a9a77331",
+      "event_id": "6563325b-c821-54a4-8987-c306ccdd9928",
       "source": "alertmanager",
       "type": "consumer_lag",
       "severity": "warning",
       "fingerprint": "alertname=KubeKafkaConsumerLagFault;prometheus=monitoring/monitoring-kube-prometheus-prometheus;severity=warning",
-      "occurred_at": "2026-12-18T15:31:58.535Z",
-      "trace_id": "7837cb5e-abca-5d8f-ab94-8372a9a77331",
+      "occurred_at": "2026-12-19T10:37:38.535Z",
+      "trace_id": "6563325b-c821-54a4-8987-c306ccdd9928",
       "payload": {
         "alertname": "KubeKafkaConsumerLagFault",
         "annotations": {
-          "description": "group=aggregator topic=raw_events total lag=110",
+          "description": "group=aggregator topic=raw_events total lag=414",
           "summary": "Aggregator consumer lag is high"
         },
         "external_url": "http://monitoring-kube-prometheus-alertmanager.monitoring:9093",
@@ -105,10 +105,10 @@
           "severity": "warning"
         },
         "receiver": "webhook",
-        "starts_at": "2026-12-18T15:31:58.535Z",
+        "starts_at": "2026-12-19T10:37:38.535Z",
         "status": "firing"
       }
     }
   ],
-  "captured_at": "2026-12-18T15:32:00.618Z"
+  "captured_at": "2026-12-19T10:37:38.513Z"
 }

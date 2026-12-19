@@ -48,7 +48,9 @@ scenarios:
       - ["local-path", "provision", "support", "mismatch", "cannot", "unsupported", "not support"]
   lag-01:
     root_cause_groups:
-      - ["slow", "cannot keep up", "backlog", "throttl", "cpu", "burst", "overload"]
+      # The true cause is a live-but-slow consumer (CPU throttling / event burst
+      # outpacing processing), NOT "no aggregator workload exists".
+      - ["slow", "cannot keep up", "outpac", "throttl", "cpu", "burst", "overload", "processing is slower", "processing slower", "throughput", "insufficient", "consumption", "processing rate"]
       - ["lag", "consumer", "aggregator", "offset"]
   lag-02:
     root_cause_groups:

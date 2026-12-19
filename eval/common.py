@@ -130,17 +130,39 @@ def wait_for_alert(name: str, timeout: float = 180.0, interval: float = 4.0) -> 
 
 
 def wait_for_alert_clear(
-    names: list[str], timeout: float = 200.0, interval: float = 5.0
+    names: list[str],
+    timeout: float = 200.0,
+    interval: float = 5.0,
+    stable_seconds: float = 0.0,
 ) -> None:
+    """Wait until all named alerts are not firing.
+
+    ``stable_seconds`` additionally requires them to stay clear for that long.
+    A rate-based alert (TTFT P95, HTTP 5xx ratio) can briefly clear and then
+    re-fire from the same 1m rate window while the previous load is still in
+    the window. If the next scenario is triggered during that flicker, its alert
+    re-fires with no new Alertmanager notification (grouping / repeat_interval),
+    so no raw event arrives. Requiring a sustained clear prevents that.
+    """
     wanted = set(names)
     deadline = time.monotonic() + timeout
+    clear_since: float | None = None
     while time.monotonic() < deadline:
         firing = firing_alert_names()
         remaining = sorted(wanted & set(firing))
         if not remaining:
-            return
+            now = time.monotonic()
+            if clear_since is None:
+                clear_since = now
+            if now - clear_since >= stable_seconds:
+                return
+        else:
+            clear_since = None
         time.sleep(interval)
-    raise TimeoutError(f"alerts still firing after {timeout:.0f}s: {sorted(wanted & set(firing_alert_names()))}")
+    raise TimeoutError(
+        f"alerts still firing/not stable after {timeout:.0f}s: "
+        f"{sorted(wanted & set(firing_alert_names()))}"
+    )
 
 
 def now_utc() -> datetime:

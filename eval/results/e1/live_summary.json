@@ -1,0 +1,75 @@
+{
+  "run_at": "2026-12-19T10:13:34.346Z",
+  "rounds": 3,
+  "concurrency": 6,
+  "scenario_results": [
+    {
+      "scenario_id": "ttft-01",
+      "ok": true,
+      "raw_events": 3,
+      "on_incidents": 1,
+      "off_incidents": 3,
+      "tasks": 12,
+      "llm_calls": 168
+    },
+    {
+      "scenario_id": "ttft-02",
+      "ok": false,
+      "error": "TimeoutError: alert VLLMTTFTDegradation did not fire within 180s"
+    }
+  ],
+  "merged": {
+    "tasks": 180,
+    "scenarios_with_tasks": [
+      "crashloop-01",
+      "crashloop-02",
+      "http5xx-01",
+      "http5xx-02",
+      "imagepull-01",
+      "imagepull-02",
+      "lag-01",
+      "lag-02",
+      "oom-01",
+      "oom-02",
+      "pending-01",
+      "pending-02",
+      "pvc-01",
+      "pvc-02",
+      "ttft-01"
+    ],
+    "scenarios_on": [
+      "crashloop-01",
+      "crashloop-02",
+      "http5xx-01",
+      "http5xx-02",
+      "imagepull-01",
+      "imagepull-02",
+      "lag-01",
+      "lag-02",
+      "oom-01",
+      "oom-02",
+      "pending-01",
+      "pending-02",
+      "pvc-01",
+      "pvc-02",
+      "ttft-01"
+    ],
+    "scenarios_off": [
+      "crashloop-01",
+      "crashloop-02",
+      "http5xx-01",
+      "http5xx-02",
+      "imagepull-01",
+      "imagepull-02",
+      "lag-01",
+      "lag-02",
+      "oom-01",
+      "oom-02",
+      "pending-01",
+      "pending-02",
+      "pvc-01",
+      "pvc-02",
+      "ttft-01"
+    ]
+  }
+}

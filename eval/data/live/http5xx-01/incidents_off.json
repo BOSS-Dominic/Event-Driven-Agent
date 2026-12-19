@@ -1,0 +1,138 @@
+{
+  "scenario_id": "http5xx-01",
+  "raw_event_count": 3,
+  "incidents": [
+    {
+      "schema_version": "1.0",
+      "incident_id": "7dd8ae46-107c-5606-8fdf-8b2bdaae51e8",
+      "type": "http_5xx",
+      "severity": "warning",
+      "fingerprint": "alertname=KubeHTTP5xxFault;prometheus=monitoring/monitoring-kube-prometheus-prometheus;severity=warning",
+      "source": "alertmanager",
+      "window_start": "2026-12-19T10:47:56.535Z",
+      "window_end": "2026-12-19T10:47:56.535Z",
+      "window_seconds": 0,
+      "event_count": 1,
+      "first_seen": "2026-12-19T10:47:56.535Z",
+      "last_seen": "2026-12-19T10:47:56.535Z",
+      "created_at": "2026-12-19T10:48:09.7515353Z",
+      "trace_id": "36678b3a-bf54-5e2f-aac9-40752b1cdf8f",
+      "event": {
+        "schema_version": "1.0",
+        "event_id": "36678b3a-bf54-5e2f-aac9-40752b1cdf8f",
+        "source": "alertmanager",
+        "type": "http_5xx",
+        "severity": "warning",
+        "fingerprint": "alertname=KubeHTTP5xxFault;prometheus=monitoring/monitoring-kube-prometheus-prometheus;severity=warning",
+        "occurred_at": "2026-12-19T10:47:56.535Z",
+        "trace_id": "36678b3a-bf54-5e2f-aac9-40752b1cdf8f",
+        "payload": {
+          "alertname": "KubeHTTP5xxFault",
+          "annotations": {
+            "description": "route=/api 5xx ratio=100%",
+            "summary": "HTTP 5xx ratio is high"
+          },
+          "external_url": "http://monitoring-kube-prometheus-alertmanager.monitoring:9093",
+          "generator_url": "http://monitoring-kube-prometheus-prometheus.monitoring:9090/graph?g0.expr=%28sum%28rate%28edap_http_requests_total%7Bcode%3D~%225..%22%2Croute%3D%22%2Fapi%22%7D%5B1m%5D%29%29+%2F+clamp_min%28sum%28rate%28edap_http_requests_total%7Broute%3D%22%2Fapi%22%7D%5B1m%5D%29%29%2C+0.001%29%29+%3E+0.2+and+sum%28rate%28edap_http_requests_total%7Bcode%3D~%225..%22%2Croute%3D%22%2Fapi%22%7D%5B1m%5D%29%29+%3E+0.1&g0.tab=1",
+          "group_key": "{}/{alertname=~\"KubePodPendingFault|KubePodCrashLoopFault|KubePodImagePullFault|KubePodOOMKilledFault|KubePVCPendingFault|KubeKafkaConsumerLagFault|KubeHTTP5xxFault|VLLMTTFTDegradation\"}:{alertname=\"KubeHTTP5xxFault\"}",
+          "labels": {
+            "alertname": "KubeHTTP5xxFault",
+            "prometheus": "monitoring/monitoring-kube-prometheus-prometheus",
+            "severity": "warning"
+          },
+          "receiver": "webhook",
+          "starts_at": "2026-12-19T10:47:56.535Z",
+          "status": "firing"
+        }
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "incident_id": "b91bac90-e39b-5003-af65-0a43e3d5b3a9",
+      "type": "http_5xx",
+      "severity": "warning",
+      "fingerprint": "alertname=KubeHTTP5xxFault;prometheus=monitoring/monitoring-kube-prometheus-prometheus;severity=warning",
+      "source": "alertmanager",
+      "window_start": "2026-12-19T10:47:57.535Z",
+      "window_end": "2026-12-19T10:47:57.535Z",
+      "window_seconds": 0,
+      "event_count": 1,
+      "first_seen": "2026-12-19T10:47:57.535Z",
+      "last_seen": "2026-12-19T10:47:57.535Z",
+      "created_at": "2026-12-19T10:48:09.7768385Z",
+      "trace_id": "d934ec2b-08d4-5911-a215-f5fa883f74fc",
+      "event": {
+        "schema_version": "1.0",
+        "event_id": "d934ec2b-08d4-5911-a215-f5fa883f74fc",
+        "source": "alertmanager",
+        "type": "http_5xx",
+        "severity": "warning",
+        "fingerprint": "alertname=KubeHTTP5xxFault;prometheus=monitoring/monitoring-kube-prometheus-prometheus;severity=warning",
+        "occurred_at": "2026-12-19T10:47:57.535Z",
+        "trace_id": "d934ec2b-08d4-5911-a215-f5fa883f74fc",
+        "payload": {
+          "alertname": "KubeHTTP5xxFault",
+          "annotations": {
+            "description": "route=/api 5xx ratio=100%",
+            "summary": "HTTP 5xx ratio is high"
+          },
+          "external_url": "http://monitoring-kube-prometheus-alertmanager.monitoring:9093",
+          "generator_url": "http://monitoring-kube-prometheus-prometheus.monitoring:9090/graph?g0.expr=%28sum%28rate%28edap_http_requests_total%7Bcode%3D~%225..%22%2Croute%3D%22%2Fapi%22%7D%5B1m%5D%29%29+%2F+clamp_min%28sum%28rate%28edap_http_requests_total%7Broute%3D%22%2Fapi%22%7D%5B1m%5D%29%29%2C+0.001%29%29+%3E+0.2+and+sum%28rate%28edap_http_requests_total%7Bcode%3D~%225..%22%2Croute%3D%22%2Fapi%22%7D%5B1m%5D%29%29+%3E+0.1&g0.tab=1",
+          "group_key": "{}/{alertname=~\"KubePodPendingFault|KubePodCrashLoopFault|KubePodImagePullFault|KubePodOOMKilledFault|KubePVCPendingFault|KubeKafkaConsumerLagFault|KubeHTTP5xxFault|VLLMTTFTDegradation\"}:{alertname=\"KubeHTTP5xxFault\"}",
+          "labels": {
+            "alertname": "KubeHTTP5xxFault",
+            "prometheus": "monitoring/monitoring-kube-prometheus-prometheus",
+            "severity": "warning"
+          },
+          "receiver": "webhook",
+          "starts_at": "2026-12-19T10:47:57.535Z",
+          "status": "firing"
+        }
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "incident_id": "22085b95-67a8-5b33-8e19-8a11ab9f56ed",
+      "type": "http_5xx",
+      "severity": "warning",
+      "fingerprint": "alertname=KubeHTTP5xxFault;prometheus=monitoring/monitoring-kube-prometheus-prometheus;severity=warning",
+      "source": "alertmanager",
+      "window_start": "2026-12-19T10:47:58.535Z",
+      "window_end": "2026-12-19T10:47:58.535Z",
+      "window_seconds": 0,
+      "event_count": 1,
+      "first_seen": "2026-12-19T10:47:58.535Z",
+      "last_seen": "2026-12-19T10:47:58.535Z",
+      "created_at": "2026-12-19T10:48:09.7917438Z",
+      "trace_id": "34d2b723-67a5-5c47-ad38-cc6eb60f8926",
+      "event": {
+        "schema_version": "1.0",
+        "event_id": "34d2b723-67a5-5c47-ad38-cc6eb60f8926",
+        "source": "alertmanager",
+        "type": "http_5xx",
+        "severity": "warning",
+        "fingerprint": "alertname=KubeHTTP5xxFault;prometheus=monitoring/monitoring-kube-prometheus-prometheus;severity=warning",
+        "occurred_at": "2026-12-19T10:47:58.535Z",
+        "trace_id": "34d2b723-67a5-5c47-ad38-cc6eb60f8926",
+        "payload": {
+          "alertname": "KubeHTTP5xxFault",
+          "annotations": {
+            "description": "route=/api 5xx ratio=100%",
+            "summary": "HTTP 5xx ratio is high"
+          },
+          "external_url": "http://monitoring-kube-prometheus-alertmanager.monitoring:9093",
+          "generator_url": "http://monitoring-kube-prometheus-prometheus.monitoring:9090/graph?g0.expr=%28sum%28rate%28edap_http_requests_total%7Bcode%3D~%225..%22%2Croute%3D%22%2Fapi%22%7D%5B1m%5D%29%29+%2F+clamp_min%28sum%28rate%28edap_http_requests_total%7Broute%3D%22%2Fapi%22%7D%5B1m%5D%29%29%2C+0.001%29%29+%3E+0.2+and+sum%28rate%28edap_http_requests_total%7Bcode%3D~%225..%22%2Croute%3D%22%2Fapi%22%7D%5B1m%5D%29%29+%3E+0.1&g0.tab=1",
+          "group_key": "{}/{alertname=~\"KubePodPendingFault|KubePodCrashLoopFault|KubePodImagePullFault|KubePodOOMKilledFault|KubePVCPendingFault|KubeKafkaConsumerLagFault|KubeHTTP5xxFault|VLLMTTFTDegradation\"}:{alertname=\"KubeHTTP5xxFault\"}",
+          "labels": {
+            "alertname": "KubeHTTP5xxFault",
+            "prometheus": "monitoring/monitoring-kube-prometheus-prometheus",
+            "severity": "warning"
+          },
+          "receiver": "webhook",
+          "starts_at": "2026-12-19T10:47:58.535Z",
+          "status": "firing"
+        }
+      }
+    }
+  ]
+}

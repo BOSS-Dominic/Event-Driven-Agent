@@ -189,7 +189,7 @@ scenarios:
     trigger: vllm_long_context_load
     expected_root_cause: "KV cache is saturated, causing preemption/admission delays and rising TTFT."
     expected_tools_core: [query_metrics, search_runbook]
-    required_evidence_keywords: ["gpu_cache_usage_perc", "num_requests_waiting"]
+    required_evidence_keywords: ["kv_cache_usage_perc", "num_requests_waiting"]
     expected_runbook: runbooks/vllm/ttft-degradation.md
 
   - id: http5xx-01

@@ -1,0 +1,138 @@
+{
+  "scenario_id": "ttft-01",
+  "raw_event_count": 3,
+  "incidents": [
+    {
+      "schema_version": "1.0",
+      "incident_id": "68bd4fbe-0b59-52a3-9d10-e745b39bea88",
+      "type": "ttft_degradation",
+      "severity": "warning",
+      "fingerprint": "alertname=VLLMTTFTDegradation;prometheus=monitoring/monitoring-kube-prometheus-prometheus;severity=warning",
+      "source": "alertmanager",
+      "window_start": "2026-12-19T10:41:46.535Z",
+      "window_end": "2026-12-19T10:41:46.535Z",
+      "window_seconds": 0,
+      "event_count": 1,
+      "first_seen": "2026-12-19T10:41:46.535Z",
+      "last_seen": "2026-12-19T10:41:46.535Z",
+      "created_at": "2026-12-19T10:41:56.2969371Z",
+      "trace_id": "5faa60f9-074a-5578-9646-e8c83c2bda86",
+      "event": {
+        "schema_version": "1.0",
+        "event_id": "5faa60f9-074a-5578-9646-e8c83c2bda86",
+        "source": "alertmanager",
+        "type": "ttft_degradation",
+        "severity": "warning",
+        "fingerprint": "alertname=VLLMTTFTDegradation;prometheus=monitoring/monitoring-kube-prometheus-prometheus;severity=warning",
+        "occurred_at": "2026-12-19T10:41:46.535Z",
+        "trace_id": "5faa60f9-074a-5578-9646-e8c83c2bda86",
+        "payload": {
+          "alertname": "VLLMTTFTDegradation",
+          "annotations": {
+            "description": "vLLM TTFT P95=2.422s over 1m",
+            "summary": "vLLM TTFT P95 is degraded"
+          },
+          "external_url": "http://monitoring-kube-prometheus-alertmanager.monitoring:9093",
+          "generator_url": "http://monitoring-kube-prometheus-prometheus.monitoring:9090/graph?g0.expr=histogram_quantile%280.95%2C+sum+by+%28le%29+%28rate%28vllm%3Atime_to_first_token_seconds_bucket%5B1m%5D%29%29%29+%3E+0.25&g0.tab=1",
+          "group_key": "{}/{alertname=~\"KubePodPendingFault|KubePodCrashLoopFault|KubePodImagePullFault|KubePodOOMKilledFault|KubePVCPendingFault|KubeKafkaConsumerLagFault|KubeHTTP5xxFault|VLLMTTFTDegradation\"}:{alertname=\"VLLMTTFTDegradation\"}",
+          "labels": {
+            "alertname": "VLLMTTFTDegradation",
+            "prometheus": "monitoring/monitoring-kube-prometheus-prometheus",
+            "severity": "warning"
+          },
+          "receiver": "webhook",
+          "starts_at": "2026-12-19T10:41:46.535Z",
+          "status": "firing"
+        }
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "incident_id": "8811ac2c-2faf-5ec5-b05f-0fdc81093c4a",
+      "type": "ttft_degradation",
+      "severity": "warning",
+      "fingerprint": "alertname=VLLMTTFTDegradation;prometheus=monitoring/monitoring-kube-prometheus-prometheus;severity=warning",
+      "source": "alertmanager",
+      "window_start": "2026-12-19T10:41:47.535Z",
+      "window_end": "2026-12-19T10:41:47.535Z",
+      "window_seconds": 0,
+      "event_count": 1,
+      "first_seen": "2026-12-19T10:41:47.535Z",
+      "last_seen": "2026-12-19T10:41:47.535Z",
+      "created_at": "2026-12-19T10:41:56.3164478Z",
+      "trace_id": "eae695f6-ae70-5742-8bdf-073b9401c0f6",
+      "event": {
+        "schema_version": "1.0",
+        "event_id": "eae695f6-ae70-5742-8bdf-073b9401c0f6",
+        "source": "alertmanager",
+        "type": "ttft_degradation",
+        "severity": "warning",
+        "fingerprint": "alertname=VLLMTTFTDegradation;prometheus=monitoring/monitoring-kube-prometheus-prometheus;severity=warning",
+        "occurred_at": "2026-12-19T10:41:47.535Z",
+        "trace_id": "eae695f6-ae70-5742-8bdf-073b9401c0f6",
+        "payload": {
+          "alertname": "VLLMTTFTDegradation",
+          "annotations": {
+            "description": "vLLM TTFT P95=2.422s over 1m",
+            "summary": "vLLM TTFT P95 is degraded"
+          },
+          "external_url": "http://monitoring-kube-prometheus-alertmanager.monitoring:9093",
+          "generator_url": "http://monitoring-kube-prometheus-prometheus.monitoring:9090/graph?g0.expr=histogram_quantile%280.95%2C+sum+by+%28le%29+%28rate%28vllm%3Atime_to_first_token_seconds_bucket%5B1m%5D%29%29%29+%3E+0.25&g0.tab=1",
+          "group_key": "{}/{alertname=~\"KubePodPendingFault|KubePodCrashLoopFault|KubePodImagePullFault|KubePodOOMKilledFault|KubePVCPendingFault|KubeKafkaConsumerLagFault|KubeHTTP5xxFault|VLLMTTFTDegradation\"}:{alertname=\"VLLMTTFTDegradation\"}",
+          "labels": {
+            "alertname": "VLLMTTFTDegradation",
+            "prometheus": "monitoring/monitoring-kube-prometheus-prometheus",
+            "severity": "warning"
+          },
+          "receiver": "webhook",
+          "starts_at": "2026-12-19T10:41:47.535Z",
+          "status": "firing"
+        }
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "incident_id": "7b7f64f8-ba4f-5d97-8038-4b3e48cf62dc",
+      "type": "ttft_degradation",
+      "severity": "warning",
+      "fingerprint": "alertname=VLLMTTFTDegradation;prometheus=monitoring/monitoring-kube-prometheus-prometheus;severity=warning",
+      "source": "alertmanager",
+      "window_start": "2026-12-19T10:41:48.535Z",
+      "window_end": "2026-12-19T10:41:48.535Z",
+      "window_seconds": 0,
+      "event_count": 1,
+      "first_seen": "2026-12-19T10:41:48.535Z",
+      "last_seen": "2026-12-19T10:41:48.535Z",
+      "created_at": "2026-12-19T10:41:56.3302456Z",
+      "trace_id": "73a005a1-b215-5049-b57b-3f398922921f",
+      "event": {
+        "schema_version": "1.0",
+        "event_id": "73a005a1-b215-5049-b57b-3f398922921f",
+        "source": "alertmanager",
+        "type": "ttft_degradation",
+        "severity": "warning",
+        "fingerprint": "alertname=VLLMTTFTDegradation;prometheus=monitoring/monitoring-kube-prometheus-prometheus;severity=warning",
+        "occurred_at": "2026-12-19T10:41:48.535Z",
+        "trace_id": "73a005a1-b215-5049-b57b-3f398922921f",
+        "payload": {
+          "alertname": "VLLMTTFTDegradation",
+          "annotations": {
+            "description": "vLLM TTFT P95=2.422s over 1m",
+            "summary": "vLLM TTFT P95 is degraded"
+          },
+          "external_url": "http://monitoring-kube-prometheus-alertmanager.monitoring:9093",
+          "generator_url": "http://monitoring-kube-prometheus-prometheus.monitoring:9090/graph?g0.expr=histogram_quantile%280.95%2C+sum+by+%28le%29+%28rate%28vllm%3Atime_to_first_token_seconds_bucket%5B1m%5D%29%29%29+%3E+0.25&g0.tab=1",
+          "group_key": "{}/{alertname=~\"KubePodPendingFault|KubePodCrashLoopFault|KubePodImagePullFault|KubePodOOMKilledFault|KubePVCPendingFault|KubeKafkaConsumerLagFault|KubeHTTP5xxFault|VLLMTTFTDegradation\"}:{alertname=\"VLLMTTFTDegradation\"}",
+          "labels": {
+            "alertname": "VLLMTTFTDegradation",
+            "prometheus": "monitoring/monitoring-kube-prometheus-prometheus",
+            "severity": "warning"
+          },
+          "receiver": "webhook",
+          "starts_at": "2026-12-19T10:41:48.535Z",
+          "status": "firing"
+        }
+      }
+    }
+  ]
+}

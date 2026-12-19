@@ -10,8 +10,9 @@ Examples:
     # variant A: many short concurrent requests (queueing)
     python scripts/vllm_load.py --concurrency 64 --prompt-chars 300 --duration 90
 
-    # variant B: long prompts to fill the KV cache
-    python scripts/vllm_load.py --concurrency 32 --prompt-chars 6000 --duration 90
+    # variant B: long, UNIQUE prompts to fill the KV cache (prefix caching cannot
+    # share prefixes, so KV usage approaches saturation and preemptions occur)
+    python scripts/vllm_load.py --concurrency 32 --prompt-chars 8000 --unique-prompts --duration 90
 """
 from __future__ import annotations
 
@@ -20,6 +21,7 @@ import asyncio
 import json
 import statistics
 import time
+import uuid
 from collections import Counter
 
 import httpx
@@ -43,15 +45,19 @@ async def worker(
     max_tokens: int,
     deadline: float,
     stats: dict,
+    unique_prompts: bool = False,
 ) -> None:
     while time.monotonic() < deadline:
         started = time.monotonic()
+        # A unique leading nonce defeats prefix-cache sharing between requests,
+        # which is required for a real KV-cache-pressure load.
+        request_prompt = f"[{uuid.uuid4().hex}] {prompt}" if unique_prompts else prompt
         try:
             response = await client.post(
                 url,
                 json={
                     "model": model,
-                    "messages": [{"role": "user", "content": prompt}],
+                    "messages": [{"role": "user", "content": request_prompt}],
                     "max_tokens": max_tokens,
                     "temperature": 0,
                 },
@@ -73,6 +79,11 @@ async def main() -> None:
     parser.add_argument("--max-tokens", type=int, default=128)
     parser.add_argument("--timeout", type=float, default=180.0)
     parser.add_argument("--label", default="ttft-load")
+    parser.add_argument(
+        "--unique-prompts",
+        action="store_true",
+        help="prefix each request with a unique nonce so prefix caching cannot share KV",
+    )
     args = parser.parse_args()
 
     url = f"{args.base_url.rstrip('/')}/v1/chat/completions"
@@ -91,7 +102,14 @@ async def main() -> None:
         await asyncio.gather(
             *[
                 worker(
-                    client, url, args.model, prompt, args.max_tokens, deadline, stats
+                    client,
+                    url,
+                    args.model,
+                    prompt,
+                    args.max_tokens,
+                    deadline,
+                    stats,
+                    unique_prompts=args.unique_prompts,
                 )
                 for _ in range(args.concurrency)
             ]
@@ -106,6 +124,7 @@ async def main() -> None:
         "concurrency": args.concurrency,
         "prompt_chars": args.prompt_chars,
         "max_tokens": args.max_tokens,
+        "unique_prompts": args.unique_prompts,
         "duration_seconds": round(elapsed, 2),
         "requests": total,
         "achieved_rps": round(total / elapsed, 2) if elapsed else 0.0,

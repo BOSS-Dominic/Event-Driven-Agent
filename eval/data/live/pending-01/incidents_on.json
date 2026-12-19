@@ -1,0 +1,59 @@
+{
+  "scenario_id": "pending-01",
+  "raw_event_count": 3,
+  "incidents": [
+    {
+      "schema_version": "1.0",
+      "incident_id": "d49143e5-f77c-5ab7-918a-b8edd9d30b73",
+      "type": "pod_pending",
+      "severity": "warning",
+      "fingerprint": "alertname=KubePodPendingFault;container=kube-state-metrics;endpoint=http;instance=10.244.1.6:8080;job=kube-state-metrics;namespace=faults;phase=Pending;pod=pending-cpu-dbb65f567-hm7q6;prometheus=monitoring/monitoring-kube-prometheus-prometheus;service=monitoring-kube-state-metrics;severity=warning;uid=4b605b61-5803-434f-9a4c-70a20d518b67",
+      "source": "alertmanager",
+      "window_start": "2026-12-19T10:15:00Z",
+      "window_end": "2026-12-19T10:20:00Z",
+      "window_seconds": 300,
+      "event_count": 1,
+      "first_seen": "2026-12-19T10:16:56.535Z",
+      "last_seen": "2026-12-19T10:16:56.535Z",
+      "created_at": "2026-12-19T10:17:03.1412923Z",
+      "trace_id": "0e50ce4d-d301-58cd-bc99-54d08e2397ca",
+      "event": {
+        "schema_version": "1.0",
+        "event_id": "0e50ce4d-d301-58cd-bc99-54d08e2397ca",
+        "source": "alertmanager",
+        "type": "pod_pending",
+        "severity": "warning",
+        "fingerprint": "alertname=KubePodPendingFault;container=kube-state-metrics;endpoint=http;instance=10.244.1.6:8080;job=kube-state-metrics;namespace=faults;phase=Pending;pod=pending-cpu-dbb65f567-hm7q6;prometheus=monitoring/monitoring-kube-prometheus-prometheus;service=monitoring-kube-state-metrics;severity=warning;uid=4b605b61-5803-434f-9a4c-70a20d518b67",
+        "occurred_at": "2026-12-19T10:16:56.535Z",
+        "trace_id": "0e50ce4d-d301-58cd-bc99-54d08e2397ca",
+        "payload": {
+          "alertname": "KubePodPendingFault",
+          "annotations": {
+            "description": "namespace=faults pod=pending-cpu-dbb65f567-hm7q6",
+            "summary": "Pod pending-cpu-dbb65f567-hm7q6 is Pending"
+          },
+          "external_url": "http://monitoring-kube-prometheus-alertmanager.monitoring:9093",
+          "generator_url": "http://monitoring-kube-prometheus-prometheus.monitoring:9090/graph?g0.expr=%28kube_pod_status_phase%7Bnamespace%3D%22faults%22%2Cphase%3D%22Pending%22%7D+%3D%3D+1+and+on+%28pod%2C+namespace%29+kube_pod_status_scheduled%7Bcondition%3D%22false%22%2Cnamespace%3D%22faults%22%7D+%3D%3D+1%29+unless+on+%28pod%2C+namespace%29+kube_pod_spec_volumes_persistentvolumeclaims_info%7Bnamespace%3D%22faults%22%7D&g0.tab=1",
+          "group_key": "{}/{alertname=~\"KubePodPendingFault|KubePodCrashLoopFault|KubePodImagePullFault|KubePodOOMKilledFault|KubePVCPendingFault|KubeKafkaConsumerLagFault|KubeHTTP5xxFault|VLLMTTFTDegradation\"}:{alertname=\"KubePodPendingFault\", namespace=\"faults\", pod=\"pending-cpu-dbb65f567-hm7q6\"}",
+          "labels": {
+            "alertname": "KubePodPendingFault",
+            "container": "kube-state-metrics",
+            "endpoint": "http",
+            "instance": "10.244.1.6:8080",
+            "job": "kube-state-metrics",
+            "namespace": "faults",
+            "phase": "Pending",
+            "pod": "pending-cpu-dbb65f567-hm7q6",
+            "prometheus": "monitoring/monitoring-kube-prometheus-prometheus",
+            "service": "monitoring-kube-state-metrics",
+            "severity": "warning",
+            "uid": "4b605b61-5803-434f-9a4c-70a20d518b67"
+          },
+          "receiver": "webhook",
+          "starts_at": "2026-12-19T10:16:56.535Z",
+          "status": "firing"
+        }
+      }
+    }
+  ]
+}

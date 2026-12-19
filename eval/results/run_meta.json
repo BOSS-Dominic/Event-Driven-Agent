@@ -1,0 +1,29 @@
+{
+  "run": "E2-final",
+  "mode": "live per-scenario (fault active during all 12 tasks)",
+  "started_at": "2026-12-19T10:14:00Z",
+  "completed_at": "2026-12-19T11:04:32.025893Z",
+  "model": "deepseek-chat",
+  "prompt_version": "2026-12-19.1",
+  "temperature": 0.0,
+  "rounds": 3,
+  "arms": [
+    "agg_on_rag_on",
+    "agg_on_rag_off",
+    "agg_off_rag_on",
+    "agg_off_rag_off"
+  ],
+  "scenarios": 16,
+  "tasks": 192,
+  "diagnoses": 384,
+  "concurrency": 6,
+  "notes": "E2 full live run 10:16-10:53 UTC plus targeted reruns of crashloop-02, ttft-02 and http5xx-02 after fixing delayed-notification capture (10:53-11:04 UTC); final tasks merged to 192. Initial same-day pass (180 tasks, prompt 2026-12-18.4) archived under eval/results/e1/ and data/live_e1 + replay_e1.",
+  "artifacts": {
+    "tasks": "eval/results/agent_runs.jsonl",
+    "summary": "eval/results/summary.md",
+    "per_scenario": "eval/results/per_scenario.csv",
+    "negatives": "eval/results/negatives.json",
+    "e1": "eval/results/e1/",
+    "vllm_probes": "docs/vllm-ttft.md"
+  }
+}

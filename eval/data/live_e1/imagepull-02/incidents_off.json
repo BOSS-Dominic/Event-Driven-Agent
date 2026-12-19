@@ -1,0 +1,165 @@
+{
+  "scenario_id": "imagepull-02",
+  "raw_event_count": 3,
+  "incidents": [
+    {
+      "schema_version": "1.0",
+      "incident_id": "dfb15fac-b196-53f4-9a1d-19199576257a",
+      "type": "image_pull_backoff",
+      "severity": "warning",
+      "fingerprint": "alertname=KubePodImagePullFault;container=app;endpoint=http;instance=10.244.1.6:8080;job=kube-state-metrics;namespace=faults;pod=imagepull-registry-5b7fdfc565-pkfqt;prometheus=monitoring/monitoring-kube-prometheus-prometheus;reason=ImagePullBackOff;service=monitoring-kube-state-metrics;severity=warning;uid=2f1a4735-3810-4936-95b1-bbdb87402d67",
+      "source": "alertmanager",
+      "window_start": "2026-12-19T09:50:36.535Z",
+      "window_end": "2026-12-19T09:50:36.535Z",
+      "window_seconds": 0,
+      "event_count": 1,
+      "first_seen": "2026-12-19T09:50:36.535Z",
+      "last_seen": "2026-12-19T09:50:36.535Z",
+      "created_at": "2026-12-19T09:50:42.9601888Z",
+      "trace_id": "dfa93164-a656-5d2a-9e12-be076ed5ecf2",
+      "event": {
+        "schema_version": "1.0",
+        "event_id": "dfa93164-a656-5d2a-9e12-be076ed5ecf2",
+        "source": "alertmanager",
+        "type": "image_pull_backoff",
+        "severity": "warning",
+        "fingerprint": "alertname=KubePodImagePullFault;container=app;endpoint=http;instance=10.244.1.6:8080;job=kube-state-metrics;namespace=faults;pod=imagepull-registry-5b7fdfc565-pkfqt;prometheus=monitoring/monitoring-kube-prometheus-prometheus;reason=ImagePullBackOff;service=monitoring-kube-state-metrics;severity=warning;uid=2f1a4735-3810-4936-95b1-bbdb87402d67",
+        "occurred_at": "2026-12-19T09:50:36.535Z",
+        "trace_id": "dfa93164-a656-5d2a-9e12-be076ed5ecf2",
+        "payload": {
+          "alertname": "KubePodImagePullFault",
+          "annotations": {
+            "description": "namespace=faults pod=imagepull-registry-5b7fdfc565-pkfqt container=app",
+            "summary": "Pod imagepull-registry-5b7fdfc565-pkfqt is ImagePullBackOff"
+          },
+          "external_url": "http://monitoring-kube-prometheus-alertmanager.monitoring:9093",
+          "generator_url": "http://monitoring-kube-prometheus-prometheus.monitoring:9090/graph?g0.expr=kube_pod_container_status_waiting_reason%7Bnamespace%3D%22faults%22%2Creason%3D%22ImagePullBackOff%22%7D+%3D%3D+1&g0.tab=1",
+          "group_key": "{}/{alertname=~\"KubePodPendingFault|KubePodCrashLoopFault|KubePodImagePullFault|KubePodOOMKilledFault|KubePVCPendingFault|KubeKafkaConsumerLagFault|KubeHTTP5xxFault|VLLMTTFTDegradation\"}:{alertname=\"KubePodImagePullFault\", namespace=\"faults\", pod=\"imagepull-registry-5b7fdfc565-pkfqt\"}",
+          "labels": {
+            "alertname": "KubePodImagePullFault",
+            "container": "app",
+            "endpoint": "http",
+            "instance": "10.244.1.6:8080",
+            "job": "kube-state-metrics",
+            "namespace": "faults",
+            "pod": "imagepull-registry-5b7fdfc565-pkfqt",
+            "prometheus": "monitoring/monitoring-kube-prometheus-prometheus",
+            "reason": "ImagePullBackOff",
+            "service": "monitoring-kube-state-metrics",
+            "severity": "warning",
+            "uid": "2f1a4735-3810-4936-95b1-bbdb87402d67"
+          },
+          "receiver": "webhook",
+          "starts_at": "2026-12-19T09:50:36.535Z",
+          "status": "firing"
+        }
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "incident_id": "6695b58d-2bc5-55df-a924-ca496f281935",
+      "type": "image_pull_backoff",
+      "severity": "warning",
+      "fingerprint": "alertname=KubePodImagePullFault;container=app;endpoint=http;instance=10.244.1.6:8080;job=kube-state-metrics;namespace=faults;pod=imagepull-registry-5b7fdfc565-pkfqt;prometheus=monitoring/monitoring-kube-prometheus-prometheus;reason=ImagePullBackOff;service=monitoring-kube-state-metrics;severity=warning;uid=2f1a4735-3810-4936-95b1-bbdb87402d67",
+      "source": "alertmanager",
+      "window_start": "2026-12-19T09:50:37.535Z",
+      "window_end": "2026-12-19T09:50:37.535Z",
+      "window_seconds": 0,
+      "event_count": 1,
+      "first_seen": "2026-12-19T09:50:37.535Z",
+      "last_seen": "2026-12-19T09:50:37.535Z",
+      "created_at": "2026-12-19T09:50:42.977552Z",
+      "trace_id": "e74d30ef-b028-5685-9402-4420e7f8bc77",
+      "event": {
+        "schema_version": "1.0",
+        "event_id": "e74d30ef-b028-5685-9402-4420e7f8bc77",
+        "source": "alertmanager",
+        "type": "image_pull_backoff",
+        "severity": "warning",
+        "fingerprint": "alertname=KubePodImagePullFault;container=app;endpoint=http;instance=10.244.1.6:8080;job=kube-state-metrics;namespace=faults;pod=imagepull-registry-5b7fdfc565-pkfqt;prometheus=monitoring/monitoring-kube-prometheus-prometheus;reason=ImagePullBackOff;service=monitoring-kube-state-metrics;severity=warning;uid=2f1a4735-3810-4936-95b1-bbdb87402d67",
+        "occurred_at": "2026-12-19T09:50:37.535Z",
+        "trace_id": "e74d30ef-b028-5685-9402-4420e7f8bc77",
+        "payload": {
+          "alertname": "KubePodImagePullFault",
+          "annotations": {
+            "description": "namespace=faults pod=imagepull-registry-5b7fdfc565-pkfqt container=app",
+            "summary": "Pod imagepull-registry-5b7fdfc565-pkfqt is ImagePullBackOff"
+          },
+          "external_url": "http://monitoring-kube-prometheus-alertmanager.monitoring:9093",
+          "generator_url": "http://monitoring-kube-prometheus-prometheus.monitoring:9090/graph?g0.expr=kube_pod_container_status_waiting_reason%7Bnamespace%3D%22faults%22%2Creason%3D%22ImagePullBackOff%22%7D+%3D%3D+1&g0.tab=1",
+          "group_key": "{}/{alertname=~\"KubePodPendingFault|KubePodCrashLoopFault|KubePodImagePullFault|KubePodOOMKilledFault|KubePVCPendingFault|KubeKafkaConsumerLagFault|KubeHTTP5xxFault|VLLMTTFTDegradation\"}:{alertname=\"KubePodImagePullFault\", namespace=\"faults\", pod=\"imagepull-registry-5b7fdfc565-pkfqt\"}",
+          "labels": {
+            "alertname": "KubePodImagePullFault",
+            "container": "app",
+            "endpoint": "http",
+            "instance": "10.244.1.6:8080",
+            "job": "kube-state-metrics",
+            "namespace": "faults",
+            "pod": "imagepull-registry-5b7fdfc565-pkfqt",
+            "prometheus": "monitoring/monitoring-kube-prometheus-prometheus",
+            "reason": "ImagePullBackOff",
+            "service": "monitoring-kube-state-metrics",
+            "severity": "warning",
+            "uid": "2f1a4735-3810-4936-95b1-bbdb87402d67"
+          },
+          "receiver": "webhook",
+          "starts_at": "2026-12-19T09:50:37.535Z",
+          "status": "firing"
+        }
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "incident_id": "ed4b6e8a-a903-5c7e-aebb-e6f3a97f8748",
+      "type": "image_pull_backoff",
+      "severity": "warning",
+      "fingerprint": "alertname=KubePodImagePullFault;container=app;endpoint=http;instance=10.244.1.6:8080;job=kube-state-metrics;namespace=faults;pod=imagepull-registry-5b7fdfc565-pkfqt;prometheus=monitoring/monitoring-kube-prometheus-prometheus;reason=ImagePullBackOff;service=monitoring-kube-state-metrics;severity=warning;uid=2f1a4735-3810-4936-95b1-bbdb87402d67",
+      "source": "alertmanager",
+      "window_start": "2026-12-19T09:50:38.535Z",
+      "window_end": "2026-12-19T09:50:38.535Z",
+      "window_seconds": 0,
+      "event_count": 1,
+      "first_seen": "2026-12-19T09:50:38.535Z",
+      "last_seen": "2026-12-19T09:50:38.535Z",
+      "created_at": "2026-12-19T09:50:43.2317163Z",
+      "trace_id": "a24d112b-6ae4-56d6-b5f1-7c95c74a98a3",
+      "event": {
+        "schema_version": "1.0",
+        "event_id": "a24d112b-6ae4-56d6-b5f1-7c95c74a98a3",
+        "source": "alertmanager",
+        "type": "image_pull_backoff",
+        "severity": "warning",
+        "fingerprint": "alertname=KubePodImagePullFault;container=app;endpoint=http;instance=10.244.1.6:8080;job=kube-state-metrics;namespace=faults;pod=imagepull-registry-5b7fdfc565-pkfqt;prometheus=monitoring/monitoring-kube-prometheus-prometheus;reason=ImagePullBackOff;service=monitoring-kube-state-metrics;severity=warning;uid=2f1a4735-3810-4936-95b1-bbdb87402d67",
+        "occurred_at": "2026-12-19T09:50:38.535Z",
+        "trace_id": "a24d112b-6ae4-56d6-b5f1-7c95c74a98a3",
+        "payload": {
+          "alertname": "KubePodImagePullFault",
+          "annotations": {
+            "description": "namespace=faults pod=imagepull-registry-5b7fdfc565-pkfqt container=app",
+            "summary": "Pod imagepull-registry-5b7fdfc565-pkfqt is ImagePullBackOff"
+          },
+          "external_url": "http://monitoring-kube-prometheus-alertmanager.monitoring:9093",
+          "generator_url": "http://monitoring-kube-prometheus-prometheus.monitoring:9090/graph?g0.expr=kube_pod_container_status_waiting_reason%7Bnamespace%3D%22faults%22%2Creason%3D%22ImagePullBackOff%22%7D+%3D%3D+1&g0.tab=1",
+          "group_key": "{}/{alertname=~\"KubePodPendingFault|KubePodCrashLoopFault|KubePodImagePullFault|KubePodOOMKilledFault|KubePVCPendingFault|KubeKafkaConsumerLagFault|KubeHTTP5xxFault|VLLMTTFTDegradation\"}:{alertname=\"KubePodImagePullFault\", namespace=\"faults\", pod=\"imagepull-registry-5b7fdfc565-pkfqt\"}",
+          "labels": {
+            "alertname": "KubePodImagePullFault",
+            "container": "app",
+            "endpoint": "http",
+            "instance": "10.244.1.6:8080",
+            "job": "kube-state-metrics",
+            "namespace": "faults",
+            "pod": "imagepull-registry-5b7fdfc565-pkfqt",
+            "prometheus": "monitoring/monitoring-kube-prometheus-prometheus",
+            "reason": "ImagePullBackOff",
+            "service": "monitoring-kube-state-metrics",
+            "severity": "warning",
+            "uid": "2f1a4735-3810-4936-95b1-bbdb87402d67"
+          },
+          "receiver": "webhook",
+          "starts_at": "2026-12-19T09:50:38.535Z",
+          "status": "firing"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,144 @@
+{
+  "scenario_id": "pvc-01",
+  "raw_event_count": 3,
+  "incidents": [
+    {
+      "schema_version": "1.0",
+      "incident_id": "8370a9dd-f00a-5cae-8364-2dba83c11dab",
+      "type": "pvc_pending",
+      "severity": "warning",
+      "fingerprint": "alertname=KubePVCPendingFault;namespace=faults;persistentvolumeclaim=pvc-pending-no-class;prometheus=monitoring/monitoring-kube-prometheus-prometheus;severity=warning",
+      "source": "alertmanager",
+      "window_start": "2026-12-19T09:51:56.535Z",
+      "window_end": "2026-12-19T09:51:56.535Z",
+      "window_seconds": 0,
+      "event_count": 1,
+      "first_seen": "2026-12-19T09:51:56.535Z",
+      "last_seen": "2026-12-19T09:51:56.535Z",
+      "created_at": "2026-12-19T09:52:06.1454134Z",
+      "trace_id": "3851798c-3e6a-5387-99d6-26568f251dd4",
+      "event": {
+        "schema_version": "1.0",
+        "event_id": "3851798c-3e6a-5387-99d6-26568f251dd4",
+        "source": "alertmanager",
+        "type": "pvc_pending",
+        "severity": "warning",
+        "fingerprint": "alertname=KubePVCPendingFault;namespace=faults;persistentvolumeclaim=pvc-pending-no-class;prometheus=monitoring/monitoring-kube-prometheus-prometheus;severity=warning",
+        "occurred_at": "2026-12-19T09:51:56.535Z",
+        "trace_id": "3851798c-3e6a-5387-99d6-26568f251dd4",
+        "payload": {
+          "alertname": "KubePVCPendingFault",
+          "annotations": {
+            "description": "namespace=faults pvc=pvc-pending-no-class",
+            "summary": "PVC pvc-pending-no-class is Pending"
+          },
+          "external_url": "http://monitoring-kube-prometheus-alertmanager.monitoring:9093",
+          "generator_url": "http://monitoring-kube-prometheus-prometheus.monitoring:9090/graph?g0.expr=max+by+%28namespace%2C+persistentvolumeclaim%29+%28kube_persistentvolumeclaim_status_phase%7Bnamespace%3D%22faults%22%2Cphase%3D%22Pending%22%7D+%3D%3D+1%29&g0.tab=1",
+          "group_key": "{}/{alertname=~\"KubePodPendingFault|KubePodCrashLoopFault|KubePodImagePullFault|KubePodOOMKilledFault|KubePVCPendingFault|KubeKafkaConsumerLagFault|KubeHTTP5xxFault|VLLMTTFTDegradation\"}:{alertname=\"KubePVCPendingFault\", namespace=\"faults\"}",
+          "labels": {
+            "alertname": "KubePVCPendingFault",
+            "namespace": "faults",
+            "persistentvolumeclaim": "pvc-pending-no-class",
+            "prometheus": "monitoring/monitoring-kube-prometheus-prometheus",
+            "severity": "warning"
+          },
+          "receiver": "webhook",
+          "starts_at": "2026-12-19T09:51:56.535Z",
+          "status": "firing"
+        }
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "incident_id": "6a5792bc-d4d7-56e0-8aad-be48e0d84987",
+      "type": "pvc_pending",
+      "severity": "warning",
+      "fingerprint": "alertname=KubePVCPendingFault;namespace=faults;persistentvolumeclaim=pvc-pending-no-class;prometheus=monitoring/monitoring-kube-prometheus-prometheus;severity=warning",
+      "source": "alertmanager",
+      "window_start": "2026-12-19T09:51:57.535Z",
+      "window_end": "2026-12-19T09:51:57.535Z",
+      "window_seconds": 0,
+      "event_count": 1,
+      "first_seen": "2026-12-19T09:51:57.535Z",
+      "last_seen": "2026-12-19T09:51:57.535Z",
+      "created_at": "2026-12-19T09:52:06.1611891Z",
+      "trace_id": "be9a25d5-b0b0-521f-a69f-f4b84b046ec7",
+      "event": {
+        "schema_version": "1.0",
+        "event_id": "be9a25d5-b0b0-521f-a69f-f4b84b046ec7",
+        "source": "alertmanager",
+        "type": "pvc_pending",
+        "severity": "warning",
+        "fingerprint": "alertname=KubePVCPendingFault;namespace=faults;persistentvolumeclaim=pvc-pending-no-class;prometheus=monitoring/monitoring-kube-prometheus-prometheus;severity=warning",
+        "occurred_at": "2026-12-19T09:51:57.535Z",
+        "trace_id": "be9a25d5-b0b0-521f-a69f-f4b84b046ec7",
+        "payload": {
+          "alertname": "KubePVCPendingFault",
+          "annotations": {
+            "description": "namespace=faults pvc=pvc-pending-no-class",
+            "summary": "PVC pvc-pending-no-class is Pending"
+          },
+          "external_url": "http://monitoring-kube-prometheus-alertmanager.monitoring:9093",
+          "generator_url": "http://monitoring-kube-prometheus-prometheus.monitoring:9090/graph?g0.expr=max+by+%28namespace%2C+persistentvolumeclaim%29+%28kube_persistentvolumeclaim_status_phase%7Bnamespace%3D%22faults%22%2Cphase%3D%22Pending%22%7D+%3D%3D+1%29&g0.tab=1",
+          "group_key": "{}/{alertname=~\"KubePodPendingFault|KubePodCrashLoopFault|KubePodImagePullFault|KubePodOOMKilledFault|KubePVCPendingFault|KubeKafkaConsumerLagFault|KubeHTTP5xxFault|VLLMTTFTDegradation\"}:{alertname=\"KubePVCPendingFault\", namespace=\"faults\"}",
+          "labels": {
+            "alertname": "KubePVCPendingFault",
+            "namespace": "faults",
+            "persistentvolumeclaim": "pvc-pending-no-class",
+            "prometheus": "monitoring/monitoring-kube-prometheus-prometheus",
+            "severity": "warning"
+          },
+          "receiver": "webhook",
+          "starts_at": "2026-12-19T09:51:57.535Z",
+          "status": "firing"
+        }
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "incident_id": "b9088279-9a44-5805-929e-3b9317046730",
+      "type": "pvc_pending",
+      "severity": "warning",
+      "fingerprint": "alertname=KubePVCPendingFault;namespace=faults;persistentvolumeclaim=pvc-pending-no-class;prometheus=monitoring/monitoring-kube-prometheus-prometheus;severity=warning",
+      "source": "alertmanager",
+      "window_start": "2026-12-19T09:51:58.535Z",
+      "window_end": "2026-12-19T09:51:58.535Z",
+      "window_seconds": 0,
+      "event_count": 1,
+      "first_seen": "2026-12-19T09:51:58.535Z",
+      "last_seen": "2026-12-19T09:51:58.535Z",
+      "created_at": "2026-12-19T09:52:06.1750389Z",
+      "trace_id": "71b04885-934c-542c-a604-b889b516973f",
+      "event": {
+        "schema_version": "1.0",
+        "event_id": "71b04885-934c-542c-a604-b889b516973f",
+        "source": "alertmanager",
+        "type": "pvc_pending",
+        "severity": "warning",
+        "fingerprint": "alertname=KubePVCPendingFault;namespace=faults;persistentvolumeclaim=pvc-pending-no-class;prometheus=monitoring/monitoring-kube-prometheus-prometheus;severity=warning",
+        "occurred_at": "2026-12-19T09:51:58.535Z",
+        "trace_id": "71b04885-934c-542c-a604-b889b516973f",
+        "payload": {
+          "alertname": "KubePVCPendingFault",
+          "annotations": {
+            "description": "namespace=faults pvc=pvc-pending-no-class",
+            "summary": "PVC pvc-pending-no-class is Pending"
+          },
+          "external_url": "http://monitoring-kube-prometheus-alertmanager.monitoring:9093",
+          "generator_url": "http://monitoring-kube-prometheus-prometheus.monitoring:9090/graph?g0.expr=max+by+%28namespace%2C+persistentvolumeclaim%29+%28kube_persistentvolumeclaim_status_phase%7Bnamespace%3D%22faults%22%2Cphase%3D%22Pending%22%7D+%3D%3D+1%29&g0.tab=1",
+          "group_key": "{}/{alertname=~\"KubePodPendingFault|KubePodCrashLoopFault|KubePodImagePullFault|KubePodOOMKilledFault|KubePVCPendingFault|KubeKafkaConsumerLagFault|KubeHTTP5xxFault|VLLMTTFTDegradation\"}:{alertname=\"KubePVCPendingFault\", namespace=\"faults\"}",
+          "labels": {
+            "alertname": "KubePVCPendingFault",
+            "namespace": "faults",
+            "persistentvolumeclaim": "pvc-pending-no-class",
+            "prometheus": "monitoring/monitoring-kube-prometheus-prometheus",
+            "severity": "warning"
+          },
+          "receiver": "webhook",
+          "starts_at": "2026-12-19T09:51:58.535Z",
+          "status": "firing"
+        }
+      }
+    }
+  ]
+}

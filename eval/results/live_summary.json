@@ -1,0 +1,14 @@
+{
+  "run": "E2-final",
+  "tasks": 192,
+  "scenarios": 16,
+  "rounds": 3,
+  "arms": 4,
+  "diagnoses": 384,
+  "reruns": [
+    "crashloop-02",
+    "ttft-02",
+    "http5xx-02"
+  ],
+  "note": "final per-scenario task files are in eval/results/live/; see run_meta.json and summary.md; baseline E1 archived in eval/results/e1/"
+}

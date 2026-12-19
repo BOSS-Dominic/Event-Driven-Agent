@@ -35,12 +35,30 @@ from eval import common as c
 
 REPEATS = 2  # + original = 3 raw events per scenario
 
+# Scenarios that share an alertname must only accept events for their own
+# resource. Otherwise a delayed Alertmanager notification from the previous
+# scenario (e.g. crashloop-01's bad-command pod arriving while crashloop-02 is
+# starting) contaminates the capture; this actually happened on 2026-12-19.
+EXPECTED_LABEL_PREFIXES: dict[str, dict[str, str]] = {
+    "pending-01": {"pod": "pending-cpu"},
+    "pending-02": {"pod": "pending-selector"},
+    "crashloop-01": {"pod": "crashloop-bad-command"},
+    "crashloop-02": {"pod": "crashloop-dependency"},
+    "oom-01": {"pod": "oomkilled"},
+    "oom-02": {"pod": "oom-memory-growth"},
+    "imagepull-01": {"pod": "imagepull-bad-tag"},
+    "imagepull-02": {"pod": "imagepull-registry"},
+    "pvc-01": {"persistentvolumeclaim": "pvc-pending-no-class"},
+    "pvc-02": {"persistentvolumeclaim": "pvc-rwx-no-provisioner"},
+}
+
 
 async def fetch_raw_events(
     alertname: str,
     not_before,
     *,
     fingerprint: str | None = None,
+    label_filters: dict[str, str] | None = None,
     exclude_event_ids: set[str] | None = None,
     expect: int = 1,
     timeout: float = 25.0,
@@ -69,6 +87,13 @@ async def fetch_raw_events(
                 continue
             if event.get("payload", {}).get("alertname") != alertname:
                 continue
+            if label_filters:
+                labels = event.get("payload", {}).get("labels", {})
+                if any(
+                    not str(labels.get(key, "")).startswith(prefix)
+                    for key, prefix in label_filters.items()
+                ):
+                    continue
             if event.get("event_id") in exclude:
                 continue
             if fingerprint is not None and event.get("fingerprint") != fingerprint:
@@ -141,6 +166,7 @@ class ScenarioRun:
         self.aggregator_throttled = False
         self.alertname = scenario["expected_alert"]
         self.trigger_kind = scenario["trigger"]
+        self.label_filters = EXPECTED_LABEL_PREFIXES.get(scenario["id"], {})
         self.captured: dict[str, Any] | None = None
 
     async def trigger(self) -> None:
@@ -158,7 +184,7 @@ class ScenarioRun:
             self.load_proc = start_load(
                 "http_load.py",
                 f"eval-{self.scenario['id']}.log",
-                ["--rate", "10", "--duration", "150"],
+                ["--rate", "10", "--duration", "600"],
             )
         elif trigger == "fault_http_retry_storm":
             c.http_json(
@@ -170,7 +196,7 @@ class ScenarioRun:
             self.load_proc = start_load(
                 "http_load.py",
                 f"eval-{self.scenario['id']}.log",
-                ["--rate", "10", "--duration", "150"],
+                ["--rate", "10", "--duration", "600"],
             )
         elif trigger == "stop_aggregator_and_publish_events":
             c.compose("stop", "aggregator", check=True)
@@ -193,7 +219,10 @@ class ScenarioRun:
                     encoding="utf-8"
                 )
             )
-            for index in range(500):
+            # 800 unique alerts keep lag above the alert threshold for long
+            # enough even when the 1% CPU throttle drains the backlog quickly
+            # (500 events once fired; on 2026-12-19 the 30s `for` was missed).
+            for index in range(800):
                 payload = json.loads(json.dumps(base))
                 payload["alerts"][0]["labels"]["pod"] = f"lag-burst-{index:03d}"
                 payload["alerts"][0]["fingerprint"] = f"lag-burst-{index:03d}"
@@ -211,7 +240,7 @@ class ScenarioRun:
                     "--max-tokens",
                     "128",
                     "--duration",
-                    "180",
+                    "600",
                 ],
             )
         elif trigger == "vllm_long_context_load":
@@ -219,14 +248,18 @@ class ScenarioRun:
                 "vllm_load.py",
                 f"eval-{self.scenario['id']}.log",
                 [
+                    # 48 concurrent long unique prompts: 32 run, 16 wait on
+                    # capacity, KV-cache usage ~91% (probed 2026-12-19), TTFT
+                    # P95 ~7.3s and the alert fires.
                     "--concurrency",
-                    "32",
+                    "48",
                     "--prompt-chars",
-                    "6000",
+                    "8000",
                     "--max-tokens",
-                    "128",
+                    "256",
+                    "--unique-prompts",
                     "--duration",
-                    "180",
+                    "600",
                 ],
             )
         else:
@@ -241,7 +274,11 @@ class ScenarioRun:
         # http5xx-01 then http5xx-02) can take up to a minute to produce a new
         # webhook delivery. Wait longer than the group interval.
         original_events = await fetch_raw_events(
-            self.alertname, started_at, expect=1, timeout=90.0
+            self.alertname,
+            started_at,
+            label_filters=self.label_filters,
+            expect=1,
+            timeout=90.0,
         )
         if not original_events:
             raise TimeoutError(
@@ -258,6 +295,7 @@ class ScenarioRun:
                 self.alertname,
                 started_at,
                 fingerprint=fingerprint,
+                label_filters=self.label_filters,
                 exclude_event_ids={event["event_id"] for event in all_events},
                 expect=1 + REPEATS - len(all_events),
                 timeout=5.0,
@@ -304,9 +342,19 @@ class ScenarioRun:
             self.load_proc = None
         # Wait for the alert to resolve (OOM/crashloop/PVC/imagepull resolve when
         # the resource disappears; 5xx/TTFT need the rate window; lag needs the
-        # consumer to catch up).
+        # consumer to catch up). Rate-based alerts must stay clear for a while:
+        # a brief clear followed by a re-fire from the same 1m window suppresses
+        # the next Alertmanager notification and leaves the next scenario with
+        # no raw event (observed on ttft-02 in the first full rerun).
+        stable = 0.0
+        if trigger.startswith("fault_http_") or trigger.startswith("vllm_"):
+            stable = 35.0
+        elif trigger in {"burst_events_while_aggregator_alive", "stop_aggregator_and_publish_events"}:
+            stable = 12.0
         try:
-            c.wait_for_alert_clear([self.alertname], timeout=210.0, interval=5.0)
+            c.wait_for_alert_clear(
+                [self.alertname], timeout=240.0, interval=5.0, stable_seconds=stable
+            )
         except TimeoutError as exc:
             print(f"WARNING cleanup alert still firing: {exc}", flush=True)
         if trigger == "stop_aggregator_and_publish_events":
