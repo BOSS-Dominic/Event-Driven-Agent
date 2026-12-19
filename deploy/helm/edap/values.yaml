@@ -101,6 +101,47 @@ executor:
   # Keep false: kind executor shares the `executor` group with Compose, so it
   # only sees actions produced after the Compose executor's committed offsets.
   autoApprove: false
+  # Execution backend. `simulated` (default) never talks to Kubernetes and
+  # needs no RBAC/policy; `kubernetes` is the opt-in real backend (scale /
+  # rollback / patch-resources Deployments in faults only), gated by the OPA
+  # policy below and by human approval. Existing kind deployments keep the
+  # simulated default unless values-prod/overrides opt in.
+  backend: simulated
+  # Rego policy file inside the pod. The chart renders a ConfigMap from
+  # files/policies/remediation.rego (copy of deploy/policies/remediation.rego)
+  # unless executor.policy.existingConfigMap is set.
+  policyPath: /etc/edap/policies/remediation.rego
+  # Comma-separated namespaces the OPA policy may touch (must include faults).
+  allowedNamespaces: faults
+  # Bounded post-write verification of the Deployment (observedGeneration,
+  # ready/replicas, Running+Ready pods). The approval HTTP write timeout is
+  # raised to cover this budget when backend=kubernetes.
+  verifyTimeout: 60s
+  verifyPollInterval: 250ms
+  # Optional Slack-compatible webhook POSTed on pending_approval/executed/failed.
+  # Empty disables notifications. Treated as a secret (never logged).
+  notifyWebhookURL: ""
+  # Optional bearer token for POST approve/reject, GET /actions|/audit and /ui.
+  # The value is read from the existing Secret (secrets.existingSecret) under
+  # this key; optional, so an absent key/secret means local no-auth. Empty key
+  # disables the env var entirely.
+  apiTokenSecretKey: executorApiToken
+  # Existing ServiceAccount to reuse when executor.rbac.create is false (e.g. an
+  # IRSA/Workload Identity service account). Empty = pod default SA (simulated
+  # default needs no Kubernetes permissions).
+  serviceAccountName: ""
+  # Least-privilege RBAC for the real backend: ServiceAccount + Role +
+  # RoleBinding in targetNamespace only (deployments/replicasets
+  # get/list/watch/patch/update, pods get/list/watch). Keep false for the
+  # simulated default. Set true together with backend=kubernetes.
+  rbac:
+    create: false
+    targetNamespace: faults
+  policy:
+    # Reuse an existing ConfigMap (containing remediation.rego) instead of the
+    # chart-rendered one. Empty renders the bundled policy as
+    # <release>-remediation-policy when backend=kubernetes.
+    existingConfigMap: ""
 
 faultHttp:
   # Optional in-cluster copy of the 5xx fault service (independent of the

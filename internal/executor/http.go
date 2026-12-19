@@ -3,6 +3,8 @@ package executor
 import (
 	"bytes"
 	"context"
+	"crypto/subtle"
+	_ "embed"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -20,25 +22,50 @@ import (
 // optional; a small JSON object with approver/note/reason is all it carries.
 const maxDecisionBodyBytes = 8 << 10
 
+//go:embed ui.html
+var approvalConsoleHTML []byte
+
+// APIConfig configures optional HTTP API protections. The zero value keeps the
+// historical local no-auth behaviour.
+type APIConfig struct {
+	// Token enables bearer authentication. When non-empty, every route except
+	// GET /healthz requires "Authorization: Bearer <token>": the mutating
+	// approve/reject endpoints, the read endpoints (/actions, /audit), and the
+	// embedded console at GET /ui (which also accepts ?token= once so a browser
+	// can bootstrap; the console then sends the bearer header on its fetches).
+	// Empty Token means no authentication: intended for localhost/trusted
+	// networks only, same as before.
+	Token string
+}
+
 // API is the executor's HTTP interface.
 //
-// There is NO authentication or authorization: the API is intended for local
-// operation (host or the Compose network) only. Do not expose it publicly.
-// See docs/executor.md ("Auth / local assumptions").
+// Without EXECUTOR_API_TOKEN there is NO authentication: the API is intended
+// for local operation (host or the Compose network) only and must not be
+// exposed publicly. Set EXECUTOR_API_TOKEN to require a bearer token (see
+// APIConfig and docs/remediation.md).
 type API struct {
 	svc    *Service
 	logger *slog.Logger
 	mux    *http.ServeMux
+	token  string
 }
 
-// NewAPI builds the HTTP handler for svc.
+// NewAPI builds the HTTP handler for svc with authentication disabled (the
+// historical local behaviour).
 func NewAPI(svc *Service, logger *slog.Logger) *API {
+	return NewAPIWithConfig(svc, APIConfig{}, logger)
+}
+
+// NewAPIWithConfig builds the HTTP handler for svc with optional bearer auth.
+func NewAPIWithConfig(svc *Service, cfg APIConfig, logger *slog.Logger) *API {
 	if logger == nil {
 		logger = slog.Default()
 	}
-	a := &API{svc: svc, logger: logger}
+	a := &API{svc: svc, logger: logger, token: strings.TrimSpace(cfg.Token)}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", a.handleHealthz)
+	mux.HandleFunc("GET /ui", a.handleUI)
 	mux.HandleFunc("GET /actions", a.handleListActions)
 	mux.HandleFunc("GET /actions/{id}", a.handleGetAction)
 	mux.HandleFunc("POST /actions/{id}/approve", a.handleApprove)
@@ -48,26 +75,138 @@ func NewAPI(svc *Service, logger *slog.Logger) *API {
 	return a
 }
 
-// Handler returns the http.Handler serving every executor route.
-func (a *API) Handler() http.Handler { return a.mux }
+// Handler returns the http.Handler serving every executor route, wrapped in
+// the optional bearer-auth middleware.
+func (a *API) Handler() http.Handler {
+	if a.token == "" {
+		return a.mux
+	}
+	return a.requireBearer(a.mux)
+}
 
-func (a *API) handleHealthz(w http.ResponseWriter, r *http.Request) {
-	ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
-	defer cancel()
-	if err := a.svc.Health(ctx); err != nil {
-		a.logger.Error("health check failed", "error", err)
-		writeJSON(w, http.StatusServiceUnavailable, map[string]any{
-			"status":       "degraded",
-			"database":     "unavailable",
-			"auto_approve": a.svc.AutoApprove(),
-		})
+// AuthEnabled reports whether bearer authentication is configured.
+func (a *API) AuthEnabled() bool { return a.token != "" }
+
+// requireBearer enforces EXECUTOR_API_TOKEN. /healthz stays open so kubelet
+// probes work without credentials; /ui accepts ?token= once for browser
+// bootstrap; everything else needs the Authorization header.
+func (a *API) requireBearer(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/healthz" {
+			next.ServeHTTP(w, r)
+			return
+		}
+		if r.URL.Path == "/ui" && r.Method == http.MethodGet {
+			if a.bearerValid(r) || a.queryTokenValid(r) {
+				next.ServeHTTP(w, r)
+				return
+			}
+			a.writeUnauthorized(w, r, true)
+			return
+		}
+		if a.bearerValid(r) {
+			next.ServeHTTP(w, r)
+			return
+		}
+		a.writeUnauthorized(w, r, false)
+	})
+}
+
+// bearerValid checks "Authorization: Bearer <token>" in constant time.
+func (a *API) bearerValid(r *http.Request) bool {
+	header := strings.TrimSpace(r.Header.Get("Authorization"))
+	if len(header) < len("Bearer ") || !strings.EqualFold(header[:len("Bearer ")], "Bearer ") {
+		return false
+	}
+	supplied := strings.TrimSpace(header[len("Bearer "):])
+	return constantTimeEqual(supplied, a.token)
+}
+
+// queryTokenValid accepts ?token= only for the console bootstrap route.
+func (a *API) queryTokenValid(r *http.Request) bool {
+	supplied := strings.TrimSpace(r.URL.Query().Get("token"))
+	if supplied == "" {
+		return false
+	}
+	return constantTimeEqual(supplied, a.token)
+}
+
+func constantTimeEqual(supplied, expected string) bool {
+	if supplied == "" || expected == "" {
+		return false
+	}
+	return subtle.ConstantTimeCompare([]byte(supplied), []byte(expected)) == 1
+}
+
+// writeUnauthorized returns 401 without leaking whether the token was close.
+// The /ui route gets a minimal HTML hint (browser users) instead of JSON.
+func (a *API) writeUnauthorized(w http.ResponseWriter, r *http.Request, html bool) {
+	w.Header().Set("WWW-Authenticate", `Bearer realm="edap-executor"`)
+	w.Header().Set("Cache-Control", "no-store")
+	if html {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.WriteHeader(http.StatusUnauthorized)
+		_, _ = io.WriteString(w, `<!doctype html><html><head><meta charset="utf-8"><title>EDAP approval console — token required</title></head><body style="font-family:system-ui,sans-serif;max-width:40rem;margin:3rem auto;line-height:1.5"><h1>Token required</h1><p>This executor has <code>EXECUTOR_API_TOKEN</code> set. Open the console as <code>/ui?token=&lt;token&gt;</code> (the token is stored locally and removed from the URL), or send <code>Authorization: Bearer &lt;token&gt;</code>.</p></body></html>`)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{
-		"status":       "ok",
-		"database":     "ok",
-		"auto_approve": a.svc.AutoApprove(),
+	writeJSON(w, http.StatusUnauthorized, map[string]string{
+		"error":   "unauthorized",
+		"message": "missing or invalid bearer token (set Authorization: Bearer <EXECUTOR_API_TOKEN>)",
 	})
+}
+
+func (a *API) handleUI(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write(approvalConsoleHTML)
+}
+
+func (a *API) handleHealthz(w http.ResponseWriter, r *http.Request) {
+	ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
+	defer cancel()
+	dbErr := a.svc.Health(ctx)
+	backendErr := a.svc.BackendHealth(ctx)
+	mode := a.svc.ExecutionMode()
+	if dbErr != nil || backendErr != nil {
+		if dbErr != nil {
+			a.logger.Error("health check failed: database", "error", dbErr)
+		}
+		if backendErr != nil {
+			a.logger.Error("health check failed: execution backend", "error", backendErr)
+		}
+		body := map[string]any{
+			"status":         "degraded",
+			"database":       healthStatus(dbErr),
+			"auto_approve":   a.svc.AutoApprove(),
+			"execution_mode": mode,
+			"auth_enabled":   a.AuthEnabled(),
+		}
+		if mode == ExecutionModeKubernetes {
+			body["kubernetes"] = healthStatus(backendErr)
+		}
+		writeJSON(w, http.StatusServiceUnavailable, body)
+		return
+	}
+	body := map[string]any{
+		"status":         "ok",
+		"database":       "ok",
+		"auto_approve":   a.svc.AutoApprove(),
+		"execution_mode": mode,
+		"auth_enabled":   a.AuthEnabled(),
+	}
+	if mode == ExecutionModeKubernetes {
+		body["kubernetes"] = "ok"
+	}
+	writeJSON(w, http.StatusOK, body)
+}
+
+func healthStatus(err error) string {
+	if err != nil {
+		return "unavailable"
+	}
+	return "ok"
 }
 
 func (a *API) handleListActions(w http.ResponseWriter, r *http.Request) {
@@ -113,6 +252,26 @@ func (a *API) handleApprove(w http.ResponseWriter, r *http.Request) {
 	}
 	result, err := a.svc.Approve(r.Context(), id, req.Approver, req.effectiveNote())
 	if err != nil {
+		// A policy denial is not an internal error: the audit row was
+		// committed, the state is unchanged and the caller gets 403 with the
+		// policy's reasons.
+		if denied, ok := PolicyDenied(err); ok {
+			state := result.Action.State
+			if state == "" {
+				state = string(StatePendingApproval)
+			}
+			a.logger.Warn("approve denied by remediation policy",
+				"action_id", id, "policy", denied.Policy, "reasons", denied.Reasons, "state", state)
+			writeJSON(w, http.StatusForbidden, map[string]any{
+				"error":     "policy_denied",
+				"message":   denied.Error(),
+				"reasons":   denied.Reasons,
+				"policy":    denied.Policy,
+				"action_id": id,
+				"state":     state,
+			})
+			return
+		}
 		a.writeServiceError(w, r, id, "approve action", err)
 		return
 	}

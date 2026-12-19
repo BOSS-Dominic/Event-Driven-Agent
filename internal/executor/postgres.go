@@ -378,6 +378,10 @@ func scanAction(row pgx.Row) (ActionRecord, error) {
 			return ActionRecord{}, fmt.Errorf("decode execution for action %s: %w", rec.ActionID, err)
 		}
 		rec.Execution = &result
+		// execution_mode and verification are promoted from the execution JSONB
+		// (no schema migration needed); the API exposes them at the top level.
+		rec.ExecutionMode = result.ExecutionMode
+		rec.Verification = result.Verification
 	}
 
 	var msg ActionMessage

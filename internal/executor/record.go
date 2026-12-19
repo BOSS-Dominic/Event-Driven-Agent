@@ -29,6 +29,9 @@ const (
 	OutcomeAlreadyFailed   = "already_failed"
 	OutcomeRejected        = "rejected"
 	OutcomeAlreadyRejected = "already_rejected"
+	// OutcomePolicyDenied means the OPA policy denied the execution. The HTTP
+	// API maps it to 403 and the action stays in pending_approval.
+	OutcomePolicyDenied = "policy_denied"
 )
 
 // List limits. The HTTP API clamps to the maximums.
@@ -75,10 +78,20 @@ type ActionRecord struct {
 	FailureReason string `json:"failure_reason,omitempty"`
 
 	// ProposedActions is the parsed diagnosis.actions list (also present inside
-	// Message); it is the input to the simulated executor.
+	// Message); it is the input to the executor.
 	ProposedActions []ProposedAction `json:"proposed_actions"`
-	// Execution is the simulated execution result; nil until executed.
+	// Execution is the execution result (simulated or Kubernetes); nil until
+	// executed. For the Kubernetes backend it carries the verification result.
 	Execution *ExecutionResult `json:"execution,omitempty"`
+	// ExecutionMode is "simulated" or "kubernetes" once the action has been
+	// executed; empty before execution (or for rows persisted before the field
+	// existed). It is derived from Execution so no schema migration is needed.
+	ExecutionMode string `json:"execution_mode,omitempty"`
+	// Verification is the post-execution verification result. It is promoted
+	// from Execution.Verification so GET /actions and GET /actions/{id} expose
+	// `verification` at the top level; nil for simulated executions and for
+	// actions that never ran.
+	Verification *VerificationResult `json:"verification,omitempty"`
 	// Message is the original action message as consumed.
 	Message json.RawMessage `json:"message"`
 	// Source identifies the Kafka record that first delivered the action.
@@ -92,23 +105,70 @@ type ActionRecord struct {
 	FailedAt   *time.Time `json:"failed_at"`
 }
 
-// ExecutionResult is the outcome of a (simulated) execution.
+// ExecutionMode values reported on results, records and audit details.
+const (
+	ExecutionModeSimulated  = "simulated"
+	ExecutionModeKubernetes = "kubernetes"
+)
+
+// ExecutionResult is the outcome of an execution (simulated or Kubernetes).
 type ExecutionResult struct {
-	Simulated   bool            `json:"simulated"`
-	Summary     string          `json:"summary"`
+	Simulated bool `json:"simulated"`
+	// ExecutionMode is "simulated" or "kubernetes"; redundant with Simulated
+	// for the simulated backend but explicit for real executions and audit.
+	ExecutionMode string `json:"execution_mode,omitempty"`
+	Summary       string `json:"summary"`
+	// Actions holds one step per proposed action: for the simulated backend a
+	// description of what would have been done, for the Kubernetes backend the
+	// actual operation and its verified result.
 	Actions     []SimulatedStep `json:"actions"`
 	StartedAt   time.Time       `json:"started_at"`
 	CompletedAt time.Time       `json:"completed_at"`
+	// Verification is set by the Kubernetes backend. A non-nil result with
+	// Verified=false means the action must be treated as failed
+	// (rollback-needed), never as executed.
+	Verification *VerificationResult `json:"verification,omitempty"`
 }
 
-// SimulatedStep records what the simulation would have done for one proposed
-// action. Nothing is sent to Kubernetes or any external system.
+// VerificationResult is the post-execution check of the Kubernetes backend.
+//
+// Verified=true is only set after the Deployment reached the expected state
+// within the bounded timeout (observedGeneration, updated/available replicas
+// and, where relevant, Running+Ready pods matching the expected template or
+// patched resources). On timeout Verified=false and RollbackNeeded=true; the
+// service persists the action as `failed` with this verification attached so
+// it is never silently reported as executed.
+type VerificationResult struct {
+	Verified       bool                `json:"verified"`
+	RollbackNeeded bool                `json:"rollback_needed"`
+	Summary        string              `json:"summary"`
+	Checks         []VerificationCheck `json:"checks,omitempty"`
+	DurationMs     int64               `json:"duration_ms"`
+	VerifiedAt     *time.Time          `json:"verified_at,omitempty"`
+}
+
+// VerificationCheck is one pass/fail observation from verification.
+type VerificationCheck struct {
+	Name   string `json:"name"`
+	Passed bool   `json:"passed"`
+	Detail string `json:"detail,omitempty"`
+}
+
+// SimulatedStep records what the executor did (or, in simulation, would have
+// done) for one proposed action. For the simulated backend nothing is sent to
+// Kubernetes or any external system.
 type SimulatedStep struct {
 	Index  int    `json:"index"`
 	Action string `json:"action"`
 	Target string `json:"target,omitempty"`
 	Reason string `json:"reason,omitempty"`
 	Result string `json:"result"`
+
+	// Structured operation details (Kubernetes backend; empty for text-only
+	// suggestions and for the simulated backend's legacy descriptions).
+	Operation  string `json:"operation,omitempty"`
+	Namespace  string `json:"namespace,omitempty"`
+	Deployment string `json:"deployment,omitempty"`
 }
 
 // RecordMeta identifies the Kafka record being handled.

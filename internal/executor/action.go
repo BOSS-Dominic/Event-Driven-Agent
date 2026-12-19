@@ -60,12 +60,110 @@ type Evidence struct {
 }
 
 // ProposedAction is one action the agent proposes. It is persisted verbatim in
-// the action record and is the input to the simulated executor.
+// the action record and is the input to the executor.
+//
+// Operation/Namespace/Deployment/Params are the optional structured
+// remediation contract (schemas/action.json): an empty Operation is a
+// text-only suggestion that only the simulated backend can represent. The
+// Kubernetes backend executes the three structured operations only, and only
+// after the OPA policy allows them and a human approves. Parsing is
+// deliberately lenient about operation/namespace/deployment/params values: the
+// OPA policy (not the JSON parser) is the authority that denies unknown
+// operations, missing targets and out-of-range parameters, so a policy denial
+// is observable as 403 + policy_denied audit instead of a dead-lettered poison
+// record.
 type ProposedAction struct {
 	Action           string `json:"action"`
 	Target           string `json:"target,omitempty"`
 	Reason           string `json:"reason,omitempty"`
 	RequiresApproval *bool  `json:"requires_approval,omitempty"`
+
+	Operation  string        `json:"operation,omitempty"`
+	Namespace  string        `json:"namespace,omitempty"`
+	Deployment string        `json:"deployment,omitempty"`
+	Params     *ActionParams `json:"params,omitempty"`
+}
+
+// ActionParams are the parameters of a structured remediation operation.
+//
+//	scale_deployment:    replicas
+//	rollback_deployment: to_revision (optional; previous revision when absent)
+//	patch_resources:     container (optional), cpu_request, cpu_limit,
+//	                     memory_request, memory_limit
+//
+// Quantities are strings so the Kubernetes quantity syntax ("500m", "2",
+// "512Mi", "8Gi") is validated by the policy and by resource.ParseQuantity;
+// nothing is silently coerced to a number.
+type ActionParams struct {
+	Replicas      *int   `json:"replicas,omitempty"`
+	ToRevision    *int   `json:"to_revision,omitempty"`
+	Container     string `json:"container,omitempty"`
+	CPURequest    string `json:"cpu_request,omitempty"`
+	CPULimit      string `json:"cpu_limit,omitempty"`
+	MemoryRequest string `json:"memory_request,omitempty"`
+	MemoryLimit   string `json:"memory_limit,omitempty"`
+}
+
+// Structured reports whether the proposed action names a structured
+// remediation operation. Text-only suggestions return false.
+func (a ProposedAction) Structured() bool {
+	return strings.TrimSpace(a.Operation) != ""
+}
+
+// ParamsMap renders the structured parameters as the JSON-shaped map passed to
+// the OPA policy (only populated fields are present, so an absent replicas is
+// distinguishable from replicas=0). It never returns nil.
+func (a ProposedAction) ParamsMap() map[string]any {
+	out := map[string]any{}
+	p := a.Params
+	if p == nil {
+		return out
+	}
+	if p.Replicas != nil {
+		out["replicas"] = *p.Replicas
+	}
+	if p.ToRevision != nil {
+		out["to_revision"] = *p.ToRevision
+	}
+	if p.Container != "" {
+		out["container"] = p.Container
+	}
+	if p.CPURequest != "" {
+		out["cpu_request"] = p.CPURequest
+	}
+	if p.CPULimit != "" {
+		out["cpu_limit"] = p.CPULimit
+	}
+	if p.MemoryRequest != "" {
+		out["memory_request"] = p.MemoryRequest
+	}
+	if p.MemoryLimit != "" {
+		out["memory_limit"] = p.MemoryLimit
+	}
+	return out
+}
+
+// clone deep-copies the optional parameter pointers so records handed out by
+// the store cannot mutate each other.
+func (a ProposedAction) clone() ProposedAction {
+	out := a
+	if a.RequiresApproval != nil {
+		v := *a.RequiresApproval
+		out.RequiresApproval = &v
+	}
+	if a.Params != nil {
+		params := *a.Params
+		if params.Replicas != nil {
+			v := *params.Replicas
+			params.Replicas = &v
+		}
+		if params.ToRevision != nil {
+			v := *params.ToRevision
+			params.ToRevision = &v
+		}
+		out.Params = &params
+	}
+	return out
 }
 
 // AgentMeta is the agent-run metadata carried by the action message.

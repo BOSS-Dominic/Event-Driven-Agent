@@ -17,10 +17,10 @@ func TestKnownEvents(t *testing.T) {
 
 func TestEventVocabulary(t *testing.T) {
 	// The state machine events mirror the executor states; duplicate_delivery
-	// is the only non-transition event.
+	// and policy_denied are the non-transition events (neither changes state).
 	want := []string{
 		"proposed", "pending_approval", "approved", "rejected", "executed", "failed",
-		"duplicate_delivery",
+		"duplicate_delivery", "policy_denied",
 	}
 	if len(Events) != len(want) {
 		t.Fatalf("Events = %v, want %v", Events, want)

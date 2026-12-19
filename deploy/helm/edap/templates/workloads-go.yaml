@@ -320,6 +320,11 @@ spec:
       labels:
         {{- include "edap.podLabels" (dict "root" . "component" "executor") | nindent 8 }}
     spec:
+      {{- if .Values.executor.rbac.create }}
+      serviceAccountName: {{ include "edap.fullname" . }}-executor
+      {{- else if .Values.executor.serviceAccountName }}
+      serviceAccountName: {{ .Values.executor.serviceAccountName }}
+      {{- end }}
       containers:
         - name: executor
           image: "{{ .Values.images.executor.repository }}:{{ .Values.images.executor.tag }}"
@@ -348,6 +353,35 @@ spec:
               value: ":{{ .Values.executor.metricsPort }}"
             - name: EXECUTOR_AUTO_APPROVE
               value: {{ .Values.executor.autoApprove | quote }}
+            # Real Kubernetes execution is opt-in (default simulated). These
+            # env vars are only rendered in kubernetes mode so the simulated
+            # default stays exactly as before (no policy file / cluster access).
+            - name: EXECUTOR_BACKEND
+              value: {{ .Values.executor.backend | quote }}
+            {{- if eq .Values.executor.backend "kubernetes" }}
+            - name: EXECUTOR_POLICY_PATH
+              value: {{ .Values.executor.policyPath | quote }}
+            - name: EXECUTOR_ALLOWED_NAMESPACES
+              value: {{ .Values.executor.allowedNamespaces | quote }}
+            - name: EXECUTOR_VERIFY_TIMEOUT
+              value: {{ .Values.executor.verifyTimeout | quote }}
+            - name: EXECUTOR_VERIFY_POLL_INTERVAL
+              value: {{ .Values.executor.verifyPollInterval | quote }}
+            {{- end }}
+            {{- if .Values.executor.notifyWebhookURL }}
+            - name: EXECUTOR_NOTIFY_WEBHOOK_URL
+              value: {{ .Values.executor.notifyWebhookURL | quote }}
+            {{- end }}
+            {{- if .Values.executor.apiTokenSecretKey }}
+            # Optional bearer token for the approval API + /ui. The Secret is
+            # optional, so an absent key means local no-auth (the default).
+            - name: EXECUTOR_API_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.secrets.existingSecret | quote }}
+                  key: {{ .Values.executor.apiTokenSecretKey | quote }}
+                  optional: true
+            {{- end }}
             - name: RETRY_MAX_ATTEMPTS
               value: "3"
             - name: RETRY_BASE_BACKOFF
@@ -356,6 +390,11 @@ spec:
             - name: migrations
               mountPath: /migrations
               readOnly: true
+            {{- if eq .Values.executor.backend "kubernetes" }}
+            - name: remediation-policy
+              mountPath: /etc/edap/policies
+              readOnly: true
+            {{- end }}
           readinessProbe:
             httpGet:
               path: /healthz
@@ -374,6 +413,11 @@ spec:
         - name: migrations
           configMap:
             name: {{ include "edap.migrationsConfigMap" . }}
+        {{- if eq .Values.executor.backend "kubernetes" }}
+        - name: remediation-policy
+          configMap:
+            name: {{ .Values.executor.policy.existingConfigMap | default (printf "%s-remediation-policy" (include "edap.fullname" .)) }}
+        {{- end }}
 ---
 apiVersion: v1
 kind: Service

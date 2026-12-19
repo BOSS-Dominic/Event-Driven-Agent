@@ -10,30 +10,44 @@ import (
 	"time"
 
 	"github.com/BOSS-Dominic/Event-Driven-Agent/internal/audit"
+	"github.com/BOSS-Dominic/Event-Driven-Agent/internal/policy"
 )
 
-// ServiceConfig controls the approval policy and clock.
+// ServiceConfig controls the approval policy, remediation policy gate,
+// notifications and clock.
 type ServiceConfig struct {
 	// AutoApprove is the automated-evaluation mode (EXECUTOR_AUTO_APPROVE=true):
-	// every ingested action is approved and simulated immediately, including
+	// every ingested action is approved and executed immediately, including
 	// actions with requires_approval=true. Default false keeps human approval
-	// for requires_approval=true actions.
+	// for requires_approval=true actions. For the Kubernetes backend the OPA
+	// policy still gates the automated execution: a denied action is parked in
+	// pending_approval instead of being applied.
 	AutoApprove bool
+	// Policy is the OPA remediation policy gate. It is required for the
+	// Kubernetes backend (a missing evaluator fails closed: every execution is
+	// refused with a policy_denied audit row) and is ignored by the simulated
+	// backend, which never writes to Kubernetes.
+	Policy *policy.Evaluator
+	// Notifier receives pending/executed/failed lifecycle notifications after
+	// the state transaction commits. nil disables notifications.
+	Notifier Notifier
 	// Now overrides the clock in tests; nil means time.Now.
 	Now func() time.Time
 }
 
 // Service is the executor's domain layer. It owns the approval state machine,
-// the (simulated) execution, and the atomic write of state + audit through a
-// Store. The same Service is used by the Kafka processor (ingest) and the HTTP
-// API (approve/reject/read), so both paths apply identical rules.
+// the execution, and the atomic write of state + audit through a Store. The
+// same Service is used by the Kafka processor (ingest) and the HTTP API
+// (approve/reject/read), so both paths apply identical rules.
 type Service struct {
-	store   Store
-	exec    Executor
-	metrics *Metrics
-	logger  *slog.Logger
-	policy  ServiceConfig
-	now     func() time.Time
+	store    Store
+	exec     Executor
+	metrics  *Metrics
+	logger   *slog.Logger
+	policy   ServiceConfig
+	gate     *policy.Evaluator
+	notifier Notifier
+	now      func() time.Time
 }
 
 // NewService wires a Service. A nil Executor defaults to the simulated
@@ -52,11 +66,46 @@ func NewService(store Store, exec Executor, m *Metrics, cfg ServiceConfig, logge
 	if now == nil {
 		now = time.Now
 	}
-	return &Service{store: store, exec: exec, metrics: m, logger: logger, policy: cfg, now: now}
+	return &Service{
+		store:    store,
+		exec:     exec,
+		metrics:  m,
+		logger:   logger,
+		policy:   cfg,
+		gate:     cfg.Policy,
+		notifier: cfg.Notifier,
+		now:      now,
+	}
 }
 
 // AutoApprove reports whether automated-evaluation mode is enabled.
 func (s *Service) AutoApprove() bool { return s.policy.AutoApprove }
+
+// ExecutionMode reports the configured backend mode ("simulated" or
+// "kubernetes"), derived from the injected Executor.
+func (s *Service) ExecutionMode() string { return s.executionMode() }
+
+// executionMode derives the backend mode from the Executor implementation. An
+// unknown Executor (test doubles) is treated as simulated so the conservative
+// policy gate only applies to the explicitly opted-in Kubernetes backend.
+func (s *Service) executionMode() string {
+	if mode, ok := s.exec.(ExecutionModeReporter); ok {
+		if m := strings.TrimSpace(mode.ExecutionMode()); m != "" {
+			return m
+		}
+	}
+	return ExecutionModeSimulated
+}
+
+// BackendHealth checks the executor's external dependency (the Kubernetes API
+// for the real backend). Simulated execution has no external dependency, so it
+// is always healthy.
+func (s *Service) BackendHealth(ctx context.Context) error {
+	if hc, ok := s.exec.(HealthChecker); ok {
+		return hc.Health(ctx)
+	}
+	return nil
+}
 
 // approvalRoute applies the approval policy for an ingested action:
 //
@@ -119,7 +168,10 @@ func (s *Service) Ingest(ctx context.Context, msg ActionMessage, raw []byte, met
 		UpdatedAt: now,
 	}
 
-	var result IngestResult
+	var (
+		result       IngestResult
+		policyDenied bool
+	)
 	err := s.store.WithTx(ctx, func(tx Tx) error {
 		existing, err := tx.GetAction(ctx, rec.ActionID)
 		switch {
@@ -173,6 +225,31 @@ func (s *Service) Ingest(ctx context.Context, msg ActionMessage, raw []byte, met
 		}
 
 		if auto {
+			// The OPA policy gates every real execution, including automated
+			// approval. A denial never writes to Kubernetes; the action is
+			// parked in pending_approval so an operator can reject it (a later
+			// approve attempt is denied again).
+			pc, perr := s.checkPolicy(ctx, rec)
+			if perr != nil {
+				return perr
+			}
+			if pc.isPolicyDenied() {
+				policyDenied = true
+				if err := s.appendPolicyDeniedAudit(ctx, tx, rec, StateProposed, StateProposed, pc); err != nil {
+					return err
+				}
+				if err := s.transition(ctx, tx, &rec, StatePendingApproval, audit.ActorSystem, map[string]any{
+					"requires_approval": true,
+					"policy_denied":     true,
+					"execution_mode":    ExecutionModeKubernetes,
+					"note":              "automated execution denied by policy; awaiting human decision (approval will be denied again; reject to close)",
+				}, &transitions); err != nil {
+					return err
+				}
+				result = IngestResult{Action: rec, Created: true, Transitions: transitions}
+				return nil
+			}
+
 			decider, note := audit.ActorAutoApprove, "EXECUTOR_AUTO_APPROVE=true"
 			if source == ApprovalSourcePolicy {
 				decider, note = audit.ActorPolicy, "effective requires_approval=false"
@@ -181,15 +258,20 @@ func (s *Service) Ingest(ctx context.Context, msg ActionMessage, raw []byte, met
 			rec.ApprovalSource = source
 			rec.DecidedBy = decider
 			rec.DecisionNote = note
-			if err := s.transition(ctx, tx, &rec, StateApproved, decider, map[string]any{
+			approvedDetail := map[string]any{
 				"source": source,
 				"note":   note,
-			}, &transitions); err != nil {
+			}
+			if s.executionMode() == ExecutionModeKubernetes {
+				approvedDetail["execution_mode"] = ExecutionModeKubernetes
+				approvedDetail["policy"] = policyAuditDetail(pc)
+			}
+			if err := s.transition(ctx, tx, &rec, StateApproved, decider, approvedDetail, &transitions); err != nil {
 				return err
 			}
 			// A cancelled context aborts and rolls back; an execution error is
 			// persisted as the failed state.
-			if err := s.execute(ctx, tx, &rec, &transitions); err != nil {
+			if err := s.execute(ctx, tx, &rec, &transitions, pc); err != nil {
 				return err
 			}
 		} else {
@@ -216,6 +298,12 @@ func (s *Service) Ingest(ctx context.Context, msg ActionMessage, raw []byte, met
 	}
 
 	s.observe(result.Transitions, source)
+	if policyDenied {
+		s.metrics.PolicyDeniedTotal.Inc()
+		s.logger.Warn("action parked in pending_approval: OPA policy denied automated execution",
+			"action_id", result.Action.ActionID, "incident_id", result.Action.IncidentID,
+			"execution_mode", s.executionMode(), "approval_source", source)
+	}
 	switch State(result.Action.State) {
 	case StatePendingApproval:
 		s.logger.Info("action recorded, awaiting approval",
@@ -223,14 +311,19 @@ func (s *Service) Ingest(ctx context.Context, msg ActionMessage, raw []byte, met
 			"requires_approval", requiresApproval,
 			"topic", meta.Topic, "partition", meta.Partition, "offset", meta.Offset)
 	case StateExecuted:
-		s.logger.Info("action auto-approved and simulated",
+		s.observeExecution(result.Action)
+		s.logger.Info("action auto-approved and executed",
 			"action_id", result.Action.ActionID, "incident_id", result.Action.IncidentID,
-			"approval_source", source, "proposed_actions", len(result.Action.ProposedActions))
+			"approval_source", source, "execution_mode", result.Action.ExecutionMode,
+			"proposed_actions", len(result.Action.ProposedActions))
 	case StateFailed:
-		s.logger.Error("action auto-approved but simulated execution failed",
+		s.observeExecution(result.Action)
+		s.logger.Error("action auto-approved but execution failed",
 			"action_id", result.Action.ActionID, "incident_id", result.Action.IncidentID,
-			"approval_source", source, "error", result.Action.FailureReason)
+			"approval_source", source, "execution_mode", result.Action.ExecutionMode,
+			"error", result.Action.FailureReason)
 	}
+	s.notifyLifecycle(ctx, result.Action)
 	return result, nil
 }
 
@@ -278,7 +371,10 @@ func (s *Service) Approve(ctx context.Context, actionID, approver, note string) 
 	actor := normalizeActor(approver, audit.ActorAPI)
 	note = strings.TrimSpace(note)
 
-	var result DecisionResult
+	var (
+		result       DecisionResult
+		policyDenied bool
+	)
 	err := s.store.WithTx(ctx, func(tx Tx) error {
 		rec, err := tx.GetAction(ctx, actionID)
 		if err != nil {
@@ -288,18 +384,39 @@ func (s *Service) Approve(ctx context.Context, actionID, approver, note string) 
 
 		switch State(rec.State) {
 		case StatePendingApproval:
+			// The OPA policy is evaluated BEFORE the approval transition and
+			// before any Kubernetes write. A denial leaves the row in
+			// pending_approval, appends policy_denied and returns 403 to the
+			// caller; the operator can still reject the action.
+			pc, perr := s.checkPolicy(ctx, rec)
+			if perr != nil {
+				return perr
+			}
+			if pc.isPolicyDenied() {
+				policyDenied = true
+				if err := s.appendPolicyDeniedAudit(ctx, tx, rec, StatePendingApproval, StatePendingApproval, pc); err != nil {
+					return err
+				}
+				result = DecisionResult{Action: rec, Outcome: OutcomePolicyDenied, Transitions: transitions}
+				return nil
+			}
 			rec.DecidedBy = actor
 			rec.DecisionNote = note
 			rec.RejectReason = ""
 			rec.ApprovalSource = ApprovalSourceAPI
 			rec.AutoApproved = false
-			if err := s.transition(ctx, tx, &rec, StateApproved, actor, map[string]any{
+			approvedDetail := map[string]any{
 				"source": ApprovalSourceAPI,
 				"note":   note,
-			}, &transitions); err != nil {
+			}
+			if s.executionMode() == ExecutionModeKubernetes {
+				approvedDetail["execution_mode"] = ExecutionModeKubernetes
+				approvedDetail["policy"] = policyAuditDetail(pc)
+			}
+			if err := s.transition(ctx, tx, &rec, StateApproved, actor, approvedDetail, &transitions); err != nil {
 				return err
 			}
-			if err := s.execute(ctx, tx, &rec, &transitions); err != nil {
+			if err := s.execute(ctx, tx, &rec, &transitions, pc); err != nil {
 				return err
 			}
 			outcome := OutcomeExecuted
@@ -311,8 +428,22 @@ func (s *Service) Approve(ctx context.Context, actionID, approver, note string) 
 
 		case StateApproved:
 			// Recovery only: the approval is already recorded; finish execution
-			// at most once.
-			if err := s.execute(ctx, tx, &rec, &transitions); err != nil {
+			// at most once. Re-check the policy before writing: an approval
+			// recorded under different policy settings must not bypass a
+			// current denial.
+			pc, perr := s.checkPolicy(ctx, rec)
+			if perr != nil {
+				return perr
+			}
+			if pc.isPolicyDenied() {
+				policyDenied = true
+				if err := s.appendPolicyDeniedAudit(ctx, tx, rec, StateApproved, StateApproved, pc); err != nil {
+					return err
+				}
+				result = DecisionResult{Action: rec, Outcome: OutcomePolicyDenied, Transitions: transitions}
+				return nil
+			}
+			if err := s.execute(ctx, tx, &rec, &transitions, pc); err != nil {
 				return err
 			}
 			outcome := OutcomeExecuted
@@ -342,22 +473,96 @@ func (s *Service) Approve(ctx context.Context, actionID, approver, note string) 
 	}
 
 	s.observe(result.Transitions, result.ApprovalSource)
+	if policyDenied || result.Outcome == OutcomePolicyDenied {
+		s.metrics.PolicyDeniedTotal.Inc()
+		denied := &PolicyDeniedError{
+			ActionID: result.Action.ActionID,
+			Reasons:  []string{"denied by the remediation policy; see the policy_denied audit event for details"},
+			Policy:   s.policyName(),
+		}
+		if result.Action.State == string(StatePendingApproval) {
+			denied.Reasons = s.denialReasons(result.Action.ActionID)
+		}
+		s.logger.Warn("approve request denied by remediation policy",
+			"action_id", result.Action.ActionID, "incident_id", result.Action.IncidentID,
+			"approver", actor, "state", result.Action.State, "execution_mode", s.executionMode())
+		return result, denied
+	}
 	switch result.Outcome {
 	case OutcomeExecuted:
-		s.logger.Info("action approved and simulated",
+		s.observeExecution(result.Action)
+		s.logger.Info("action approved and executed",
 			"action_id", result.Action.ActionID, "incident_id", result.Action.IncidentID,
 			"approver", actor, "idempotent", result.Idempotent,
+			"execution_mode", result.Action.ExecutionMode,
+			"verified", verificationVerified(result.Action),
 			"executed_at", result.Action.ExecutedAt)
 	case OutcomeFailed:
-		s.logger.Error("action approved but simulated execution failed",
+		s.observeExecution(result.Action)
+		s.logger.Error("action approved but execution failed",
 			"action_id", result.Action.ActionID, "incident_id", result.Action.IncidentID,
-			"approver", actor, "error", result.Action.FailureReason)
+			"approver", actor, "execution_mode", result.Action.ExecutionMode,
+			"error", result.Action.FailureReason)
 	default:
-		s.logger.Info("approve request had no effect",
-			"action_id", result.Action.ActionID, "state", result.Action.State,
-			"outcome", result.Outcome, "idempotent", result.Idempotent)
+		if result.Outcome == OutcomeAlreadyExecuted || result.Outcome == OutcomeAlreadyFailed {
+			s.logger.Info("approve request had no effect",
+				"action_id", result.Action.ActionID, "state", result.Action.State,
+				"outcome", result.Outcome, "idempotent", result.Idempotent)
+		}
+	}
+	if result.Outcome == OutcomeExecuted || result.Outcome == OutcomeFailed {
+		s.notifyLifecycle(ctx, result.Action)
 	}
 	return result, nil
+}
+
+// policyName returns the configured policy package name for error reporting.
+func (s *Service) policyName() string {
+	if s.gate != nil {
+		return "edap.remediation"
+	}
+	return "unconfigured"
+}
+
+// denialReasons recovers the human-readable denial reasons from the
+// policy_denied audit row that was just committed, so the HTTP 403 body and
+// the PolicyDeniedError explain why. A failure to read them back degrades to a
+// generic reason (the denial itself is already committed and enforced).
+func (s *Service) denialReasons(actionID string) []string {
+	events, err := s.store.ListAudit(context.Background(), audit.Filter{ActionID: actionID, Event: audit.EventPolicyDenied, Limit: 1})
+	if err != nil || len(events) == 0 {
+		return []string{"denied by the remediation policy; see the policy_denied audit event for details"}
+	}
+	raw, ok := events[0].Detail["reasons"]
+	if !ok {
+		return []string{"denied by the remediation policy; see the policy_denied audit event for details"}
+	}
+	switch v := raw.(type) {
+	case []string:
+		if len(v) > 0 {
+			return v
+		}
+	case []any:
+		out := make([]string, 0, len(v))
+		for _, item := range v {
+			if str, ok := item.(string); ok && str != "" {
+				out = append(out, str)
+			}
+		}
+		if len(out) > 0 {
+			return out
+		}
+	}
+	return []string{"denied by the remediation policy; see the policy_denied audit event for details"}
+}
+
+// verificationVerified reports whether rec carries a verified verification
+// result (for logging).
+func verificationVerified(rec ActionRecord) bool {
+	if rec.Verification != nil {
+		return rec.Verification.Verified
+	}
+	return false
 }
 
 // Reject records a human rejection. Only pending_approval actions can be
@@ -466,34 +671,79 @@ func (s *Service) transition(ctx context.Context, tx Tx, rec *ActionRecord, to S
 	return nil
 }
 
-// execute runs the (simulated) executor for an action that was just approved
-// in the same transaction and persists executed or failed.
+// execute runs the executor for an action that was just approved in the same
+// transaction and persists executed or failed.
 //
-// A cancelled context is returned as an error so the transaction rolls back
-// instead of recording a bogus failure. Any other executor error is persisted
-// as the failed state (with the error as failure_reason).
-func (s *Service) execute(ctx context.Context, tx Tx, rec *ActionRecord, transitions *[]StateTransition) error {
+// Semantics:
+//   - a cancelled context before/outside execution is returned as an error so
+//     the transaction rolls back instead of recording a bogus failure;
+//   - a hard executor error is persisted as `failed` (with failure_reason and
+//     any partial result/verification the executor returned). The simulated
+//     backend returns a zero result on error, so its historical
+//     execution=null behaviour is preserved;
+//   - a Kubernetes verification failure (Verification.Verified=false) is
+//     persisted as `failed` with failure_reason="verification failed: ...",
+//     verification.rollback_needed=true and the execution result attached. It
+//     is NEVER persisted as executed;
+//   - only a verified result becomes `executed`.
+func (s *Service) execute(ctx context.Context, tx Tx, rec *ActionRecord, transitions *[]StateTransition, pc policyCheck) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
+	startedAt := s.now().UTC()
 	result, err := s.exec.Execute(ctx, *rec)
+	mode := s.executionMode()
+	// Decide whether the executor returned a meaningful partial result BEFORE
+	// filling in the default mode: a zero result (the simulated executor's
+	// error path) must keep Execution=nil.
+	hasData := executionResultHasData(result)
+	if result.ExecutionMode == "" {
+		result.ExecutionMode = mode
+	}
+	durationMs := int64(0)
+	if !result.StartedAt.IsZero() && !result.CompletedAt.IsZero() {
+		durationMs = result.CompletedAt.Sub(result.StartedAt).Milliseconds()
+	} else {
+		durationMs = s.now().UTC().Sub(startedAt).Milliseconds()
+	}
+	if durationMs < 0 {
+		durationMs = 0
+	}
+
 	if err != nil {
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
 		reason := err.Error()
 		rec.FailureReason = reason
-		rec.Execution = nil
-		return s.transition(ctx, tx, rec, StateFailed, audit.ActorExecutor, map[string]any{"error": reason}, transitions)
+		if hasData {
+			rec.Execution = &result
+			rec.Verification = result.Verification
+			rec.ExecutionMode = result.ExecutionMode
+		} else {
+			rec.Execution = nil
+			rec.Verification = nil
+			rec.ExecutionMode = mode
+		}
+		detail := s.executionAuditDetail(rec, pc, result, durationMs, "failed")
+		detail["error"] = reason
+		return s.transition(ctx, tx, rec, StateFailed, audit.ActorExecutor, detail, transitions)
 	}
 
 	rec.Execution = &result
+	rec.Verification = result.Verification
+	rec.ExecutionMode = result.ExecutionMode
 	rec.FailureReason = ""
-	return s.transition(ctx, tx, rec, StateExecuted, audit.ActorExecutor, map[string]any{
-		"simulated":    result.Simulated,
-		"summary":      result.Summary,
-		"action_count": len(result.Actions),
-	}, transitions)
+
+	if result.Verification != nil && !result.Verification.Verified {
+		reason := "verification failed: " + result.Verification.Summary
+		rec.FailureReason = reason
+		detail := s.executionAuditDetail(rec, pc, result, durationMs, "verification_failed")
+		detail["error"] = reason
+		return s.transition(ctx, tx, rec, StateFailed, audit.ActorExecutor, detail, transitions)
+	}
+	detail := s.executionAuditDetail(rec, pc, result, durationMs, "executed")
+	return s.transition(ctx, tx, rec, StateExecuted, audit.ActorExecutor, detail, transitions)
 }
 
 // observe feeds committed state transitions into Prometheus. It runs after the

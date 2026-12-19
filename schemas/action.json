@@ -48,7 +48,27 @@
               "action": {"type": "string"},
               "target": {"type": "string"},
               "reason": {"type": "string"},
-              "requires_approval": {"type": "boolean"}
+              "requires_approval": {"type": "boolean"},
+              "operation": {
+                "type": "string",
+                "enum": ["", "scale_deployment", "rollback_deployment", "patch_resources"],
+                "description": "Optional structured remediation operation. Empty means a text-only suggestion (simulated only). Only the three operations listed are executable by the opt-in Kubernetes backend; all still require human approval."
+              },
+              "namespace": {"type": "string", "description": "Target namespace for operation (required when operation is non-empty)."},
+              "deployment": {"type": "string", "description": "Target Deployment name for operation (required when operation is non-empty)."},
+              "params": {
+                "type": "object",
+                "description": "Operation parameters. scale_deployment: {replicas}. rollback_deployment: {to_revision?}. patch_resources: {container?, cpu_request?, cpu_limit?, memory_request?, memory_limit?}.",
+                "properties": {
+                  "replicas": {"type": "integer", "minimum": 0, "maximum": 10},
+                  "to_revision": {"type": "integer", "minimum": 1},
+                  "container": {"type": "string"},
+                  "cpu_request": {"type": "string"},
+                  "cpu_limit": {"type": "string"},
+                  "memory_request": {"type": "string"},
+                  "memory_limit": {"type": "string"}
+                }
+              }
             }
           }
         },

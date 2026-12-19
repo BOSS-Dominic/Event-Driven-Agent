@@ -1,0 +1,78 @@
+{{- /*
+Executor real-mode RBAC + policy ConfigMap (P0-A).
+
+The executor runs with EXECUTOR_BACKEND=simulated by default and then needs no
+Kubernetes permissions at all (it never talks to the API). Real execution is
+opt-in: set executor.backend=kubernetes and executor.rbac.create=true.
+
+The Role is deliberately NOT a ClusterRole and is bound only in the target
+namespace (executor.rbac.targetNamespace, default "faults"):
+  - apps/deployments + apps/replicasets: get/list/watch/patch/update
+  - core/pods: get/list/watch (post-execution verification lists pods; no write)
+It does not grant create/delete, secrets, pods/exec, or any access to
+kube-system/monitoring. The OPA policy (deploy/policies/remediation.rego)
+further restricts namespaces, operations and resource caps in code.
+
+The policy ConfigMap is rendered from files/policies/remediation.rego, which is
+a copy of deploy/policies/remediation.rego kept in sync by
+scripts/remediation/sync-helm-policy.ps1 (the same pattern the chart uses for
+the Postgres migrations). Set executor.policy.existingConfigMap to reuse a
+ConfigMap you manage yourself.
+*/ -}}
+{{- if .Values.executor.rbac.create }}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ include "edap.fullname" . }}-executor
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "edap.labels" . | nindent 4 }}
+    app.kubernetes.io/component: executor
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ include "edap.fullname" . }}-executor
+  namespace: {{ .Values.executor.rbac.targetNamespace }}
+  labels:
+    {{- include "edap.labels" . | nindent 4 }}
+    app.kubernetes.io/component: executor
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments", "replicasets"]
+    verbs: ["get", "list", "watch", "patch", "update"]
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ include "edap.fullname" . }}-executor
+  namespace: {{ .Values.executor.rbac.targetNamespace }}
+  labels:
+    {{- include "edap.labels" . | nindent 4 }}
+    app.kubernetes.io/component: executor
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ include "edap.fullname" . }}-executor
+subjects:
+  - kind: ServiceAccount
+    name: {{ include "edap.fullname" . }}-executor
+    namespace: {{ .Release.Namespace }}
+{{- end }}
+{{- if and (eq .Values.executor.backend "kubernetes") (not .Values.executor.policy.existingConfigMap) }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "edap.fullname" . }}-remediation-policy
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "edap.labels" . | nindent 4 }}
+    app.kubernetes.io/component: executor
+data:
+  remediation.rego: |
+{{ .Files.Get "files/policies/remediation.rego" | indent 4 }}
+{{- end }}

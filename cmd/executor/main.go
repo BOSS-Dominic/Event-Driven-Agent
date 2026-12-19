@@ -27,6 +27,7 @@ import (
 	"github.com/BOSS-Dominic/Event-Driven-Agent/internal/broker"
 	"github.com/BOSS-Dominic/Event-Driven-Agent/internal/config"
 	"github.com/BOSS-Dominic/Event-Driven-Agent/internal/executor"
+	"github.com/BOSS-Dominic/Event-Driven-Agent/internal/policy"
 	"github.com/BOSS-Dominic/Event-Driven-Agent/internal/telemetry"
 )
 
@@ -72,6 +73,33 @@ func run(logger *slog.Logger) error {
 	baseBackoff := config.Duration("RETRY_BASE_BACKOFF", 200*time.Millisecond)
 	retryDelay := config.Duration("RETRY_DELAY", time.Second)
 
+	// Real Kubernetes execution is strictly opt-in. Default is simulated, which
+	// never talks to a cluster. EXECUTOR_API_TOKEN and EXECUTOR_NOTIFY_WEBHOOK_URL
+	// are optional; both are treated as secrets and never logged.
+	backend := strings.ToLower(config.String("EXECUTOR_BACKEND", executor.ExecutionModeSimulated))
+	policyPath := config.String("EXECUTOR_POLICY_PATH", policy.DefaultPolicyPath)
+	allowedNamespaces := config.CSV("EXECUTOR_ALLOWED_NAMESPACES", strings.Join(policy.DefaultAllowedNamespaces, ","))
+	verifyTimeout := config.Duration("EXECUTOR_VERIFY_TIMEOUT", executor.DefaultVerifyTimeout)
+	verifyPollInterval := config.Duration("EXECUTOR_VERIFY_POLL_INTERVAL", executor.DefaultVerifyPollInterval)
+	apiToken := strings.TrimSpace(os.Getenv("EXECUTOR_API_TOKEN"))
+	notifyWebhookURL := strings.TrimSpace(os.Getenv("EXECUTOR_NOTIFY_WEBHOOK_URL"))
+
+	// Build the executor backend and the OPA policy gate before touching
+	// Postgres/Kafka: a bad EXECUTOR_BACKEND, a malformed Rego policy or an
+	// unusable kubeconfig must fail startup, not an individual approval.
+	backendExec, policyGate, err := buildExecutor(backend, policyPath, allowedNamespaces, verifyTimeout, verifyPollInterval, logger)
+	if err != nil {
+		return err
+	}
+	var notifier executor.Notifier
+	if notifyWebhookURL != "" {
+		webhook, nerr := executor.NewWebhookNotifier(notifyWebhookURL, executor.DefaultNotifyTimeout, logger)
+		if nerr != nil {
+			return fmt.Errorf("EXECUTOR_NOTIFY_WEBHOOK_URL: %w", nerr)
+		}
+		notifier = webhook
+	}
+
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
@@ -105,8 +133,10 @@ func run(logger *slog.Logger) error {
 	}()
 
 	m := executor.NewMetrics()
-	svc := executor.NewService(store, executor.NewSimulatedExecutor(), m, executor.ServiceConfig{
+	svc := executor.NewService(store, backendExec, m, executor.ServiceConfig{
 		AutoApprove: autoApprove,
+		Policy:      policyGate,
+		Notifier:    notifier,
 	}, logger)
 
 	gaugeCtx, cancelGauge := context.WithTimeout(ctx, 5*time.Second)
@@ -141,15 +171,24 @@ func run(logger *slog.Logger) error {
 	// any Kafka record is fetched. The HTTP approval API is as essential as the
 	// consumer: if it cannot bind, the process exits non-zero rather than
 	// silently parking every action in pending_approval.
-	api := executor.NewAPI(svc, logger)
+	api := executor.NewAPIWithConfig(svc, executor.APIConfig{Token: apiToken}, logger)
 	// Server spans for the approval API (POST /actions/{id}/approve|reject and
 	// the read endpoints). An incoming traceparent is honoured as the parent;
 	// otherwise the request starts its own trace. Pass-through when disabled.
+	//
+	// An approve request runs the Kubernetes write and its verification inside
+	// the request; with the real backend that can take up to
+	// EXECUTOR_VERIFY_TIMEOUT, so the write timeout is raised to cover the
+	// verification budget (the simulated backend keeps the 30s default).
+	writeTimeout := 30 * time.Second
+	if backend == executor.ExecutionModeKubernetes && verifyTimeout+15*time.Second > writeTimeout {
+		writeTimeout = verifyTimeout + 15*time.Second
+	}
 	httpSrv := &http.Server{
 		Handler:           telemetry.HTTPMiddleware(api.Handler()),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
-		WriteTimeout:      30 * time.Second,
+		WriteTimeout:      writeTimeout,
 		IdleTimeout:       60 * time.Second,
 	}
 	httpLn, err := net.Listen("tcp", httpAddr)
@@ -179,12 +218,25 @@ func run(logger *slog.Logger) error {
 		}
 	}()
 
-	logger.Info("executor started",
+	startupFields := []any{
 		"kafka_bootstrap", brokers, "actions_topic", actionsTopic, "group_id", groupID,
 		"dlq_topic", dlqTopic, "http_addr", httpAddr, "metrics_addr", metricsAddr,
 		"auto_approve", autoApprove, "migrations_dir", migrationsDir,
 		"max_attempts", maxAttempts, "postgres", "connected",
-		"tracing_enabled", telemetry.Enabled(), "otel_endpoint", telemetry.Endpoint())
+		"execution_mode", backend,
+		"api_auth_enabled", apiToken != "",
+		"notify_webhook_enabled", notifier != nil,
+		"tracing_enabled", telemetry.Enabled(), "otel_endpoint", telemetry.Endpoint(),
+	}
+	if backend == executor.ExecutionModeKubernetes {
+		startupFields = append(startupFields,
+			"policy_path", policyPath,
+			"allowed_namespaces", allowedNamespaces,
+			"verify_timeout", verifyTimeout.String(),
+			"verify_poll_interval", verifyPollInterval.String(),
+		)
+	}
+	logger.Info("executor started", startupFields...)
 
 	consumeErrCh := make(chan error, 1)
 	consumeDone := make(chan struct{})
@@ -332,6 +384,35 @@ func sleep(ctx context.Context, d time.Duration) bool {
 		return false
 	case <-timer.C:
 		return true
+	}
+}
+
+// buildExecutor selects and wires the executor backend. Simulated (default)
+// never touches Kubernetes and needs no policy. Kubernetes requires a valid
+// Rego policy (the gate) and a usable client config; both are validated here so
+// a misconfiguration fails process startup rather than an approval.
+func buildExecutor(backend, policyPath string, allowedNamespaces []string, verifyTimeout, verifyPollInterval time.Duration, logger *slog.Logger) (executor.Executor, *policy.Evaluator, error) {
+	switch backend {
+	case executor.ExecutionModeSimulated:
+		return executor.NewSimulatedExecutor(), nil, nil
+	case executor.ExecutionModeKubernetes:
+		if len(allowedNamespaces) == 0 {
+			return nil, nil, fmt.Errorf("EXECUTOR_ALLOWED_NAMESPACES must contain at least one namespace for EXECUTOR_BACKEND=kubernetes")
+		}
+		gate, err := policy.NewEvaluator(policyPath, allowedNamespaces, logger)
+		if err != nil {
+			return nil, nil, fmt.Errorf("load EXECUTOR_POLICY_PATH %q: %w", policyPath, err)
+		}
+		kube, err := executor.NewKubernetesExecutorFromEnv(executor.KubernetesConfig{
+			VerifyTimeout: verifyTimeout,
+			PollInterval:  verifyPollInterval,
+		}, logger)
+		if err != nil {
+			return nil, nil, err
+		}
+		return kube, gate, nil
+	default:
+		return nil, nil, fmt.Errorf("invalid EXECUTOR_BACKEND=%q (want %q or %q)", backend, executor.ExecutionModeSimulated, executor.ExecutionModeKubernetes)
 	}
 }
 

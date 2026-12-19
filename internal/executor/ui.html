@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EDAP remediation approval console</title>
+<style>
+  :root { color-scheme: light dark; --bg:#f6f7f9; --card:#fff; --ink:#1c2430; --muted:#5b6675; --line:#d9dee5; --accent:#1f6feb; --ok:#1a7f37; --warn:#9a6700; --bad:#cf222e; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0f141a; --card:#161d26; --ink:#e6edf3; --muted:#9aa7b4; --line:#2a3441; --accent:#58a6ff; --ok:#3fb950; --warn:#d29922; --bad:#f85149; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; padding: .8rem 1.25rem; background: var(--card); border-bottom: 1px solid var(--line); }
+  header h1 { font-size: 1.05rem; margin: 0 auto 0 0; }
+  main { max-width: 1180px; margin: 0 auto; padding: 1rem 1.25rem 3rem; }
+  .pill { display: inline-block; padding: .1rem .5rem; border: 1px solid var(--line); border-radius: 999px; font-size: .78rem; color: var(--muted); }
+  .pill.ok { color: var(--ok); border-color: var(--ok); }
+  .pill.bad { color: var(--bad); border-color: var(--bad); }
+  .pill.warn { color: var(--warn); border-color: var(--warn); }
+  button { font: inherit; border: 1px solid var(--line); background: var(--card); color: var(--ink); padding: .35rem .75rem; border-radius: 6px; cursor: pointer; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.danger { border-color: var(--bad); color: var(--bad); }
+  button:disabled { opacity: .5; cursor: default; }
+  input[type=text] { font: inherit; padding: .35rem .5rem; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--ink); }
+  h2 { font-size: .95rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 1.6rem 0 .6rem; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 1rem; margin-bottom: .8rem; }
+  .card.failed { border-left: 4px solid var(--bad); }
+  .card.executed { border-left: 4px solid var(--ok); }
+  .card.pending { border-left: 4px solid var(--accent); }
+  .row { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; }
+  .grow { flex: 1 1 auto; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: .82rem; }
+  .muted { color: var(--muted); }
+  .label { font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin-top: .7rem; }
+  .op { border: 1px dashed var(--line); border-radius: 8px; padding: .5rem .65rem; margin-top: .45rem; }
+  .op strong { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+  ul { margin: .25rem 0 .25rem 1.1rem; padding: 0; }
+  li { margin: .15rem 0; }
+  .banner { padding: .6rem .9rem; border-radius: 8px; margin-bottom: .8rem; border: 1px solid var(--line); background: var(--card); display: none; }
+  .banner.show { display: block; }
+  .banner.bad { border-color: var(--bad); color: var(--bad); }
+  .banner.ok { border-color: var(--ok); color: var(--ok); }
+  table { width: 100%; border-collapse: collapse; font-size: .84rem; }
+  th, td { text-align: left; vertical-align: top; padding: .4rem .5rem; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 600; }
+  .checks { font-size: .8rem; }
+  .checks .pass { color: var(--ok); }
+  .checks .fail { color: var(--bad); }
+  footer { color: var(--muted); font-size: .8rem; margin-top: 2rem; }
+  textarea { width: 100%; min-height: 3.2rem; font: inherit; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: .35rem .5rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>EDAP remediation approval console</h1>
+  <span id="modePill" class="pill">backend …</span>
+  <span id="authPill" class="pill">auth …</span>
+  <label class="muted">operator <input id="approver" type="text" value="operator-ui" size="14" autocomplete="off"></label>
+  <button id="refreshBtn" type="button">Refresh</button>
+</header>
+<main>
+  <div id="banner" class="banner"></div>
+
+  <h2>Pending approval <span id="pendingCount" class="muted"></span></h2>
+  <div id="pending"><div class="muted">Loading…</div></div>
+
+  <h2>Recent executions</h2>
+  <div id="recent"><div class="muted">Loading…</div></div>
+
+  <h2>Audit trail (newest first)</h2>
+  <div class="card"><div id="audit" class="muted">Loading…</div></div>
+
+  <footer>
+    Local operator console. Mutating calls are <code>POST /actions/{id}/approve</code> and
+    <code>POST /actions/{id}/reject</code>. With <code>EXECUTOR_API_TOKEN</code> set, this page
+    and its API calls require a bearer token; open <code>/ui?token=&lt;token&gt;</code> once.
+    No external assets are loaded.
+  </footer>
+</main>
+<script>
+(function () {
+  "use strict";
+
+  // --- token bootstrap: accept ?token= once, keep it in localStorage, strip it from the URL.
+  var qs = new URLSearchParams(window.location.search);
+  var token = qs.get("token") || "";
+  if (token) {
+    try { window.localStorage.setItem("edap_executor_token", token); } catch (e) {}
+    qs.delete("token");
+    var clean = window.location.pathname + (qs.toString() ? "?" + qs.toString() : "") + window.location.hash;
+    try { window.history.replaceState(null, "", clean); } catch (e) {}
+  } else {
+    try { token = window.localStorage.getItem("edap_executor_token") || ""; } catch (e) {}
+  }
+
+  var el = function (id) { return document.getElementById(id); };
+  var esc = function (v) {
+    return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) {
+      return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c];
+    });
+  };
+  var fmtTime = function (s) {
+    if (!s) return "";
+    var d = new Date(s);
+    return isNaN(d.getTime()) ? String(s) : d.toISOString().replace("T", " ").replace(/\.\d+Z$/, "Z");
+  };
+  var banner = function (msg, kind) {
+    var b = el("banner");
+    if (!msg) { b.className = "banner"; b.textContent = ""; return; }
+    b.className = "banner show " + (kind || "");
+    b.textContent = msg;
+  };
+
+  async function api(path, opts) {
+    opts = opts || {};
+    var headers = Object.assign({ "Accept": "application/json" }, opts.headers || {});
+    if (token) headers["Authorization"] = "Bearer " + token;
+    if (opts.body) headers["Content-Type"] = "application/json";
+    var resp = await fetch(path, { method: opts.method || "GET", headers: headers, body: opts.body ? JSON.stringify(opts.body) : undefined, cache: "no-store" });
+    var text = await resp.text();
+    var data = null;
+    try { data = text ? JSON.parse(text) : null; } catch (e) { data = { raw: text }; }
+    if (!resp.ok) {
+      var err = new Error((data && (data.message || data.error)) || ("HTTP " + resp.status));
+      err.status = resp.status;
+      err.data = data;
+      throw err;
+    }
+    return data;
+  }
+
+  function paramsText(params) {
+    if (!params) return "";
+    return Object.keys(params).map(function (k) { return k + "=" + params[k]; }).join(", ");
+  }
+
+  function renderOps(actions) {
+    if (!actions || !actions.length) return '<div class="muted">no proposed actions</div>';
+    return actions.map(function (a) {
+      var structured = a.operation ? "" :
+        '<div class="muted" style="margin-top:.3rem">text-only suggestion (simulated backend only; the kubernetes backend refuses it)</div>';
+      var target = "";
+      if (a.namespace || a.deployment) target = '<div class="mono muted">' + esc(a.namespace || "?") + '/' + esc(a.deployment || "?") + '</div>';
+      return '<div class="op">' +
+        '<div><strong>' + esc(a.operation || "text-only") + '</strong> ' + target + '</div>' +
+        (a.operation ? '<div class="mono muted">params: ' + esc(paramsText(a.params) || "(none)") + '</div>' : "") +
+        '<div>"' + esc(a.action || "") + '"' + (a.target ? ' — target <span class="mono">' + esc(a.target) + '</span>' : "") + '</div>' +
+        (a.reason ? '<div class="muted">reason: ' + esc(a.reason) + '</div>' : "") +
+        (a.requires_approval ? '<div class="muted">requires approval</div>' : "") +
+        structured +
+        '</div>';
+    }).join("");
+  }
+
+  function renderDiagnosis(rec) {
+    var d = rec.diagnosis;
+    if (!d) return '<div class="muted">no diagnosis embedded</div>';
+    var evidence = (d.evidence || []).map(function (ev) {
+      return '<li><span class="mono">' + esc(ev.source) + '</span>: ' + esc(ev.detail) + '</li>';
+    }).join("");
+    return '<div><span class="label">Root cause</span><div>' + esc(d.root_cause || "") + '</div></div>' +
+      '<div class="muted">status ' + esc(d.status || "?") + ' · confidence ' + esc(d.confidence) + '</div>' +
+      (evidence ? '<div class="label">Evidence</div><ul>' + evidence + '</ul>' : "");
+  }
+
+  function renderVerification(v) {
+    if (!v) return "";
+    var cls = v.verified ? "ok" : "bad";
+    var checks = (v.checks || []).map(function (c) {
+      return '<li class="' + (c.passed ? "pass" : "fail") + '">' + (c.passed ? "PASS" : "FAIL") + ' <span class="mono">' + esc(c.name) + '</span>' +
+        (c.detail ? ' — ' + esc(c.detail) : "") + '</li>';
+    }).join("");
+    return '<div class="label">Verification</div>' +
+      '<div><span class="pill ' + cls + '">' + (v.verified ? "verified" : "verification failed") + '</span> ' +
+      (v.rollback_needed ? '<span class="pill bad">rollback needed</span> ' : "") +
+      '<span class="muted">' + esc(v.duration_ms) + ' ms</span></div>' +
+      (v.summary ? '<div>' + esc(v.summary) + '</div>' : "") +
+      (checks ? '<ul class="checks">' + checks + '</ul>' : "");
+  }
+
+  function renderPending(rec) {
+    // rec.message is the original action message. Postgres JSONB / the API
+    // return it as an object; a string is accepted too (defensive).
+    var msg = null;
+    try { msg = typeof rec.message === "string" ? JSON.parse(rec.message) : rec.message; } catch (e) {}
+    var diag = (msg && msg.diagnosis) || {};
+    var ops = (rec.proposed_actions || []);
+    var actionKey = rec.action_id;
+    return '<div class="card pending" data-action="' + esc(actionKey) + '">' +
+      '<div class="row"><span class="pill warn">pending_approval</span>' +
+      '<span class="mono">' + esc(rec.action_id) + '</span>' +
+      '<span class="muted">incident <span class="mono">' + esc(rec.incident_id) + '</span></span>' +
+      '<span class="grow"></span><span class="muted">created ' + esc(fmtTime(rec.created_at)) + '</span></div>' +
+      renderDiagnosis({ diagnosis: diag, proposed_actions: ops }) +
+      '<div class="label">Proposed operations</div>' + renderOps(ops) +
+      '<div class="label">Decision</div>' +
+      '<div class="row"><input type="text" class="note" placeholder="decision note (optional)" size="38" data-note="' + esc(actionKey) + '">' +
+      '<button class="primary" type="button" data-approve="' + esc(actionKey) + '">Approve &amp; execute</button>' +
+      '<button class="danger" type="button" data-reject="' + esc(actionKey) + '">Reject</button>' +
+      '<span class="muted status" id="status-' + esc(actionKey) + '"></span></div>' +
+      '<div class="muted" style="margin-top:.4rem">Approving triggers the OPA policy check first; a denied approval returns 403 and leaves the action pending.</div>' +
+      '</div>';
+  }
+
+  function renderRecent(rec) {
+    var mode = rec.execution_mode || "";
+    var state = rec.state;
+    var cls = state === "failed" ? "failed" : (state === "executed" ? "executed" : "");
+    var detail = "";
+    if (state === "failed") {
+      detail += '<div class="label">Failure</div><div class="mono">' + esc(rec.failure_reason || "(no failure reason)") + '</div>';
+    }
+    if (rec.execution) {
+      detail += '<div class="label">Execution' + (mode ? ' <span class="pill">' + esc(mode) + '</span>' : "") + '</div>' +
+        '<div>' + esc(rec.execution.summary || "") + '</div>';
+      (rec.execution.actions || []).forEach(function (s) {
+        detail += '<div class="mono muted">[' + esc(s.operation || "text") + '] ' + esc(s.result || "") + '</div>';
+      });
+    }
+    detail += renderVerification(rec.verification || (rec.execution && rec.execution.verification));
+    return '<div class="card ' + cls + '">' +
+      '<div class="row"><span class="pill ' + (state === "failed" ? "bad" : (state === "executed" ? "ok" : "")) + '">' + esc(state) + '</span>' +
+      '<span class="mono">' + esc(rec.action_id) + '</span>' +
+      '<span class="muted">incident <span class="mono">' + esc(rec.incident_id) + '</span></span>' +
+      '<span class="grow"></span><span class="muted">' +
+      (state === "executed" ? "executed " + esc(fmtTime(rec.executed_at)) : "") +
+      (state === "failed" ? "failed " + esc(fmtTime(rec.failed_at)) : "") +
+      (state === "rejected" ? "rejected " + esc(fmtTime(rec.rejected_at)) : "") +
+      '</span></div>' + detail + '</div>';
+  }
+
+  function renderAudit(events) {
+    if (!events || !events.length) return '<div class="muted">no audit events</div>';
+    var rows = events.map(function (ev) {
+      var detail = ev.detail || {};
+      var bits = [];
+      if (detail.execution_mode) bits.push("mode=" + detail.execution_mode);
+      if (detail.operation) bits.push("operation=" + detail.operation);
+      if (detail.reasons) bits.push("reasons=" + (Array.isArray(detail.reasons) ? detail.reasons.join("; ") : detail.reasons));
+      if (detail.error) bits.push("error=" + detail.error);
+      if (detail.verification && typeof detail.verification === "object") bits.push("verified=" + detail.verification.verified + (detail.verification.rollback_needed ? " rollback_needed=true" : ""));
+      if (typeof detail.mttr_seconds === "number") bits.push("mttr=" + detail.mttr_seconds.toFixed(1) + "s");
+      if (detail.rollback) bits.push("rollback=true");
+      if (typeof detail.duration_ms === "number") bits.push("duration_ms=" + detail.duration_ms);
+      if (detail.source && ev.event === "approved") bits.push("source=" + detail.source);
+      if (detail.actor_label) bits.push(detail.actor_label);
+      var summary = bits.length ? bits.join(" · ") : JSON.stringify(detail).slice(0, 220);
+      return '<tr><td class="mono">' + esc(ev.id) + '</td><td><span class="pill' + (ev.event === "policy_denied" || ev.event === "failed" ? " bad" : (ev.event === "executed" ? " ok" : "")) + '">' + esc(ev.event) + '</span></td>' +
+        '<td class="mono">' + esc(ev.action_id) + '</td><td>' + esc(ev.actor || "") + '</td>' +
+        '<td class="muted">' + esc(fmtTime(ev.created_at)) + '</td><td>' + esc(summary) + '</td></tr>';
+    }).join("");
+    return '<table><thead><tr><th>#</th><th>event</th><th>action</th><th>actor</th><th>time</th><th>detail</th></tr></thead><tbody>' + rows + '</tbody></table>';
+  }
+
+  async function refresh() {
+    try {
+      var health = await api("/healthz");
+      el("modePill").textContent = "backend: " + (health.execution_mode || "?");
+      el("modePill").className = "pill " + (health.execution_mode === "kubernetes" ? "warn" : "ok");
+      el("authPill").textContent = health.auth_enabled ? "auth: bearer token" : "auth: local (no token)";
+      el("authPill").className = "pill " + (health.auth_enabled ? "ok" : "warn");
+    } catch (e) { /* healthz is unauthenticated; ignore */ }
+
+    try {
+      var pending = await api("/actions?state=pending_approval&limit=50");
+      el("pendingCount").textContent = "(" + pending.count + ")";
+      el("pending").innerHTML = pending.count ? pending.actions.map(renderPending).join("") :
+        '<div class="card muted">No actions are waiting for approval.</div>';
+    } catch (e) {
+      el("pending").innerHTML = '<div class="card muted">Could not load pending actions: ' + esc(e.message) + '</div>';
+      if (e.status === 401) banner("Unauthorized: this executor requires a bearer token. Reload /ui?token=<token>.", "bad");
+    }
+
+    try {
+      var recent = await api("/actions?limit=30");
+      var done = (recent.actions || []).filter(function (r) { return r.state === "executed" || r.state === "failed" || r.state === "rejected"; }).slice(0, 12);
+      el("recent").innerHTML = done.length ? done.map(renderRecent).join("") : '<div class="card muted">No executed, failed or rejected actions yet.</div>';
+    } catch (e) {
+      el("recent").innerHTML = '<div class="card muted">Could not load recent actions: ' + esc(e.message) + '</div>';
+    }
+
+    try {
+      var audit = await api("/audit?limit=60");
+      el("audit").innerHTML = renderAudit(audit.events || []);
+    } catch (e) {
+      el("audit").innerHTML = '<div class="muted">Could not load audit trail: ' + esc(e.message) + '</div>';
+    }
+
+    // Keep entered decision notes across a refresh.
+    document.querySelectorAll("input[data-note]").forEach(function (input) {
+      input.addEventListener("input", function () { notes[input.getAttribute("data-note")] = input.value; });
+      if (notes[input.getAttribute("data-note")]) input.value = notes[input.getAttribute("data-note")];
+    });
+  }
+
+  var notes = {};
+
+  function setStatus(id, msg, kind) {
+    var s = el("status-" + id);
+    if (!s) return;
+    s.textContent = msg;
+    s.style.color = kind === "bad" ? "var(--bad)" : (kind === "ok" ? "var(--ok)" : "");
+  }
+
+  async function decide(id, kind) {
+    var approver = (el("approver").value || "operator-ui").trim();
+    var noteEl = document.querySelector('input[data-note="' + (window.CSS && CSS.escape ? CSS.escape(id) : id) + '"]');
+    var note = noteEl ? noteEl.value.trim() : "";
+    if (kind === "reject" && !note) {
+      note = window.prompt("Reason for rejecting this action:", "rejected from approval console") || "";
+      if (!note.trim()) return;
+    }
+    setStatus(id, kind === "approve" ? "Approving…" : "Rejecting…", "");
+    try {
+      var body = { approver: approver };
+      if (kind === "approve") body.note = note; else body.reason = note;
+      var res = await api("/actions/" + encodeURIComponent(id) + "/" + (kind === "approve" ? "approve" : "reject"), { method: "POST", body: body });
+      var outcome = res.outcome || "done";
+      var msg = outcome;
+      if (res.action && res.action.verification) {
+        msg += " · verification=" + (res.action.verification.verified ? "verified" : "FAILED") +
+          (res.action.verification.rollback_needed ? " (rollback needed)" : "");
+      }
+      banner("Action " + id + ": " + msg, (res.action && res.action.state === "failed") ? "bad" : "ok");
+      delete notes[id];
+      await refresh();
+    } catch (e) {
+      var d = e.data || {};
+      if (d.error === "policy_denied") {
+        setStatus(id, "403 policy_denied — " + (d.reasons || []).join("; "), "bad");
+        banner("OPA policy denied the approval for " + id + " (HTTP 403). State is still pending_approval; the policy_denied audit row was written and no Kubernetes write happened. Reasons: " + (d.reasons || []).join("; "), "bad");
+      } else {
+        setStatus(id, "error: " + e.message, "bad");
+        banner("Request failed: " + e.message, "bad");
+      }
+    }
+  }
+
+  document.addEventListener("click", function (ev) {
+    var t = ev.target;
+    if (!t || !t.getAttribute) return;
+    var approve = t.getAttribute("data-approve");
+    if (approve) { decide(approve, "approve"); return; }
+    var reject = t.getAttribute("data-reject");
+    if (reject) { decide(reject, "reject"); return; }
+  });
+  el("refreshBtn").addEventListener("click", function () { banner(""); refresh(); });
+
+  refresh();
+  window.setInterval(function () {
+    if (document.hidden) return;
+    // Do not clobber an in-flight decision (button disabled-ish status text).
+    if (document.querySelector(".status") && Array.from(document.querySelectorAll(".status")).some(function (s) { return /…$/.test(s.textContent || ""); })) return;
+    refresh();
+  }, 10000);
+})();
+</script>
+</body>
+</html>

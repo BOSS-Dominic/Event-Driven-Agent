@@ -10,7 +10,9 @@ import "time"
 
 // Event names. Every state transition is recorded under the name of the state
 // it enters; duplicate_delivery records a redelivered action_id that caused no
-// state change.
+// state change, and policy_denied records an OPA policy denial that blocked an
+// execution attempt without changing the action state (it stays
+// pending_approval so an operator can still reject it).
 const (
 	EventProposed          = "proposed"
 	EventPendingApproval   = "pending_approval"
@@ -19,6 +21,7 @@ const (
 	EventExecuted          = "executed"
 	EventFailed            = "failed"
 	EventDuplicateDelivery = "duplicate_delivery"
+	EventPolicyDenied      = "policy_denied"
 )
 
 // Actors for automated transitions. A human/API decision carries the approver
@@ -41,6 +44,7 @@ var Events = []string{
 	EventExecuted,
 	EventFailed,
 	EventDuplicateDelivery,
+	EventPolicyDenied,
 }
 
 // IsKnownEvent reports whether event is one of the recorded event names.

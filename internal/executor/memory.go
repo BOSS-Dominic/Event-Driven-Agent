@@ -186,12 +186,8 @@ func cloneAction(rec ActionRecord) ActionRecord {
 	out := rec
 	if rec.ProposedActions != nil {
 		out.ProposedActions = make([]ProposedAction, len(rec.ProposedActions))
-		copy(out.ProposedActions, rec.ProposedActions)
-		for i := range out.ProposedActions {
-			if rec.ProposedActions[i].RequiresApproval != nil {
-				v := *rec.ProposedActions[i].RequiresApproval
-				out.ProposedActions[i].RequiresApproval = &v
-			}
+		for i := range rec.ProposedActions {
+			out.ProposedActions[i] = rec.ProposedActions[i].clone()
 		}
 	} else {
 		out.ProposedActions = []ProposedAction{}
@@ -206,13 +202,36 @@ func cloneAction(rec ActionRecord) ActionRecord {
 		} else {
 			exec.Actions = []SimulatedStep{}
 		}
+		exec.Verification = cloneVerification(rec.Execution.Verification)
 		out.Execution = &exec
+	}
+	out.Verification = cloneVerification(rec.Verification)
+	if out.Verification == nil && out.Execution != nil {
+		out.Verification = cloneVerification(out.Execution.Verification)
+	}
+	if out.ExecutionMode == "" && out.Execution != nil {
+		out.ExecutionMode = out.Execution.ExecutionMode
 	}
 	out.ApprovedAt = cloneTime(rec.ApprovedAt)
 	out.RejectedAt = cloneTime(rec.RejectedAt)
 	out.ExecutedAt = cloneTime(rec.ExecutedAt)
 	out.FailedAt = cloneTime(rec.FailedAt)
 	return out
+}
+
+// cloneVerification deep-copies a verification result (nil-safe).
+func cloneVerification(v *VerificationResult) *VerificationResult {
+	if v == nil {
+		return nil
+	}
+	out := *v
+	if v.Checks != nil {
+		out.Checks = append([]VerificationCheck(nil), v.Checks...)
+	} else {
+		out.Checks = nil
+	}
+	out.VerifiedAt = cloneTime(v.VerifiedAt)
+	return &out
 }
 
 func cloneAudit(ev audit.Event) audit.Event {
