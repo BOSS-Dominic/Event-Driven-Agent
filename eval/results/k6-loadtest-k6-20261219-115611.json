@@ -1,0 +1,569 @@
+{
+  "run_id": "k6-20261219-115611",
+  "started_at": "2026-12-19T11:56:14.053Z",
+  "finished_at": "2026-12-19T11:57:42.631Z",
+  "parameters": {
+    "gateway_url": "http://127.0.0.1:18000",
+    "webhook_path": "/webhook",
+    "unique_fingerprints": 6,
+    "events_per_fingerprint": 40,
+    "unique_events": 240,
+    "duplicates": 60,
+    "total_events": 300,
+    "rate": 10,
+    "duration_seconds": 30,
+    "window_base_ms": 1797681300000,
+    "window_start": "2026-12-19T11:55:00Z",
+    "k6_version": "k6.exe v1.8.3 (go1.27.5, windows/amd64)",
+    "k6_install_method": "go install go.k6.io/k6@latest (go1.27.5, GOPATH/GOCACHE/GOBIN under logs/k6, GOPROXY=https://goproxy.cn,https://proxy.golang.org,direct)",
+    "k6_binary": "I:\\DATA\\\u5b66\u4e60\\\u4e2a\u4eba\u9879\u76ee\\event-driven-agent\\logs\\k6\\bin\\k6.exe",
+    "run_fingerprint_prefix": "run=k6-20261219-115611"
+  },
+  "k6": {
+    "exit_code": 0,
+    "wall_seconds": 33.45,
+    "summary": {
+      "http_reqs": {
+        "count": 300,
+        "rate": 9.999891501177213
+      },
+      "http_req_duration": {
+        "min": 10.7301,
+        "med": 12.2631,
+        "max": 39.5499,
+        "p(90)": 16.32111,
+        "p(95)": 18.90091,
+        "p(99)": 24.21227199999992,
+        "avg": 13.313604333333329,
+        "thresholds": {
+          "p(95)<500": false,
+          "p(99)<1000": false
+        }
+      },
+      "http_req_failed_rate": 0,
+      "iterations": {
+        "count": 301,
+        "rate": 10.033224472847804
+      },
+      "dropped_iterations": 0.0,
+      "events_offered": 300.0,
+      "events_sent": 300.0,
+      "events_accepted": 300.0,
+      "events_ignored": 0.0,
+      "events_network_errors": 0.0,
+      "duplicate_deliveries_planned": 60.0,
+      "gateway_2xx": 300.0,
+      "gateway_503": 0.0,
+      "gateway_4xx": 0.0,
+      "gateway_other": 0.0,
+      "webhook_latency_ms": {
+        "max": 39,
+        "p(90)": 16,
+        "p(95)": 19,
+        "p(99)": 25.079999999999927,
+        "avg": 13.263333333333334,
+        "min": 11,
+        "med": 12
+      }
+    },
+    "raw_points": {
+      "http_req_duration_points": 300,
+      "webhook_latency_points": 300
+    }
+  },
+  "throughput": {
+    "achieved_rps": 9.999891501177213,
+    "http_requests": 300,
+    "offered_events_per_second": 10.0,
+    "test_run_duration_s": 30.0
+  },
+  "latency_ms": {
+    "p50": 12.2631,
+    "p95": 18.90091,
+    "p99": 24.21227199999992,
+    "avg": 13.313604333333329,
+    "min": 10.7301,
+    "max": 39.5499,
+    "raw_p50": 12.263,
+    "raw_p95": 18.901,
+    "raw_p99": 24.212,
+    "raw_count": 300,
+    "webhook_p50": 12.0,
+    "webhook_p95": 19.0,
+    "webhook_p99": 25.08,
+    "webhook_count": 300,
+    "method": "k6 summary export (k6 statistic); raw values recomputed from `--out json` with linear interpolation. webhook_latency_ms is measured client-side in the k6 iteration (Date.now around the POST)."
+  },
+  "gateway": {
+    "requests": {
+      "2xx": 300.0,
+      "503": 0.0,
+      "4xx": 0.0,
+      "other": 0.0
+    },
+    "events_sent": 300.0,
+    "events_accepted": 300.0,
+    "events_rejected": 0.0,
+    "events_network_errors": 0.0,
+    "events_ignored": 0.0,
+    "metrics_delta": {
+      "webhook_requests": {
+        "accepted": 301.0
+      },
+      "events_produced": {
+        "consumer_lag": 50.0,
+        "crashloop_backoff": 50.0,
+        "http_5xx": 50.0,
+        "image_pull_backoff": 50.0,
+        "oom_killed": 50.0,
+        "pod_pending": 50.0,
+        "pvc_pending": 0.0,
+        "ttft_degradation": 0.0
+      },
+      "produce_errors": {},
+      "alerts_ignored": 1.0
+    }
+  },
+  "kafka": {
+    "raw_events": {
+      "before": {
+        "total": 29009.0,
+        "partitions": {
+          "0": 9176.0,
+          "1": 10538.0,
+          "2": 9295.0
+        }
+      },
+      "after": {
+        "total": 29309.0,
+        "partitions": {
+          "0": 9376.0,
+          "1": 10588.0,
+          "2": 9345.0
+        }
+      },
+      "growth_total": 300.0,
+      "from_this_run": 300,
+      "from_this_run_distinct_event_ids": 240,
+      "from_this_run_redelivery_records": 60,
+      "from_this_run_recorded_event_ids_expected": 240,
+      "from_this_run_expected_event_ids": 240,
+      "from_other_producers": 0.0,
+      "external_records_sample": []
+    },
+    "incidents_topic_growth": 6.0,
+    "actions_topic_growth": 6.0,
+    "dead_letter_topic_growth": 0.0,
+    "consumer_lag": {
+      "aggregator": {
+        "before": 0.0,
+        "peak": 0.0,
+        "at_aggregator_drain": 0.0,
+        "final": 0.0
+      },
+      "aggregator-k8s": {
+        "before": 14.0,
+        "peak": 314.0,
+        "at_aggregator_drain": 0.0,
+        "final": 0.0
+      },
+      "agent-k8s": {
+        "before": 0.0,
+        "peak": 6.0,
+        "at_aggregator_drain": 4.0,
+        "final": 0.0
+      },
+      "executor": {
+        "before": 0.0,
+        "peak": 1.0,
+        "at_aggregator_drain": 0.0,
+        "final": 0.0
+      }
+    },
+    "kind_aggregator": {
+      "activated": false,
+      "peak_replicas": 0,
+      "samples": 16,
+      "hold": {
+        "enabled": true,
+        "engaged": true,
+        "replicas_before": 0,
+        "paused_before": false,
+        "offset_reset": {
+          "exit_code": 0,
+          "output_tail": "GROUP                          TOPIC                          PARTITION  NEW-OFFSET     aggregator-k8s                 raw_events                     1          10588          aggregator-k8s                 raw_events                     0          9376           aggregator-k8s                 raw_events                     2          9345"
+        },
+        "lag_after_reset": 0.0,
+        "unpaused": true,
+        "paused_after": false,
+        "notes": [
+          "kind aggregator replicas after release: 0"
+        ]
+      },
+      "prometheus_after": {
+        "host_aggregator_lag": 0.0,
+        "kind_aggregator_lag": 0.0,
+        "kind_aggregator_processed": null,
+        "kind_aggregator_incidents": null,
+        "kind_aggregator_dead_letters": null
+      }
+    },
+    "external_other_producers": {
+      "records": 0.0,
+      "fingerprints": []
+    }
+  },
+  "aggregator": {
+    "host_metrics_delta": {
+      "processed": 6.0,
+      "suppressed": 234.0,
+      "duplicate": 60.0,
+      "incidents_produced": 6.0,
+      "dead_letters": 0.0,
+      "retries": 0.0,
+      "lag_poll_errors": 0.0,
+      "total": 300.0
+    },
+    "attributed_to_run": {
+      "processed": 6,
+      "suppressed": 234,
+      "duplicate": 60,
+      "total": 300,
+      "incidents_produced": 6,
+      "dead_letters": 0,
+      "method": "Redis window keys -> processed/incidents; Kafka raw range -> distinct event_ids, redelivery records, suppressed; aggregator log -> incident ids. Independent of concurrent external traffic."
+    },
+    "other_traffic_outcomes": {
+      "processed": 0.0,
+      "suppressed": 0.0,
+      "duplicate": 0.0,
+      "total": 0.0
+    },
+    "redis": {
+      "window_keys_found": 6,
+      "window_keys_expected": 6,
+      "processed_event_ids_found": 240,
+      "processed_event_ids_expected": 240,
+      "errors": []
+    },
+    "incidents": [
+      {
+        "fingerprint": "alertname=KubeHTTP5xxFault;instance=k6-load-k6-20261219-115611-3;route=/api;run=k6-20261219-115611;service=fault-http;severity=warning",
+        "type": "http_5xx",
+        "window_start": "2026-12-19T11:55:00Z",
+        "incident_id": "6531390e-2b98-55b3-b77d-49656175dab6",
+        "action_id": "2fb9ef46-8655-5529-804e-fcd9074e6a5d",
+        "records": 50,
+        "distinct_event_ids": 40,
+        "in_aggregator_log": true
+      },
+      {
+        "fingerprint": "alertname=KubeKafkaConsumerLagFault;group=aggregator;instance=k6-load-k6-20261219-115611-4;run=k6-20261219-115611;severity=warning;topic=raw_events",
+        "type": "consumer_lag",
+        "window_start": "2026-12-19T11:55:00Z",
+        "incident_id": "fe2dbe69-3941-5210-8176-3ef2dd980a9e",
+        "action_id": "d1eaee12-5f9d-52e4-85ac-986ba4487724",
+        "records": 50,
+        "distinct_event_ids": 40,
+        "in_aggregator_log": true
+      },
+      {
+        "fingerprint": "alertname=KubePodCrashLoopFault;container=app;namespace=faults;pod=k6-load-k6-20261219-115611-1;run=k6-20261219-115611;severity=warning",
+        "type": "crashloop_backoff",
+        "window_start": "2026-12-19T11:55:00Z",
+        "incident_id": "22bb0543-97cf-50e0-a773-6c26ed871787",
+        "action_id": "85101077-2573-5f17-af9e-286cbefd6e49",
+        "records": 50,
+        "distinct_event_ids": 40,
+        "in_aggregator_log": true
+      },
+      {
+        "fingerprint": "alertname=KubePodImagePullFault;container=app;namespace=faults;pod=k6-load-k6-20261219-115611-5;run=k6-20261219-115611;severity=warning",
+        "type": "image_pull_backoff",
+        "window_start": "2026-12-19T11:55:00Z",
+        "incident_id": "4c940b74-1b39-583f-935f-5c7f08260372",
+        "action_id": "a4267971-e160-50f7-b0eb-3918dd5e3850",
+        "records": 50,
+        "distinct_event_ids": 40,
+        "in_aggregator_log": true
+      },
+      {
+        "fingerprint": "alertname=KubePodOOMKilledFault;container=app;namespace=faults;pod=k6-load-k6-20261219-115611-2;run=k6-20261219-115611;severity=critical",
+        "type": "oom_killed",
+        "window_start": "2026-12-19T11:55:00Z",
+        "incident_id": "aeef68a5-2ff6-553d-881e-121d4725509d",
+        "action_id": "d366cce0-4729-5d2d-b489-1e910bcd85f2",
+        "records": 50,
+        "distinct_event_ids": 40,
+        "in_aggregator_log": true
+      },
+      {
+        "fingerprint": "alertname=KubePodPendingFault;namespace=faults;pod=k6-load-k6-20261219-115611-0;run=k6-20261219-115611;severity=warning",
+        "type": "pod_pending",
+        "window_start": "2026-12-19T11:55:00Z",
+        "incident_id": "50b885c2-3bcf-5ed3-933d-b2ccf282f745",
+        "action_id": "84a6d67b-d86b-5f54-b571-d47fbafadb99",
+        "records": 50,
+        "distinct_event_ids": 40,
+        "in_aggregator_log": true
+      }
+    ],
+    "log_incidents_for_run": [
+      {
+        "incident_id": "50b885c2-3bcf-5ed3-933d-b2ccf282f745",
+        "fingerprint": "alertname=KubePodPendingFault;namespace=faults;pod=k6-load-k6-20261219-115611-0;run=k6-20261219-115611;severity=warning",
+        "type": "pod_pending",
+        "window_start": "2026-12-19T11:55:00Z",
+        "time": "2026-12-19T11:56:14.501594306Z"
+      },
+      {
+        "incident_id": "22bb0543-97cf-50e0-a773-6c26ed871787",
+        "fingerprint": "alertname=KubePodCrashLoopFault;container=app;namespace=faults;pod=k6-load-k6-20261219-115611-1;run=k6-20261219-115611;severity=warning",
+        "type": "crashloop_backoff",
+        "window_start": "2026-12-19T11:55:00Z",
+        "time": "2026-12-19T11:56:14.614715121Z"
+      },
+      {
+        "incident_id": "aeef68a5-2ff6-553d-881e-121d4725509d",
+        "fingerprint": "alertname=KubePodOOMKilledFault;container=app;namespace=faults;pod=k6-load-k6-20261219-115611-2;run=k6-20261219-115611;severity=critical",
+        "type": "oom_killed",
+        "window_start": "2026-12-19T11:55:00Z",
+        "time": "2026-12-19T11:56:14.699037451Z"
+      },
+      {
+        "incident_id": "6531390e-2b98-55b3-b77d-49656175dab6",
+        "fingerprint": "alertname=KubeHTTP5xxFault;instance=k6-load-k6-20261219-115611-3;route=/api;run=k6-20261219-115611;service=fault-http;severity=warning",
+        "type": "http_5xx",
+        "window_start": "2026-12-19T11:55:00Z",
+        "time": "2026-12-19T11:56:14.798837427Z"
+      },
+      {
+        "incident_id": "fe2dbe69-3941-5210-8176-3ef2dd980a9e",
+        "fingerprint": "alertname=KubeKafkaConsumerLagFault;group=aggregator;instance=k6-load-k6-20261219-115611-4;run=k6-20261219-115611;severity=warning;topic=raw_events",
+        "type": "consumer_lag",
+        "window_start": "2026-12-19T11:55:00Z",
+        "time": "2026-12-19T11:56:14.999196031Z"
+      },
+      {
+        "incident_id": "4c940b74-1b39-583f-935f-5c7f08260372",
+        "fingerprint": "alertname=KubePodImagePullFault;container=app;namespace=faults;pod=k6-load-k6-20261219-115611-5;run=k6-20261219-115611;severity=warning",
+        "type": "image_pull_backoff",
+        "window_start": "2026-12-19T11:55:00Z",
+        "time": "2026-12-19T11:56:15.099172775Z"
+      }
+    ],
+    "drain_seconds": 0.16,
+    "drain_settled": true,
+    "incident_topic_attributed": 6
+  },
+  "pipeline": {
+    "expected_actions": 6,
+    "our_actions": {
+      "found": 6,
+      "states": {
+        "pending_approval": 6
+      },
+      "actions": [
+        {
+          "action_id": "2fb9ef46-8655-5529-804e-fcd9074e6a5d",
+          "incident_id": "6531390e-2b98-55b3-b77d-49656175dab6",
+          "state": "pending_approval",
+          "approval_source": ""
+        },
+        {
+          "action_id": "84a6d67b-d86b-5f54-b571-d47fbafadb99",
+          "incident_id": "50b885c2-3bcf-5ed3-933d-b2ccf282f745",
+          "state": "pending_approval",
+          "approval_source": ""
+        },
+        {
+          "action_id": "85101077-2573-5f17-af9e-286cbefd6e49",
+          "incident_id": "22bb0543-97cf-50e0-a773-6c26ed871787",
+          "state": "pending_approval",
+          "approval_source": ""
+        },
+        {
+          "action_id": "a4267971-e160-50f7-b0eb-3918dd5e3850",
+          "incident_id": "4c940b74-1b39-583f-935f-5c7f08260372",
+          "state": "pending_approval",
+          "approval_source": ""
+        },
+        {
+          "action_id": "d1eaee12-5f9d-52e4-85ac-986ba4487724",
+          "incident_id": "fe2dbe69-3941-5210-8176-3ef2dd980a9e",
+          "state": "pending_approval",
+          "approval_source": ""
+        },
+        {
+          "action_id": "d366cce0-4729-5d2d-b489-1e910bcd85f2",
+          "incident_id": "aeef68a5-2ff6-553d-881e-121d4725509d",
+          "state": "pending_approval",
+          "approval_source": ""
+        }
+      ],
+      "audit_events": {
+        "2fb9ef46-8655-5529-804e-fcd9074e6a5d": {
+          "pending_approval": 1,
+          "proposed": 1
+        },
+        "84a6d67b-d86b-5f54-b571-d47fbafadb99": {
+          "pending_approval": 1,
+          "proposed": 1
+        },
+        "85101077-2573-5f17-af9e-286cbefd6e49": {
+          "pending_approval": 1,
+          "proposed": 1
+        },
+        "a4267971-e160-50f7-b0eb-3918dd5e3850": {
+          "pending_approval": 1,
+          "proposed": 1
+        },
+        "d1eaee12-5f9d-52e4-85ac-986ba4487724": {
+          "pending_approval": 1,
+          "proposed": 1
+        },
+        "d366cce0-4729-5d2d-b489-1e910bcd85f2": {
+          "pending_approval": 1,
+          "proposed": 1
+        }
+      },
+      "duplicate_delivery_rows": 0,
+      "total_deliveries": 6,
+      "duplicate_action_rate": 0.0
+    },
+    "executor_metrics_delta": {
+      "actions_total": {
+        "approved": 0.0,
+        "executed": 0.0,
+        "failed": 0.0,
+        "pending_approval": 6.0,
+        "proposed": 6.0,
+        "rejected": 0.0
+      },
+      "actions_current": {
+        "approved": 0.0,
+        "executed": 0.0,
+        "failed": 0.0,
+        "pending_approval": 6.0,
+        "proposed": 0.0,
+        "rejected": 0.0
+      },
+      "duplicates_total": 0.0,
+      "executions_total": {
+        "executed": 0.0,
+        "failed": 0.0
+      },
+      "dead_letters_total": 0.0,
+      "retries_total": 0.0
+    },
+    "global_duplicate_action_rate": 0.0,
+    "recent_global": {
+      "actions_created_since_run_start": 6,
+      "duplicate_audit_rows_since_run_start": 0
+    },
+    "agent_log_actions": [
+      {
+        "action_id": "84a6d67b-d86b-5f54-b571-d47fbafadb99",
+        "incident_id": "50b885c2-3bcf-5ed3-933d-b2ccf282f745"
+      },
+      {
+        "action_id": "85101077-2573-5f17-af9e-286cbefd6e49",
+        "incident_id": "22bb0543-97cf-50e0-a773-6c26ed871787"
+      },
+      {
+        "action_id": "a4267971-e160-50f7-b0eb-3918dd5e3850",
+        "incident_id": "4c940b74-1b39-583f-935f-5c7f08260372"
+      },
+      {
+        "action_id": "d366cce0-4729-5d2d-b489-1e910bcd85f2",
+        "incident_id": "aeef68a5-2ff6-553d-881e-121d4725509d"
+      },
+      {
+        "action_id": "2fb9ef46-8655-5529-804e-fcd9074e6a5d",
+        "incident_id": "6531390e-2b98-55b3-b77d-49656175dab6"
+      },
+      {
+        "action_id": "d1eaee12-5f9d-52e4-85ac-986ba4487724",
+        "incident_id": "fe2dbe69-3941-5210-8176-3ef2dd980a9e"
+      }
+    ],
+    "settle_seconds": 48.65,
+    "settled": true,
+    "agent_k8s_lag_final": 0.0,
+    "executor_lag_final": 0.0
+  },
+  "reconciliation": {
+    "offered_events": 300.0,
+    "events_sent": 300.0,
+    "events_accepted": 300.0,
+    "events_rejected": 0.0,
+    "events_network_errors": 0.0,
+    "gateway_2xx": 300.0,
+    "gateway_503": 0.0,
+    "gateway_4xx": 0.0,
+    "gateway_other": 0.0,
+    "intentional_duplicate_deliveries": 60.0,
+    "gateway_events_produced_delta": 300.0,
+    "gateway_webhook_requests_delta": 301.0,
+    "gateway_other_gateway_events": 0.0,
+    "raw_events_growth": 300.0,
+    "raw_events_from_this_run": 300,
+    "raw_events_unique": 240,
+    "raw_events_from_other_producers": 0.0,
+    "lost_events": 0.0,
+    "lost_events_formula_value": 0.0,
+    "literal_offered_minus_raw_growth_minus_dups": -60.0,
+    "lost_events_definition": "lost = accepted - raw_events_from_this_run; requested formula = offered - raw_events_unique - duplicate_outcomes; both 0 means no loss.",
+    "notes": "Method: the new raw_events offset range (baseline -> post-drain) was consumed with `kafka-console-consumer.sh --partition --offset --max-messages` and each record was attributed by `run=<RUN_ID>` in its fingerprint. Kafka growth = sum of `kafka_topic_partition_current_offset`. Aggregator outcomes are attributed directly: window keys (`edap:window:<fingerprint>:<window_start>`) give the number of incidents/processed events, `edap:processed:<event_id>` EXISTS confirms every unique event_id was handled, and the deterministic schedule gives `duplicate = records - distinct event_ids`, `suppressed = distinct event_ids - processed`. `lost = accepted - raw_events_from_this_run` (0 = every event accepted by the gateway is in raw_events). The requested formula is reported as `offered - raw_events_unique - duplicate_outcomes` = 0 (raw_events_unique = distinct event_ids from this run). The literal reading `offered - raw_events_growth - duplicate_outcomes` is negative by the number of intentional redeliveries because duplicates are intentionally persisted in raw_events and only deduplicated by the aggregator; it is not a loss.",
+    "gateway_extra_requests_not_from_run": 1.0,
+    "gateway_alerts_ignored_delta": 1.0
+  },
+  "alerts": {
+    "firing_before": [
+      "KubeControllerManagerInstanceUnreachable",
+      "KubeProxyInstanceUnreachable",
+      "KubeSchedulerInstanceUnreachable",
+      "TargetDown",
+      "Watchdog",
+      "etcdInsufficientMembers",
+      "etcdMembersDown"
+    ],
+    "firing_after": [
+      "KubeControllerManagerInstanceUnreachable",
+      "KubeProxyInstanceUnreachable",
+      "KubeSchedulerInstanceUnreachable",
+      "TargetDown",
+      "Watchdog",
+      "etcdInsufficientMembers",
+      "etcdMembersDown"
+    ]
+  },
+  "prometheus_cross_checks": {
+    "host_aggregator_lag": 0.0,
+    "kind_aggregator_lag": 0.0,
+    "kind_aggregator_processed": null,
+    "kind_aggregator_incidents": null,
+    "kind_aggregator_dead_letters": null
+  },
+  "warnings": [
+    "concurrent gateway traffic during the run window: 1 webhook request not from this run and 1 ignored alert; gateway events_produced delta is 300 (= this run's accepted 300), so it produced no events and does not affect event accounting"
+  ],
+  "side_effects": "Bounded synthetic load: 300 records in raw_events, 6 new incidents with run fingerprint `run=k6-20261219-115611`, up to 6 actions pending approval in Postgres, 0 duplicate action deliveries for this run. No service was restarted; no eval result files were modified. Synthetic records are left in Kafka/Redis/Postgres with fingerprint/run label `k6-20261219-115611` for traceability; they are not part of the 192-task evaluation dataset. During the load window the parallel kind KEDA ScaledObject was paused (annotation autoscaling.keda.sh/paused=true) and the idle aggregator-k8s group was reset to latest before unpausing, so the kind aggregator could not emit a second copy of this run's incidents/actions; the host pipeline and the agent consumer were untouched.",
+  "artifacts": {
+    "baseline_snapshot": "I:\\DATA\\\u5b66\u4e60\\\u4e2a\u4eba\u9879\u76ee\\event-driven-agent\\logs\\k6\\k6-20261219-115611\\snapshot-before.json",
+    "k6_stdout": "I:\\DATA\\\u5b66\u4e60\\\u4e2a\u4eba\u9879\u76ee\\event-driven-agent\\logs\\k6\\k6-20261219-115611\\k6-stdout.log",
+    "k6_stderr": "I:\\DATA\\\u5b66\u4e60\\\u4e2a\u4eba\u9879\u76ee\\event-driven-agent\\logs\\k6\\k6-20261219-115611\\k6-stderr.log",
+    "k6_summary": "I:\\DATA\\\u5b66\u4e60\\\u4e2a\u4eba\u9879\u76ee\\event-driven-agent\\logs\\k6\\k6-20261219-115611\\k6-summary.json",
+    "k6_raw": "I:\\DATA\\\u5b66\u4e60\\\u4e2a\u4eba\u9879\u76ee\\event-driven-agent\\logs\\k6\\k6-20261219-115611\\k6-raw.json",
+    "after_aggregator_snapshot": "I:\\DATA\\\u5b66\u4e60\\\u4e2a\u4eba\u9879\u76ee\\event-driven-agent\\logs\\k6\\k6-20261219-115611\\snapshot-after-aggregator.json",
+    "raw_range": "I:\\DATA\\\u5b66\u4e60\\\u4e2a\u4eba\u9879\u76ee\\event-driven-agent\\logs\\k6\\k6-20261219-115611\\raw-range-attribution.json",
+    "aggregator_run_log": "I:\\DATA\\\u5b66\u4e60\\\u4e2a\u4eba\u9879\u76ee\\event-driven-agent\\logs\\k6\\k6-20261219-115611\\aggregator-run.log",
+    "agent_consumer_run_log": "I:\\DATA\\\u5b66\u4e60\\\u4e2a\u4eba\u9879\u76ee\\event-driven-agent\\logs\\k6\\k6-20261219-115611\\agent-consumer-run.log",
+    "after_pipeline_snapshot": "I:\\DATA\\\u5b66\u4e60\\\u4e2a\u4eba\u9879\u76ee\\event-driven-agent\\logs\\k6\\k6-20261219-115611\\snapshot-after-pipeline.json",
+    "lag_samples": "I:\\DATA\\\u5b66\u4e60\\\u4e2a\u4eba\u9879\u76ee\\event-driven-agent\\logs\\k6\\k6-20261219-115611\\lag-samples.json",
+    "results_json": "I:\\DATA\\\u5b66\u4e60\\\u4e2a\u4eba\u9879\u76ee\\event-driven-agent\\eval\\results\\k6-loadtest-k6-20261219-115611.json",
+    "results_md": "I:\\DATA\\\u5b66\u4e60\\\u4e2a\u4eba\u9879\u76ee\\event-driven-agent\\eval\\results\\k6-loadtest-k6-20261219-115611.md"
+  },
+  "command": "I:\\DATA\\\u5b66\u4e60\\\u4e2a\u4eba\u9879\u76ee\\event-driven-agent\\.venv\\Scripts\\python.exe scripts\\k6_loadtest.py --run-id k6-20261219-115611 --fingerprints 6 --events-per-fingerprint 40 --duplicates 60 --duration 30 --rate 10 --hold-kind-idle",
+  "issues": []
+}

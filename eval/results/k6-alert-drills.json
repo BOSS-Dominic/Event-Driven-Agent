@@ -1,0 +1,890 @@
+{
+  "generated_at": "2026-12-19T12:02:05.336Z",
+  "command": "I:\\DATA\\\u5b66\u4e60\\\u4e2a\u4eba\u9879\u76ee\\event-driven-agent\\.venv\\Scripts\\python.exe scripts\\k6_platform_drill.py --mode all --reuse-dlq --resolve",
+  "rules": {
+    "name": "platform-self",
+    "file": "/etc/prometheus/rules/prometheus-monitoring-kube-prometheus-prometheus-rulefiles-0/monitoring-platform-rules-1a354228-ac54-4a79-8eac-2312e6b08c2b.yaml",
+    "interval": 15,
+    "evaluationTime": 0.000822147,
+    "lastEvaluation": "2026-12-19T12:01:51.326981954Z",
+    "rules": [
+      {
+        "name": "PlatformGatewayWebhook5xx",
+        "query": "(sum(rate(edap_gateway_webhook_requests_total{result=~\"produce_error|internal_error\"}[2m])) / clamp_min(sum(rate(edap_gateway_webhook_requests_total[2m])), 0.001)) > 0.05 and sum(increase(edap_gateway_webhook_requests_total{result=~\"produce_error|internal_error\"}[2m])) >= 3",
+        "for": 30,
+        "health": "ok",
+        "lastError": "",
+        "state": "inactive",
+        "labels": {
+          "component": "gateway",
+          "severity": "warning",
+          "team": "platform"
+        }
+      },
+      {
+        "name": "PlatformAggregatorDLQGrowth",
+        "query": "sum(increase(edap_aggregator_dead_letters_total{job=~\"edap-go-services|edap-aggregator\"}[5m])) > 0",
+        "for": 0,
+        "health": "ok",
+        "lastError": "",
+        "state": "firing",
+        "labels": {
+          "component": "aggregator",
+          "severity": "warning",
+          "team": "platform"
+        }
+      },
+      {
+        "name": "PlatformAggregatorRetryErrors",
+        "query": "sum(increase(edap_aggregator_retries_total{job=~\"edap-go-services|edap-aggregator\"}[5m])) > 2",
+        "for": 60,
+        "health": "ok",
+        "lastError": "",
+        "state": "inactive",
+        "labels": {
+          "component": "aggregator",
+          "severity": "warning",
+          "team": "platform"
+        }
+      },
+      {
+        "name": "PlatformAggregatorStalled",
+        "query": "(sum(edap_consumer_lag{group=\"aggregator\",topic=\"raw_events\"}) > 20 and on () ((sum(increase(edap_aggregator_events_processed_total{instance=\"host.docker.internal:9102\",job=\"edap-go-services\"}[2m])) or on () vector(0)) == 0))",
+        "for": 60,
+        "health": "ok",
+        "lastError": "",
+        "state": "inactive",
+        "labels": {
+          "component": "aggregator",
+          "severity": "warning",
+          "team": "platform"
+        }
+      },
+      {
+        "name": "PlatformLagExporterDown",
+        "query": "(up{instance=\"host.docker.internal:9103\",job=\"edap-go-services\"} == 0) or (up{job=\"edap-lag-exporter\"} == 0)",
+        "for": 60,
+        "health": "ok",
+        "lastError": "",
+        "state": "inactive",
+        "labels": {
+          "component": "lag-exporter",
+          "severity": "warning",
+          "team": "platform"
+        }
+      },
+      {
+        "name": "PlatformAgentExecutorConsumerDown",
+        "query": "(kafka_consumergroup_members{consumergroup=~\"agent-k8s|executor\"} == 0) and on (consumergroup) (sum by (consumergroup) (kafka_consumergroup_lag{consumergroup=~\"agent-k8s|executor\"}) > 0)",
+        "for": 120,
+        "health": "ok",
+        "lastError": "",
+        "state": "inactive",
+        "labels": {
+          "component": "consumers",
+          "severity": "warning",
+          "team": "platform"
+        }
+      }
+    ]
+  },
+  "route": {
+    "config_sha256": "5f077b0b2e2eaeef",
+    "webhook_matcher_lines": [
+      "- alertname=~\"KubePodPendingFault|KubePodCrashLoopFault|KubePodImagePullFault|KubePodOOMKilledFault|KubePVCPendingFault|KubeKafkaConsumerLagFault|KubeHTTP5xxFault|VLLMTTFTDegradation\""
+    ],
+    "platform_alert_names_in_config": [],
+    "route_unchanged_for_platform": true
+  },
+  "drills": {
+    "dlq": {
+      "alert": "PlatformAggregatorDLQGrowth",
+      "mode": "reuse-existing",
+      "started_at": "2026-12-19T12:02:05.336Z",
+      "steps": [],
+      "dead_letter_read": {
+        "start": 0,
+        "end": 1,
+        "stderr_tail": "Processed a total of 1 messages\n"
+      },
+      "dead_letter_records": [
+        {
+          "schema_version": "1.0",
+          "failed_at": "2026-12-19T12:00:20.288629422Z",
+          "source_topic": "raw_events",
+          "partition": 1,
+          "offset": 10588,
+          "consumer_group": "aggregator",
+          "attempts": 0,
+          "error": "event missing required fields: [occurred_at]",
+          "payload": {
+            "schema_version": "1.0",
+            "event_id": "platform-poison-20261219-120019",
+            "source": "platform_drill",
+            "type": "poison",
+            "severity": "warning",
+            "fingerprint": "platform-drill-20261219-120019"
+          }
+        }
+      ],
+      "poison": {
+        "event_id": "platform-poison-20261219-120019",
+        "key": null,
+        "source_raw_offset": {
+          "partition": 1,
+          "offset": 10588
+        },
+        "payload": {
+          "schema_version": "1.0",
+          "event_id": "platform-poison-20261219-120019",
+          "source": "platform_drill",
+          "type": "poison",
+          "severity": "warning",
+          "fingerprint": "platform-drill-20261219-120019"
+        },
+        "note": "Reused from the live dead_letter envelope: the poison was produced by the first drill attempt, whose post-produce polling hit a transient kafka-exporter read timeout before the script could write results. The alert fired from that real poison; no second poison was produced."
+      },
+      "kafka_now": {
+        "raw_events_offsets": {
+          "0": 9376.0,
+          "1": 10589.0,
+          "2": 9345.0
+        },
+        "dead_letter_offsets": {
+          "0": 1.0
+        },
+        "dead_letter_total": 1.0,
+        "lag": {
+          "agent-k8s": 0.0,
+          "aggregator": 0.0,
+          "aggregator-k8s": 1.0,
+          "executor": 0.0
+        },
+        "members": {
+          "agent-k8s": 1.0,
+          "aggregator": 1.0,
+          "aggregator-k8s": 0.0,
+          "executor": 1.0
+        }
+      },
+      "prometheus_now": {
+        "aggregator_dead_letters_increase_5m": {
+          "value": 1.0370175438596492,
+          "metric": {}
+        },
+        "host_lag_exporter_up": {
+          "value": 1.0,
+          "metric": {
+            "__name__": "up",
+            "instance": "host.docker.internal:9103",
+            "job": "edap-go-services"
+          }
+        },
+        "kind_lag_exporter_up": {
+          "value": 1.0,
+          "metric": {
+            "__name__": "up",
+            "container": "lag-exporter",
+            "endpoint": "metrics",
+            "instance": "10.244.1.31:9103",
+            "job": "edap-lag-exporter",
+            "namespace": "edap",
+            "pod": "edap-lag-exporter-5cdf8cbdd8-2tptz",
+            "service": "edap-lag-exporter"
+          }
+        },
+        "host_consumer_lag": {
+          "value": 0.0,
+          "metric": {}
+        }
+      },
+      "aggregator_log_lines": [
+        "{\"time\":\"2026-12-19T12:00:20.288572206Z\",\"level\":\"WARN\",\"msg\":\"invalid event, dead-lettering\",\"service\":\"aggregator\",\"topic\":\"raw_events\",\"partition\":1,\"offset\":10588,\"error\":\"event missing required fields: [occurred_at]\"}",
+        "{\"time\":\"2026-12-19T12:00:20.301118673Z\",\"level\":\"ERROR\",\"msg\":\"record moved to dead_letter\",\"service\":\"aggregator\",\"topic\":\"raw_events\",\"partition\":1,\"offset\":10588,\"attempts\":0,\"error\":\"event missing required fields: [occurred_at]\"}"
+      ],
+      "alert_history": [
+        {
+          "t": "2026-12-19T12:02:07.718Z",
+          "elapsed_s": 0.1,
+          "prom_state": "firing",
+          "prom_value": "1.0340035087719297e+00",
+          "prom_active_at": "2026-12-19T12:00:36.325473639Z",
+          "am_active": 1
+        }
+      ],
+      "fired": true,
+      "firing_alerts": [
+        {
+          "labels": {
+            "alertname": "PlatformAggregatorDLQGrowth",
+            "component": "aggregator",
+            "severity": "warning",
+            "team": "platform"
+          },
+          "annotations": {
+            "description": "1.034 raw record(s) were dead-lettered by the aggregator in the last 5m (edap_aggregator_dead_letters_total). Poison records go straight to dead_letter; retry exhaustion also lands there. Inspect the dead_letter topic and aggregator logs, fix the producer/payload, then replay with cmd/dlq-replay.",
+            "runbook": "runbooks/operations/platform-aggregator-dlq-growth.md",
+            "summary": "Aggregator dead-lettered record(s)"
+          },
+          "state": "firing",
+          "activeAt": "2026-12-19T12:00:36.325473639Z",
+          "value": "1.0340035087719297e+00"
+        }
+      ],
+      "am_payload": [
+        {
+          "annotations": {
+            "description": "1.034 raw record(s) were dead-lettered by the aggregator in the last 5m (edap_aggregator_dead_letters_total). Poison records go straight to dead_letter; retry exhaustion also lands there. Inspect the dead_letter topic and aggregator logs, fix the producer/payload, then replay with cmd/dlq-replay.",
+            "runbook": "runbooks/operations/platform-aggregator-dlq-growth.md",
+            "summary": "Aggregator dead-lettered record(s)"
+          },
+          "endsAt": "2026-12-19T12:05:51.325Z",
+          "fingerprint": "e0acb0bffc7fdc34",
+          "receivers": [
+            {
+              "name": "null"
+            }
+          ],
+          "startsAt": "2026-12-19T12:00:36.325Z",
+          "status": {
+            "inhibitedBy": [],
+            "mutedBy": [],
+            "silencedBy": [],
+            "state": "active"
+          },
+          "updatedAt": "2026-12-19T12:01:51.328Z",
+          "generatorURL": "http://monitoring-kube-prometheus-prometheus.monitoring:9090/graph?g0.expr=sum%28increase%28edap_aggregator_dead_letters_total%7Bjob%3D~%22edap-go-services%7Cedap-aggregator%22%7D%5B5m%5D%29%29+%3E+0&g0.tab=1",
+          "labels": {
+            "alertname": "PlatformAggregatorDLQGrowth",
+            "component": "aggregator",
+            "prometheus": "monitoring/monitoring-kube-prometheus-prometheus",
+            "severity": "warning",
+            "team": "platform"
+          }
+        }
+      ],
+      "fired_snapshot": {
+        "t": "2026-12-19T12:02:07.718Z",
+        "elapsed_s": 0.1,
+        "prom_state": "firing",
+        "prom_value": "1.0340035087719297e+00",
+        "prom_active_at": "2026-12-19T12:00:36.325473639Z",
+        "am_active": 1
+      },
+      "prometheus_after_fire": {
+        "aggregator_dead_letters_increase_5m": {
+          "value": 1.0391578947368423,
+          "metric": {}
+        },
+        "host_lag_exporter_up": {
+          "value": 1.0,
+          "metric": {
+            "__name__": "up",
+            "instance": "host.docker.internal:9103",
+            "job": "edap-go-services"
+          }
+        },
+        "kind_lag_exporter_up": {
+          "value": 1.0,
+          "metric": {
+            "__name__": "up",
+            "container": "lag-exporter",
+            "endpoint": "metrics",
+            "instance": "10.244.1.31:9103",
+            "job": "edap-lag-exporter",
+            "namespace": "edap",
+            "pod": "edap-lag-exporter-5cdf8cbdd8-2tptz",
+            "service": "edap-lag-exporter"
+          }
+        },
+        "host_consumer_lag": {
+          "value": 0.0,
+          "metric": {}
+        }
+      },
+      "kafka_after_fire": {
+        "raw_events_offsets": {
+          "0": 9376.0,
+          "1": 10589.0,
+          "2": 9345.0
+        },
+        "dead_letter_offsets": {
+          "0": 1.0
+        },
+        "dead_letter_total": 1.0,
+        "lag": {
+          "agent-k8s": 0.0,
+          "aggregator": 0.0,
+          "aggregator-k8s": 1.0,
+          "executor": 0.0
+        },
+        "members": {
+          "agent-k8s": 1.0,
+          "aggregator": 1.0,
+          "aggregator-k8s": 0.0,
+          "executor": 1.0
+        }
+      },
+      "rules_after_fire": {
+        "name": "platform-self",
+        "file": "/etc/prometheus/rules/prometheus-monitoring-kube-prometheus-prometheus-rulefiles-0/monitoring-platform-rules-1a354228-ac54-4a79-8eac-2312e6b08c2b.yaml",
+        "interval": 15,
+        "evaluationTime": 0.000796678,
+        "lastEvaluation": "2026-12-19T12:02:06.326605282Z",
+        "rules": [
+          {
+            "name": "PlatformGatewayWebhook5xx",
+            "query": "(sum(rate(edap_gateway_webhook_requests_total{result=~\"produce_error|internal_error\"}[2m])) / clamp_min(sum(rate(edap_gateway_webhook_requests_total[2m])), 0.001)) > 0.05 and sum(increase(edap_gateway_webhook_requests_total{result=~\"produce_error|internal_error\"}[2m])) >= 3",
+            "for": 30,
+            "health": "ok",
+            "lastError": "",
+            "state": "inactive",
+            "labels": {
+              "component": "gateway",
+              "severity": "warning",
+              "team": "platform"
+            }
+          },
+          {
+            "name": "PlatformAggregatorDLQGrowth",
+            "query": "sum(increase(edap_aggregator_dead_letters_total{job=~\"edap-go-services|edap-aggregator\"}[5m])) > 0",
+            "for": 0,
+            "health": "ok",
+            "lastError": "",
+            "state": "firing",
+            "labels": {
+              "component": "aggregator",
+              "severity": "warning",
+              "team": "platform"
+            }
+          },
+          {
+            "name": "PlatformAggregatorRetryErrors",
+            "query": "sum(increase(edap_aggregator_retries_total{job=~\"edap-go-services|edap-aggregator\"}[5m])) > 2",
+            "for": 60,
+            "health": "ok",
+            "lastError": "",
+            "state": "inactive",
+            "labels": {
+              "component": "aggregator",
+              "severity": "warning",
+              "team": "platform"
+            }
+          },
+          {
+            "name": "PlatformAggregatorStalled",
+            "query": "(sum(edap_consumer_lag{group=\"aggregator\",topic=\"raw_events\"}) > 20 and on () ((sum(increase(edap_aggregator_events_processed_total{instance=\"host.docker.internal:9102\",job=\"edap-go-services\"}[2m])) or on () vector(0)) == 0))",
+            "for": 60,
+            "health": "ok",
+            "lastError": "",
+            "state": "inactive",
+            "labels": {
+              "component": "aggregator",
+              "severity": "warning",
+              "team": "platform"
+            }
+          },
+          {
+            "name": "PlatformLagExporterDown",
+            "query": "(up{instance=\"host.docker.internal:9103\",job=\"edap-go-services\"} == 0) or (up{job=\"edap-lag-exporter\"} == 0)",
+            "for": 60,
+            "health": "ok",
+            "lastError": "",
+            "state": "inactive",
+            "labels": {
+              "component": "lag-exporter",
+              "severity": "warning",
+              "team": "platform"
+            }
+          },
+          {
+            "name": "PlatformAgentExecutorConsumerDown",
+            "query": "(kafka_consumergroup_members{consumergroup=~\"agent-k8s|executor\"} == 0) and on (consumergroup) (sum by (consumergroup) (kafka_consumergroup_lag{consumergroup=~\"agent-k8s|executor\"}) > 0)",
+            "for": 120,
+            "health": "ok",
+            "lastError": "",
+            "state": "inactive",
+            "labels": {
+              "component": "consumers",
+              "severity": "warning",
+              "team": "platform"
+            }
+          }
+        ]
+      },
+      "resolve_history": [
+        {
+          "t": "2026-12-19T12:02:08.143Z",
+          "elapsed_s": 0.0,
+          "prom_state": "firing",
+          "prom_value": "1.0340035087719297e+00",
+          "prom_active_at": "2026-12-19T12:00:36.325473639Z",
+          "am_active": 1
+        },
+        {
+          "t": "2026-12-19T12:05:25.614Z",
+          "elapsed_s": 197.5,
+          "prom_state": "none",
+          "prom_value": null,
+          "prom_active_at": null,
+          "am_active": 0
+        }
+      ],
+      "resolved": true,
+      "finished_at": "2026-12-19T12:05:25.614Z"
+    },
+    "lag_exporter_down": {
+      "alert": "PlatformLagExporterDown",
+      "started_at": "2026-12-19T12:05:25.614Z",
+      "steps": [],
+      "before": {
+        "prometheus": {
+          "aggregator_dead_letters_increase_5m": {
+            "value": 0.0,
+            "metric": {}
+          },
+          "host_lag_exporter_up": {
+            "value": 1.0,
+            "metric": {
+              "__name__": "up",
+              "instance": "host.docker.internal:9103",
+              "job": "edap-go-services"
+            }
+          },
+          "kind_lag_exporter_up": {
+            "value": 1.0,
+            "metric": {
+              "__name__": "up",
+              "container": "lag-exporter",
+              "endpoint": "metrics",
+              "instance": "10.244.1.31:9103",
+              "job": "edap-lag-exporter",
+              "namespace": "edap",
+              "pod": "edap-lag-exporter-5cdf8cbdd8-2tptz",
+              "service": "edap-lag-exporter"
+            }
+          },
+          "host_consumer_lag": {
+            "value": 0.0,
+            "metric": {}
+          }
+        },
+        "kafka": {
+          "raw_events_offsets": {
+            "0": 9376.0,
+            "1": 10589.0,
+            "2": 9345.0
+          },
+          "dead_letter_offsets": {
+            "0": 1.0
+          },
+          "dead_letter_total": 1.0,
+          "lag": {
+            "agent-k8s": 0.0,
+            "aggregator": 0.0,
+            "aggregator-k8s": 1.0,
+            "executor": 0.0
+          },
+          "members": {
+            "agent-k8s": 1.0,
+            "aggregator": 1.0,
+            "aggregator-k8s": 0.0,
+            "executor": 1.0
+          }
+        }
+      },
+      "container_before": "edap-lag-exporter-1 Up 3 hours",
+      "stop": {
+        "exit_code": 0,
+        "stdout": "edap-lag-exporter-1",
+        "stderr": ""
+      },
+      "alert_history": [
+        {
+          "t": "2026-12-19T12:05:27.032Z",
+          "elapsed_s": 0.1,
+          "prom_state": "none",
+          "prom_value": null,
+          "prom_active_at": null,
+          "am_active": 0
+        },
+        {
+          "t": "2026-12-19T12:05:37.163Z",
+          "elapsed_s": 10.2,
+          "prom_state": "pending",
+          "prom_value": "0e+00",
+          "prom_active_at": "2026-12-19T12:05:36.325473639Z",
+          "am_active": 0
+        },
+        {
+          "t": "2026-12-19T12:06:38.133Z",
+          "elapsed_s": 71.2,
+          "prom_state": "firing",
+          "prom_value": "0e+00",
+          "prom_active_at": "2026-12-19T12:05:36.325473639Z",
+          "am_active": 1
+        }
+      ],
+      "fired": true,
+      "firing_alerts": [
+        {
+          "labels": {
+            "alertname": "PlatformLagExporterDown",
+            "component": "lag-exporter",
+            "instance": "host.docker.internal:9103",
+            "job": "edap-go-services",
+            "severity": "warning",
+            "team": "platform"
+          },
+          "annotations": {
+            "description": "lag-exporter target instance=host.docker.internal:9103 job=edap-go-services has been down for 1m. edap_consumer_lag is stale/absent, so KubeKafkaConsumerLagFault and PlatformAggregatorStalled cannot see the host aggregator's lag. Check `docker ps` / `docker logs edap-lag-exporter-1` or the kind edap-lag-exporter pod, Kafka connectivity and the /metrics endpoint.",
+            "runbook": "runbooks/operations/platform-lag-exporter-down.md",
+            "summary": "Lag exporter target host.docker.internal:9103 is down"
+          },
+          "state": "firing",
+          "activeAt": "2026-12-19T12:05:36.325473639Z",
+          "value": "0e+00"
+        }
+      ],
+      "am_payload": [
+        {
+          "annotations": {
+            "description": "lag-exporter target instance=host.docker.internal:9103 job=edap-go-services has been down for 1m. edap_consumer_lag is stale/absent, so KubeKafkaConsumerLagFault and PlatformAggregatorStalled cannot see the host aggregator's lag. Check `docker ps` / `docker logs edap-lag-exporter-1` or the kind edap-lag-exporter pod, Kafka connectivity and the /metrics endpoint.",
+            "runbook": "runbooks/operations/platform-lag-exporter-down.md",
+            "summary": "Lag exporter target host.docker.internal:9103 is down"
+          },
+          "endsAt": "2026-12-19T12:10:36.325Z",
+          "fingerprint": "11bf213b32e29c2b",
+          "receivers": [
+            {
+              "name": "null"
+            }
+          ],
+          "startsAt": "2026-12-19T12:06:36.325Z",
+          "status": {
+            "inhibitedBy": [],
+            "mutedBy": [],
+            "silencedBy": [],
+            "state": "active"
+          },
+          "updatedAt": "2026-12-19T12:06:36.327Z",
+          "generatorURL": "http://monitoring-kube-prometheus-prometheus.monitoring:9090/graph?g0.expr=%28up%7Binstance%3D%22host.docker.internal%3A9103%22%2Cjob%3D%22edap-go-services%22%7D+%3D%3D+0%29+or+%28up%7Bjob%3D%22edap-lag-exporter%22%7D+%3D%3D+0%29&g0.tab=1",
+          "labels": {
+            "alertname": "PlatformLagExporterDown",
+            "component": "lag-exporter",
+            "instance": "host.docker.internal:9103",
+            "job": "edap-go-services",
+            "prometheus": "monitoring/monitoring-kube-prometheus-prometheus",
+            "severity": "warning",
+            "team": "platform"
+          }
+        }
+      ],
+      "prometheus_while_down": {
+        "aggregator_dead_letters_increase_5m": {
+          "value": 0.0,
+          "metric": {}
+        },
+        "host_lag_exporter_up": {
+          "value": 0.0,
+          "metric": {
+            "__name__": "up",
+            "instance": "host.docker.internal:9103",
+            "job": "edap-go-services"
+          }
+        },
+        "kind_lag_exporter_up": {
+          "value": 1.0,
+          "metric": {
+            "__name__": "up",
+            "container": "lag-exporter",
+            "endpoint": "metrics",
+            "instance": "10.244.1.31:9103",
+            "job": "edap-lag-exporter",
+            "namespace": "edap",
+            "pod": "edap-lag-exporter-5cdf8cbdd8-2tptz",
+            "service": "edap-lag-exporter"
+          }
+        },
+        "host_consumer_lag": null
+      },
+      "rules_while_down": {
+        "name": "platform-self",
+        "file": "/etc/prometheus/rules/prometheus-monitoring-kube-prometheus-prometheus-rulefiles-0/monitoring-platform-rules-1a354228-ac54-4a79-8eac-2312e6b08c2b.yaml",
+        "interval": 15,
+        "evaluationTime": 0.000804527,
+        "lastEvaluation": "2026-12-19T12:06:36.326243671Z",
+        "rules": [
+          {
+            "name": "PlatformGatewayWebhook5xx",
+            "query": "(sum(rate(edap_gateway_webhook_requests_total{result=~\"produce_error|internal_error\"}[2m])) / clamp_min(sum(rate(edap_gateway_webhook_requests_total[2m])), 0.001)) > 0.05 and sum(increase(edap_gateway_webhook_requests_total{result=~\"produce_error|internal_error\"}[2m])) >= 3",
+            "for": 30,
+            "health": "ok",
+            "lastError": "",
+            "state": "inactive",
+            "labels": {
+              "component": "gateway",
+              "severity": "warning",
+              "team": "platform"
+            }
+          },
+          {
+            "name": "PlatformAggregatorDLQGrowth",
+            "query": "sum(increase(edap_aggregator_dead_letters_total{job=~\"edap-go-services|edap-aggregator\"}[5m])) > 0",
+            "for": 0,
+            "health": "ok",
+            "lastError": "",
+            "state": "inactive",
+            "labels": {
+              "component": "aggregator",
+              "severity": "warning",
+              "team": "platform"
+            }
+          },
+          {
+            "name": "PlatformAggregatorRetryErrors",
+            "query": "sum(increase(edap_aggregator_retries_total{job=~\"edap-go-services|edap-aggregator\"}[5m])) > 2",
+            "for": 60,
+            "health": "ok",
+            "lastError": "",
+            "state": "inactive",
+            "labels": {
+              "component": "aggregator",
+              "severity": "warning",
+              "team": "platform"
+            }
+          },
+          {
+            "name": "PlatformAggregatorStalled",
+            "query": "(sum(edap_consumer_lag{group=\"aggregator\",topic=\"raw_events\"}) > 20 and on () ((sum(increase(edap_aggregator_events_processed_total{instance=\"host.docker.internal:9102\",job=\"edap-go-services\"}[2m])) or on () vector(0)) == 0))",
+            "for": 60,
+            "health": "ok",
+            "lastError": "",
+            "state": "inactive",
+            "labels": {
+              "component": "aggregator",
+              "severity": "warning",
+              "team": "platform"
+            }
+          },
+          {
+            "name": "PlatformLagExporterDown",
+            "query": "(up{instance=\"host.docker.internal:9103\",job=\"edap-go-services\"} == 0) or (up{job=\"edap-lag-exporter\"} == 0)",
+            "for": 60,
+            "health": "ok",
+            "lastError": "",
+            "state": "firing",
+            "labels": {
+              "component": "lag-exporter",
+              "severity": "warning",
+              "team": "platform"
+            }
+          },
+          {
+            "name": "PlatformAgentExecutorConsumerDown",
+            "query": "(kafka_consumergroup_members{consumergroup=~\"agent-k8s|executor\"} == 0) and on (consumergroup) (sum by (consumergroup) (kafka_consumergroup_lag{consumergroup=~\"agent-k8s|executor\"}) > 0)",
+            "for": 120,
+            "health": "ok",
+            "lastError": "",
+            "state": "inactive",
+            "labels": {
+              "component": "consumers",
+              "severity": "warning",
+              "team": "platform"
+            }
+          }
+        ]
+      },
+      "container_down": "edap-lag-exporter-1 Exited (0) About a minute ago",
+      "start": {
+        "exit_code": 0,
+        "stdout": "edap-lag-exporter-1",
+        "stderr": ""
+      },
+      "started_again": true,
+      "host_up_after_restart": {
+        "value": 1.0,
+        "metric": {
+          "__name__": "up",
+          "instance": "host.docker.internal:9103",
+          "job": "edap-go-services"
+        }
+      },
+      "resolve_history": [
+        {
+          "t": "2026-12-19T12:06:48.821Z",
+          "elapsed_s": 0.1,
+          "prom_state": "firing",
+          "prom_value": "0e+00",
+          "prom_active_at": "2026-12-19T12:05:36.325473639Z",
+          "am_active": 1
+        },
+        {
+          "t": "2026-12-19T12:06:53.859Z",
+          "elapsed_s": 5.1,
+          "prom_state": "none",
+          "prom_value": null,
+          "prom_active_at": null,
+          "am_active": 0
+        }
+      ],
+      "resolved": true,
+      "am_active_after_resolve": 0,
+      "prometheus_after_resolve": {
+        "aggregator_dead_letters_increase_5m": {
+          "value": 0.0,
+          "metric": {}
+        },
+        "host_lag_exporter_up": {
+          "value": 1.0,
+          "metric": {
+            "__name__": "up",
+            "instance": "host.docker.internal:9103",
+            "job": "edap-go-services"
+          }
+        },
+        "kind_lag_exporter_up": {
+          "value": 1.0,
+          "metric": {
+            "__name__": "up",
+            "container": "lag-exporter",
+            "endpoint": "metrics",
+            "instance": "10.244.1.31:9103",
+            "job": "edap-lag-exporter",
+            "namespace": "edap",
+            "pod": "edap-lag-exporter-5cdf8cbdd8-2tptz",
+            "service": "edap-lag-exporter"
+          }
+        },
+        "host_consumer_lag": {
+          "value": 0.0,
+          "metric": {}
+        }
+      },
+      "kafka_after_resolve": {
+        "raw_events_offsets": {
+          "0": 9376.0,
+          "1": 10589.0,
+          "2": 9345.0
+        },
+        "dead_letter_offsets": {
+          "0": 1.0
+        },
+        "dead_letter_total": 1.0,
+        "lag": {
+          "agent-k8s": 0.0,
+          "aggregator": 0.0,
+          "aggregator-k8s": 1.0,
+          "executor": 0.0
+        },
+        "members": {
+          "agent-k8s": 1.0,
+          "aggregator": 1.0,
+          "aggregator-k8s": 0.0,
+          "executor": 1.0
+        }
+      },
+      "rules_after_resolve": {
+        "name": "platform-self",
+        "file": "/etc/prometheus/rules/prometheus-monitoring-kube-prometheus-prometheus-rulefiles-0/monitoring-platform-rules-1a354228-ac54-4a79-8eac-2312e6b08c2b.yaml",
+        "interval": 15,
+        "evaluationTime": 0.000557081,
+        "lastEvaluation": "2026-12-19T12:06:51.326318249Z",
+        "rules": [
+          {
+            "name": "PlatformGatewayWebhook5xx",
+            "query": "(sum(rate(edap_gateway_webhook_requests_total{result=~\"produce_error|internal_error\"}[2m])) / clamp_min(sum(rate(edap_gateway_webhook_requests_total[2m])), 0.001)) > 0.05 and sum(increase(edap_gateway_webhook_requests_total{result=~\"produce_error|internal_error\"}[2m])) >= 3",
+            "for": 30,
+            "health": "ok",
+            "lastError": "",
+            "state": "inactive",
+            "labels": {
+              "component": "gateway",
+              "severity": "warning",
+              "team": "platform"
+            }
+          },
+          {
+            "name": "PlatformAggregatorDLQGrowth",
+            "query": "sum(increase(edap_aggregator_dead_letters_total{job=~\"edap-go-services|edap-aggregator\"}[5m])) > 0",
+            "for": 0,
+            "health": "ok",
+            "lastError": "",
+            "state": "inactive",
+            "labels": {
+              "component": "aggregator",
+              "severity": "warning",
+              "team": "platform"
+            }
+          },
+          {
+            "name": "PlatformAggregatorRetryErrors",
+            "query": "sum(increase(edap_aggregator_retries_total{job=~\"edap-go-services|edap-aggregator\"}[5m])) > 2",
+            "for": 60,
+            "health": "ok",
+            "lastError": "",
+            "state": "inactive",
+            "labels": {
+              "component": "aggregator",
+              "severity": "warning",
+              "team": "platform"
+            }
+          },
+          {
+            "name": "PlatformAggregatorStalled",
+            "query": "(sum(edap_consumer_lag{group=\"aggregator\",topic=\"raw_events\"}) > 20 and on () ((sum(increase(edap_aggregator_events_processed_total{instance=\"host.docker.internal:9102\",job=\"edap-go-services\"}[2m])) or on () vector(0)) == 0))",
+            "for": 60,
+            "health": "ok",
+            "lastError": "",
+            "state": "inactive",
+            "labels": {
+              "component": "aggregator",
+              "severity": "warning",
+              "team": "platform"
+            }
+          },
+          {
+            "name": "PlatformLagExporterDown",
+            "query": "(up{instance=\"host.docker.internal:9103\",job=\"edap-go-services\"} == 0) or (up{job=\"edap-lag-exporter\"} == 0)",
+            "for": 60,
+            "health": "ok",
+            "lastError": "",
+            "state": "inactive",
+            "labels": {
+              "component": "lag-exporter",
+              "severity": "warning",
+              "team": "platform"
+            }
+          },
+          {
+            "name": "PlatformAgentExecutorConsumerDown",
+            "query": "(kafka_consumergroup_members{consumergroup=~\"agent-k8s|executor\"} == 0) and on (consumergroup) (sum by (consumergroup) (kafka_consumergroup_lag{consumergroup=~\"agent-k8s|executor\"}) > 0)",
+            "for": 120,
+            "health": "ok",
+            "lastError": "",
+            "state": "inactive",
+            "labels": {
+              "component": "consumers",
+              "severity": "warning",
+              "team": "platform"
+            }
+          }
+        ]
+      },
+      "container_after": "edap-lag-exporter-1 Up 15 seconds",
+      "finished_at": "2026-12-19T12:06:54.417Z"
+    }
+  },
+  "gaps": [
+    "PlatformGatewayWebhook5xx, PlatformAggregatorRetryErrors, PlatformAggregatorStalled and PlatformAgentExecutorConsumerDown are loaded health=ok and were not triggered live: triggering them requires a Kafka produce failure, a Redis/dependency failure, stopping the host aggregator, or scaling down the live agent/executor. Each is documented in its runbook.",
+    "The DLQ drill evidence was captured in reuse mode: the first attempt produced the poison and the aggregator dead-lettered it and fired the alert, but the script's post-produce kafka-exporter poll hit a transient read timeout before it could write results. The script now retries kafka-exporter reads; no second poison was produced, and the firing/resolution evidence below comes from that real poison.",
+    "Platform* alerts route to Alertmanager's `null` receiver by design (webhook matcher unchanged); they appear in Prometheus and Alertmanager but do not create incidents.",
+    "The DLQ poison record and dead-letter envelope are intentionally left in Kafka for traceability; they are not removed. Replaying the DLQ record would re-ingest the (still invalid) payload, so it needs a corrected payload or a different replay design."
+  ],
+  "finished_at": "2026-12-19T12:06:54.417Z",
+  "artifacts": {
+    "json": "I:\\DATA\\\u5b66\u4e60\\\u4e2a\u4eba\u9879\u76ee\\event-driven-agent\\eval\\results\\k6-alert-drills.json",
+    "md": "I:\\DATA\\\u5b66\u4e60\\\u4e2a\u4eba\u9879\u76ee\\event-driven-agent\\eval\\results\\k6-alert-drills.md",
+    "log": "I:\\DATA\\\u5b66\u4e60\\\u4e2a\u4eba\u9879\u76ee\\event-driven-agent\\logs\\k6\\drills-20261219-120205\\drill.log"
+  }
+}

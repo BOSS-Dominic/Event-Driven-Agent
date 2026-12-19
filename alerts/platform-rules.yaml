@@ -1,0 +1,237 @@
+# Platform self-observability alerts (Tier 2).
+#
+# Scope: the *platform* that runs the EDAP pipeline (gateway -> Kafka ->
+# aggregator -> agent -> executor), not the simulated Kubernetes faults. These
+# rules answer "is the pipeline itself healthy?" using the metrics the Go
+# services already expose:
+#   edap_gateway_webhook_requests_total{result}       gateway :9101
+#   edap_gateway_produce_errors_total{type}           gateway :9101
+#   edap_aggregator_events_processed_total{outcome}   aggregator :9102
+#   edap_aggregator_dead_letters_total                aggregator :9102
+#   edap_aggregator_retries_total                     aggregator :9102
+#   edap_consumer_lag{group,topic,partition}          lag-exporter :9103
+#   kafka_consumergroup_{lag,members}                 kafka-exporter :9308
+#   up{job=...}                                       Prometheus scrape state
+#
+# Non-duplication with the existing rules (reviewed against
+# alerts/k8s-fault-rules.yaml and alerts/tier3-kafka-runtime.yaml):
+#   - KubeKafkaConsumerLagFault: host group `aggregator` lag > 100 for 30s.
+#     PlatformAggregatorStalled is different: lag is only > 20, but the
+#     aggregator has also processed *nothing* for 2m (a stall, not just a
+#     backlog), and it fires below the fault threshold so a slow/stuck consumer
+#     is caught before a fault scenario would page.
+#   - KafkaConsumerGroupLagHigh: kind groups aggregator-k8s|agent-k8s|executor
+#     lag > 150 for 30s. PlatformAgentExecutorConsumerDown is different: it
+#     fires on members == 0 *and* lag > 0 for agent-k8s/executor (consumer
+#     down/restarting), regardless of how high lag is, and deliberately
+#     excludes aggregator-k8s (KEDA scales it to zero at idle).
+#   - KubeHTTP5xxFault: fault-http /api 5xx ratio (injected fault).
+#     PlatformGatewayWebhook5xx is the gateway's own webhook result ratio
+#     (produce_error -> 503, internal_error -> 500) on :9101.
+#   - KafkaExporterDown: kafka-exporter scrape target. PlatformLagExporterDown
+#     is the separate lag-exporter (:9103 host + kind ServiceMonitor target).
+#   - No existing rule covers DLQ growth, aggregator retries, or gateway 503s.
+#
+# Routing: Alertmanager's route is intentionally unchanged (see
+# deploy/helm/kube-prometheus-stack-values.yaml). Its webhook matcher forwards
+# only *Fault alert names to the gateway, so Platform* alerts land on the
+# `null` receiver: they fire in Prometheus (/alerts) and are visible in
+# Alertmanager, but do not create incidents. Add the Platform* names to the
+# matcher only if platform pages should create incidents (not part of Tier 2).
+#
+# Apply:   kubectl apply -f alerts/platform-rules.yaml
+# Verify:  kubectl -n monitoring get prometheusrule platform-rules
+#          curl -s http://127.0.0.1:19090/api/v1/rules | jq '.data.groups[] | select(.name=="platform-self")'
+# Runbooks: runbooks/operations/platform-*.md
+# Evidence: docs/platform-observability.md, eval/results/k6-alert-drills.*
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: platform-rules
+  namespace: monitoring
+  labels:
+    release: monitoring
+    app.kubernetes.io/part-of: edap
+    app.kubernetes.io/component: platform-observability
+spec:
+  groups:
+    - name: platform-self
+      interval: 15s
+      rules:
+        # Gateway webhook 5xx/503 spike.
+        #
+        # The gateway has no status-code metric; it exposes the handler result:
+        #   result="accepted"      -> 202 (all events produced)
+        #   result="produce_error" -> 503 (Kafka produce failed; Alertmanager
+        #                             retries and the aggregator dedupes)
+        #   result="internal_error"-> 500 (normalized event failed validation /
+        #                             could not be encoded)
+        #   result="bad_request"   -> 400/413 (invalid payload, not a 5xx)
+        # The only 5xx results are produce_error and internal_error. Require
+        # both a ratio (>5% over 2m) and at least 3 failed requests so one
+        # unlucky request on a quiet gateway does not page.
+        #
+        # Trigger: hard to do without breaking the broker (the 503 path needs
+        # Kafka produce to fail). Verified loaded-only; see docs.
+        - alert: PlatformGatewayWebhook5xx
+          expr: |
+            (
+              sum(rate(edap_gateway_webhook_requests_total{result=~"produce_error|internal_error"}[2m]))
+              /
+              clamp_min(sum(rate(edap_gateway_webhook_requests_total[2m])), 0.001)
+            ) > 0.05
+            and
+            sum(increase(edap_gateway_webhook_requests_total{result=~"produce_error|internal_error"}[2m])) >= 3
+          for: 30s
+          labels:
+            severity: warning
+            component: gateway
+            team: platform
+          annotations:
+            summary: "Gateway webhook 5xx/503 ratio is high"
+            description: "5xx/503 webhook results are {{ $value | humanizePercentage }} of gateway requests over 2m (at least 3 failed). result=produce_error returns 503 when writing raw_events fails; result=internal_error returns 500. Check the gateway's Kafka connectivity and logs, and edap_gateway_produce_errors_total{type}."
+            runbook: "runbooks/operations/platform-gateway-webhook-5xx.md"
+
+        # Aggregator dead-letter growth.
+        #
+        # edap_aggregator_dead_letters_total increments for poison records
+        # (invalid JSON/schema, attempts=0) and for records whose retries were
+        # exhausted; the record is then written to the dead_letter topic. Any
+        # increase in 5m is page-worthy: dead letters are never silently
+        # dropped, but they also never create an incident until replayed.
+        # The metric is registered by every Go service (always 0 there), so the
+        # job filter is only to avoid summing the zero series; only the
+        # aggregator (host job edap-go-services instance :9102, or kind job
+        # edap-aggregator) can increment it.
+        #
+        # Drill: publish one poison record to raw_events (see
+        # scripts/k6_platform_drill.py --mode dlq). Fired live.
+        - alert: PlatformAggregatorDLQGrowth
+          expr: |
+            sum(increase(edap_aggregator_dead_letters_total{job=~"edap-go-services|edap-aggregator"}[5m])) > 0
+          for: 0s
+          labels:
+            severity: warning
+            component: aggregator
+            team: platform
+          annotations:
+            summary: "Aggregator dead-lettered record(s)"
+            description: "{{ $value | humanize }} raw record(s) were dead-lettered by the aggregator in the last 5m (edap_aggregator_dead_letters_total). Poison records go straight to dead_letter; retry exhaustion also lands there. Inspect the dead_letter topic and aggregator logs, fix the producer/payload, then replay with cmd/dlq-replay."
+            runbook: "runbooks/operations/platform-aggregator-dlq-growth.md"
+
+        # Aggregator retries: processing failures that triggered a retry
+        # (Redis check/mark errors, incident produce errors). A retry usually
+        # self-heals; more than 2 in 5m sustained for 1m means a dependency is
+        # unhealthy and the next failure may exhaust attempts into the DLQ.
+        # Threshold >2 avoids paging for a single transient blip.
+        #
+        # Trigger: requires a dependency failure (Redis/Kafka); loaded-only.
+        - alert: PlatformAggregatorRetryErrors
+          expr: |
+            sum(increase(edap_aggregator_retries_total{job=~"edap-go-services|edap-aggregator"}[5m])) > 2
+          for: 1m
+          labels:
+            severity: warning
+            component: aggregator
+            team: platform
+          annotations:
+            summary: "Aggregator processing retries are elevated"
+            description: "{{ $value | humanize }} raw records were retried by the aggregator in the last 5m (>2 for 1m). Retries come from failed Redis idempotency/window operations or incident produce failures; retry exhaustion dead-letters the record. Check Redis and Kafka health from the aggregator and the aggregator logs for 'event processing failed'."
+            runbook: "runbooks/operations/platform-aggregator-retry-errors.md"
+
+        # Aggregator stalled while lag is high.
+        #
+        # Lag > 20 alone is not paged here (KubeKafkaConsumerLagFault covers the
+        # >100/30s fault case and KEDA scales the kind aggregator). This fires
+        # only when the host aggregator has also processed *no* record in 2m:
+        # i.e. the consumer is stuck/dead while work is waiting. The `or on()
+        # vector(0)` keeps the no-processing side defined when the aggregator's
+        # metrics target has gone stale (aggregator down -> no increase series
+        # -> 0), so a dead aggregator is caught even below lag 100.
+        # `instance="host.docker.internal:9102"` keeps the no-processing check on
+        # the host Compose aggregator that owns group `aggregator`; the kind
+        # aggregator (group aggregator-k8s, job edap-aggregator) is governed by
+        # KEDA and covered by KafkaConsumerGroupLagHigh.
+        #
+        # Trigger: stop the host aggregator while a small backlog (<100) exists;
+        # not exercised live (would disturb the live pipeline). Loaded-only.
+        - alert: PlatformAggregatorStalled
+          expr: |
+            (
+              sum(edap_consumer_lag{group="aggregator",topic="raw_events"}) > 20
+              and on()
+              (
+                (
+                  sum(increase(edap_aggregator_events_processed_total{job="edap-go-services",instance="host.docker.internal:9102"}[2m]))
+                  or on() vector(0)
+                ) == 0
+              )
+            )
+          for: 1m
+          labels:
+            severity: warning
+            component: aggregator
+            team: platform
+          annotations:
+            summary: "Aggregator is not processing while consumer lag is high"
+            description: "group=aggregator topic=raw_events lag={{ $value | humanize }} and the host aggregator has processed 0 records in the last 2m for 1m. The consumer is stalled/dead. Check the edap-aggregator container, its logs, Redis/Kafka connectivity and kafka-consumer-groups.sh --describe --group aggregator. If lag exceeds 100, KubeKafkaConsumerLagFault will also fire."
+            runbook: "runbooks/operations/platform-aggregator-stalled.md"
+
+        # Lag-exporter scraped target is down.
+        #
+        # The host lag-exporter (:9103, Compose) is a separate process from the
+        # aggregator, so edap_consumer_lag survives an aggregator outage; this
+        # alert watches the exporter itself. Two targets: the static
+        # edap-go-services target on host.docker.internal:9103 and the kind
+        # ServiceMonitor target (job edap-lag-exporter). A disappeared kind
+        # target (helm uninstall) produces no series and is not covered by
+        # `== 0`; the kind deployment is expected to stay installed.
+        # While down, edap_consumer_lag is stale/absent: KubeKafkaConsumerLagFault
+        # and PlatformAggregatorStalled are blind for the host group.
+        #
+        # Drill: docker stop edap-lag-exporter-1 for ~90s, then start it again
+        # (scripts/k6_platform_drill.py --mode lag-exporter-down). Fired live.
+        - alert: PlatformLagExporterDown
+          expr: |
+            (up{job="edap-go-services",instance="host.docker.internal:9103"} == 0)
+            or
+            (up{job="edap-lag-exporter"} == 0)
+          for: 1m
+          labels:
+            severity: warning
+            component: lag-exporter
+            team: platform
+          annotations:
+            summary: "Lag exporter target {{ $labels.instance }} is down"
+            description: "lag-exporter target instance={{ $labels.instance }} job={{ $labels.job }} has been down for 1m. edap_consumer_lag is stale/absent, so KubeKafkaConsumerLagFault and PlatformAggregatorStalled cannot see the host aggregator's lag. Check `docker ps` / `docker logs edap-lag-exporter-1` or the kind edap-lag-exporter pod, Kafka connectivity and the /metrics endpoint."
+            runbook: "runbooks/operations/platform-lag-exporter-down.md"
+
+        # Agent/executor consumer down while a backlog exists.
+        #
+        # The existing KafkaConsumerGroupLagHigh rule pages only at lag > 150.
+        # This is the earlier, different signal: a consumer group has zero
+        # members (pod down/crash-looping/restarting) and anything is waiting.
+        # agent-k8s (Python agent consumer) and executor (Go action executor)
+        # are expected to have exactly one live member each. aggregator-k8s is
+        # excluded because KEDA scales it to zero at idle (0 members is normal).
+        #
+        # Trigger: scale agent-consumer/executor down while incidents/actions
+        # are pending; not exercised live (would stop the live agent). Loaded-only.
+        - alert: PlatformAgentExecutorConsumerDown
+          expr: |
+            (
+              kafka_consumergroup_members{consumergroup=~"agent-k8s|executor"} == 0
+            )
+            and on(consumergroup)
+            (
+              sum by (consumergroup) (kafka_consumergroup_lag{consumergroup=~"agent-k8s|executor"}) > 0
+            )
+          for: 2m
+          labels:
+            severity: warning
+            component: consumers
+            team: platform
+          annotations:
+            summary: "Consumer group {{ $labels.consumergroup }} has no active members while lag > 0"
+            description: "consumergroup={{ $labels.consumergroup }} has 0 members and total lag={{ $value | humanize }} for 2m (kafka-exporter). The consumer is down/restarting/stuck and the backlog is not draining. Check the edap-agent-consumer / edap-executor pod logs and lag by partition; KafkaConsumerGroupLagHigh only fires above lag 150."
+            runbook: "runbooks/operations/platform-agent-executor-consumer-down.md"
