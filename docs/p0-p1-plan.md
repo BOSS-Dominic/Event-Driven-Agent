@@ -41,16 +41,14 @@ real verification, and label static-only or synthetic components honestly.
   written. SLO/logs: `docs/slo.md`, `docs/logs.md`, `eval/results/slo-*`
   (paging route applied, evidence recorded). RAG: `docs/ragas.md` updated,
   `docs/rag.md` pending final write, MCP 217 verified.
-- **Committed/pushed before pause** (`origin/main = 880c829`):
-  `086cb41` observability (SLO/Loki/paging) + security, `ea3566d` real executor
-  backend/OPA/UI/verification, `880c829` structured actions + incident memory/
-  correlator (storm run pending).
-- **Still uncommitted for tomorrow**: RAG productionization (ragprod complete,
-  report received; 287 live / 217 measured snapshot), cloud IaC/GitOps/release
-  (cloud report pending; no docs/cloud.md yet), `schemas/incident.json`
-  `correlation` extension, `docs/p0-p1-plan.md`, README/roadmap/resume/demo, and
-  the final security summary updates (38/38 cases; supplementary auth pending
-  probe).
+- **Committed/pushed before pause** (`origin/main = 466cbf1`, working tree clean):
+  `086cb41` observability (SLO/Loki/paging) + security; `ea3566d` real executor
+  backend/OPA/UI/verification; `880c829` structured actions + incident memory/
+  correlator; `22d2f5f` RAG productionization + security 38/38 update +
+  correlation schema + this pause plan; `466cbf1` cloud IaC/GitOps/release +
+  production security baseline. All six Wave 1 teammates have reported; no
+  uncommitted Wave 1 code/evidence remains. Tomorrow: README/roadmap/resume/
+  demo updates, storm full run, shared API prompt re-baseline, MCP hardening.
 - **Reports received**: executor-real COMPLETE (verified real-agent pending-cpu
   chain, OPA 3 denials, scale/rollback, UI/auth/notify, RBAC, 109 executor tests,
   go vet/build green; pending-cpu left Running); memory PARTIAL (real-agent
@@ -73,9 +71,15 @@ real verification, and label static-only or synthetic components honestly.
   `GOPROXY=https://goproxy.cn,https://proxy.golang.org,direct`,
   `GOMODCACHE=I:\edap-go-cache\gomodcache` (or the `.gomodcache` under logs) and
   `GOCACHE` on I:; `go build ./...` passed at 14:58Z.
-- **Cloud**: `infra/terraform/aws/` + `deploy/gitops/` + `.github/workflows/release.yml`
-  + `values-prod/pdb/networkpolicy/externalsecret` exist; `docs/cloud.md` and
-  validation report pending. Commit only after checking static-only labels.
+- **Cloud (complete, committed `466cbf1`, static-validated only)**: Terraform
+  v1.17.3 fmt/validate OK; helm lint/template default+prod OK; kubeconform strict
+  1.34.0: prod chart 42/42, prod overlay 44/44, staging 40/40; kustomize builds
+  dev/staging/prod OK; actionlint clean. NOT RUN: terraform plan/apply (no AWS
+  creds), ArgoCD install/sync, third-party ESO/KEDA/kube-prometheus charts
+  templated with our values, release.yml on GitHub, any cloud resource. Follow-ups
+  in `docs/cloud.md §9`: commit `.terraform.lock.hcl`, add executor-real keys to
+  values-prod, render third-party charts, optional ArgoCD-in-kind dry sync,
+  ingress/ALB, autoscaler/backup CronJob.
 
 ### Workstream status at pause
 
@@ -100,13 +104,29 @@ real verification, and label static-only or synthetic components honestly.
 3. Review and commit each verified stream separately (executor/schema; memory+correlation;
    RAG; SLO/Loki/paging; security; cloud), then push via the working proxy:
    `git -c http.proxy=http://127.0.0.1:21882 -c https.proxy=http://127.0.0.1:21882 push`.
-4. Finish storm N→1 evidence, `docs/memory.md`/`docs/correlation.md`, `docs/remediation.md`,
-   `docs/rag.md`, `docs/cloud.md`; update `docs/p0-p1-plan.md`.
-5. Update README/roadmap/architecture/resume/demo for the P0/P1 additions; record 90s
-   demo; final clean-tree + origin/main check; mark goal complete only when all
-   promised P0/P1 items are verified or honestly listed as gaps.
-6. Then P1-G MCP hardening and final security/robustness gaps; do not broaden scope
-   past the 12/24 freeze.
+4. Finish the **one missing P0-B acceptance item**: run
+   `.venv\Scripts\python scripts\storm_eval.py` (real pending/crashloop storm:
+   expect 6→3 correlated, storm A 3→1, precision/recall 1.0, agent diagnosis with
+   `correlation.member_count=3`), review `eval/results/storm-*`, update
+   `docs/memory.md`/`docs/correlation.md` and mark task-9 complete. (Real-Kafka
+   replay 5→3 already verified; full live storm NOT RUN.)
+5. Restart shared agent API :18066 + consumer on prompt `2026-12-19.2`, re-run
+   `scripts/security/run_security_eval.ps1` (or redteam/unauthorized) to
+   re-baseline; update `docs/security.md`; pending red-team actions/incidents
+   (2) can be rejected/cleaned.
+6. Cloud follow-ups (optional/stretch, static-only): render ESO/KEDA/
+   kube-prometheus-stack charts with our values; regenerate multi-platform
+   `.terraform.lock.hcl`; add executor-real keys to values-prod; optional
+   ArgoCD-in-kind dry sync. No AWS resources.
+7. Update README/roadmap/architecture/resume/demo for the P0/P1 additions
+   (real execution, memory/correlation, RAG productionization, cloud, SLO/Loki/
+   paging, security, MCP); record 90s demo; final clean-tree + origin/main check;
+   mark goal complete only when all promised P0/P1 items are verified or honestly
+   listed as gaps.
+8. P1-G MCP hardening: MCP bearer/OAuth design + auth, resources/prompts,
+   trace-through-MCP feasibility, client compatibility smoke; docs/mcp-hardening.md.
+   Then final cleanup (isolated executors :18071/:18072, notify sink :19096,
+   drill deployments except pending-cpu; keep core stack) and 12/24 freeze.
 
 ## Ground rules
 
