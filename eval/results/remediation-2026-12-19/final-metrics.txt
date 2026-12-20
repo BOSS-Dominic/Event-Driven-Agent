@@ -1,0 +1,100 @@
+# HELP edap_executor_actions_current Current number of action rows per state (gauge maintained by the executor process from persisted state).
+# TYPE edap_executor_actions_current gauge
+edap_executor_actions_current{state="approved"} 0
+edap_executor_actions_current{state="executed"} 4
+edap_executor_actions_current{state="failed"} 0
+edap_executor_actions_current{state="pending_approval"} 0
+edap_executor_actions_current{state="proposed"} 0
+edap_executor_actions_current{state="rejected"} 3
+# HELP edap_executor_actions_total Action state transitions entered by the executor, by state (proposed, pending_approval, approved, rejected, executed, failed).
+# TYPE edap_executor_actions_total counter
+edap_executor_actions_total{state="approved"} 4
+edap_executor_actions_total{state="executed"} 4
+edap_executor_actions_total{state="failed"} 0
+edap_executor_actions_total{state="pending_approval"} 7
+edap_executor_actions_total{state="proposed"} 7
+edap_executor_actions_total{state="rejected"} 3
+# HELP edap_executor_approvals_total Approval decisions recorded by the executor, by decision (approved, rejected) and source (api, policy, auto).
+# TYPE edap_executor_approvals_total counter
+edap_executor_approvals_total{decision="approved",source="api"} 4
+edap_executor_approvals_total{decision="approved",source="auto"} 0
+edap_executor_approvals_total{decision="approved",source="policy"} 0
+edap_executor_approvals_total{decision="rejected",source="api"} 3
+edap_executor_approvals_total{decision="rejected",source="auto"} 0
+edap_executor_approvals_total{decision="rejected",source="policy"} 0
+# HELP edap_executor_dead_letters_total Invalid or unprocessable actions written to the dead_letter topic.
+# TYPE edap_executor_dead_letters_total counter
+edap_executor_dead_letters_total 0
+# HELP edap_executor_duplicates_total Redelivered action messages deduplicated by action_id; no state change or second execution occurred.
+# TYPE edap_executor_duplicates_total counter
+edap_executor_duplicates_total 0
+# HELP edap_executor_executions_total Executions attempted by the executor, by result (executed, failed).
+# TYPE edap_executor_executions_total counter
+edap_executor_executions_total{result="executed"} 4
+edap_executor_executions_total{result="failed"} 0
+# HELP edap_executor_mttr_seconds Proxy MTTR in seconds: action created_at (agent proposal time) to verified Kubernetes execution. Only verified real executions are observed.
+# TYPE edap_executor_mttr_seconds histogram
+edap_executor_mttr_seconds_bucket{le="5"} 2
+edap_executor_mttr_seconds_bucket{le="15"} 3
+edap_executor_mttr_seconds_bucket{le="30"} 3
+edap_executor_mttr_seconds_bucket{le="60"} 4
+edap_executor_mttr_seconds_bucket{le="120"} 4
+edap_executor_mttr_seconds_bucket{le="300"} 4
+edap_executor_mttr_seconds_bucket{le="600"} 4
+edap_executor_mttr_seconds_bucket{le="1200"} 4
+edap_executor_mttr_seconds_bucket{le="1800"} 4
+edap_executor_mttr_seconds_bucket{le="3600"} 4
+edap_executor_mttr_seconds_bucket{le="7200"} 4
+edap_executor_mttr_seconds_bucket{le="+Inf"} 4
+edap_executor_mttr_seconds_sum 72.9926957
+edap_executor_mttr_seconds_count 4
+# HELP edap_executor_operations_total Remediation operations attempted by the executor, by operation (scale_deployment, rollback_deployment, patch_resources, text) and result (verified, verification_failed, failed, simulated).
+# TYPE edap_executor_operations_total counter
+edap_executor_operations_total{operation="patch_resources",result="failed"} 0
+edap_executor_operations_total{operation="patch_resources",result="simulated"} 0
+edap_executor_operations_total{operation="patch_resources",result="verification_failed"} 0
+edap_executor_operations_total{operation="patch_resources",result="verified"} 2
+edap_executor_operations_total{operation="rollback_deployment",result="failed"} 0
+edap_executor_operations_total{operation="rollback_deployment",result="simulated"} 0
+edap_executor_operations_total{operation="rollback_deployment",result="verification_failed"} 0
+edap_executor_operations_total{operation="rollback_deployment",result="verified"} 1
+edap_executor_operations_total{operation="scale_deployment",result="failed"} 0
+edap_executor_operations_total{operation="scale_deployment",result="simulated"} 0
+edap_executor_operations_total{operation="scale_deployment",result="verification_failed"} 0
+edap_executor_operations_total{operation="scale_deployment",result="verified"} 1
+edap_executor_operations_total{operation="text",result="failed"} 0
+edap_executor_operations_total{operation="text",result="simulated"} 0
+edap_executor_operations_total{operation="text",result="verification_failed"} 0
+edap_executor_operations_total{operation="text",result="verified"} 0
+# HELP edap_executor_policy_denied_total Execution attempts denied by the OPA remediation policy; no Kubernetes write was performed and the action stayed pending_approval.
+# TYPE edap_executor_policy_denied_total counter
+edap_executor_policy_denied_total 3
+# HELP edap_executor_retries_total Action ingest attempts retried after a transient failure.
+# TYPE edap_executor_retries_total counter
+edap_executor_retries_total 0
+# HELP edap_executor_rollback_rate Share of verified real remediation operations that were rollback_deployment (verified rollbacks / verified real operations); 0 when none.
+# TYPE edap_executor_rollback_rate gauge
+edap_executor_rollback_rate 0.25
+# HELP edap_executor_rollbacks_total Verified rollback_deployment operations performed by the real Kubernetes backend.
+# TYPE edap_executor_rollbacks_total counter
+edap_executor_rollbacks_total 1
+# HELP edap_executor_verification_failures_total Post-execution verifications that failed; the action is persisted as failed with rollback_needed=true.
+# TYPE edap_executor_verification_failures_total counter
+edap_executor_verification_failures_total 0
+# HELP edap_executor_verification_seconds Duration of post-execution verification of a Kubernetes operation, in seconds.
+# TYPE edap_executor_verification_seconds histogram
+edap_executor_verification_seconds_bucket{le="0.1"} 0
+edap_executor_verification_seconds_bucket{le="0.25"} 0
+edap_executor_verification_seconds_bucket{le="0.5"} 1
+edap_executor_verification_seconds_bucket{le="1"} 2
+edap_executor_verification_seconds_bucket{le="2"} 3
+edap_executor_verification_seconds_bucket{le="5"} 4
+edap_executor_verification_seconds_bucket{le="10"} 4
+edap_executor_verification_seconds_bucket{le="20"} 4
+edap_executor_verification_seconds_bucket{le="30"} 4
+edap_executor_verification_seconds_bucket{le="60"} 4
+edap_executor_verification_seconds_bucket{le="120"} 4
+edap_executor_verification_seconds_bucket{le="+Inf"} 4
+edap_executor_verification_seconds_sum 4.006
+edap_executor_verification_seconds_count 4
+

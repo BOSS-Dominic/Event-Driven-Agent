@@ -1,9 +1,12 @@
 # Security and robustness evaluation (P1-F) — 2026-12-19
 
 Status: **live-verified red team + failure injection on the current local stack;
-no commits/pushes; no shared service stopped or restarted by this workstream.**
-Tests ran 2026-12-19 ~13:50–14:50 UTC. Evidence is additive (nothing in
+no shared service stopped or restarted by this workstream.** Tests ran
+2026-12-19 ~13:50–14:50 UTC and were re-baselined on prompt `2026-12-19.2` on
+2026-12-20 (38/38). Evidence is additive (nothing in
 `eval/results/agent_runs.jsonl` or the 192-task E2 artifacts was rewritten).
+The workstream made no commits; root committed the suite and evidence
+(`086cb41`, `22d2f5f`, `d3e304e`).
 
 **Result: 38/38 cases passed, 0 failed, 3 documented gaps** (33 main cases +
 5 supplemental executor-auth checks against a real pending action; 2
@@ -576,6 +579,8 @@ Ranked by practical impact for this local, approval-gated stack:
 | `eval/results/security-summary.json` / `.md` | aggregate totals, matrix, gaps, prompt versions |
 | `logs/security/` | per-suite logs (`redteam-run.log`, `robustness-run.log`, `memory-run.log`, `executor-auth.log`, `posture-run.log`), transcripts, dedicated API/MCP/fake-LLM logs, `template-incident.json`, test-only `memory-store/`, `pip-audit*.json`, `govulncheck.log`, `robustness-run1.json` (first run before the check-heuristic fix) |
 
-No commit or push was made. New files are limited to the P1-F security scope:
+The workstream made no commits; root committed the suite and evidence
+(`086cb41`, `22d2f5f`, `d3e304e`, plus the 2026-12-20 posture update in
+`20fa12f`). New files are limited to the P1-F security scope:
 `eval/security/**`, `scripts/security/**`, `faults/security/**`,
 `docs/security.md`, `eval/results/security*`, `logs/security/**`.

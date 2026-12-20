@@ -810,4 +810,5 @@ curl -s 'http://127.0.0.1:9105/admin/mode'   # expect {"mode":"ok"}
 Out of scope and untouched: `README.md`, `deploy/helm/**`, `alerts/**`,
 `python/**`, `cmd/**`, `internal/**`, `deploy/compose.yml`, `faults/**`,
 `runbooks/**`, `scenarios/**`, `.env*`, Grafana admin credentials, and any
-cluster/Helm values. No commit or push was performed.
+cluster/Helm values. (The workstream made no commits; root committed the boards
+and screenshots in `5364f39`/`06e85ba`; the SLO board was committed in `086cb41`.)

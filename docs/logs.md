@@ -276,7 +276,8 @@ the task's preferred option.
 
 Out of scope and untouched: Go/Python logging code, `deploy/helm/edap` chart,
 `alerts/*`, `docs/grafana.md`, existing dashboards/ConfigMaps, `README.md`.
-No commit or push was performed.
+The workstream made no commits; root committed the SLO/Loki/paging work and
+evidence in `086cb41` (plus the 2026-12-20 docs updates).
 
 ## Cleanup / revert
 

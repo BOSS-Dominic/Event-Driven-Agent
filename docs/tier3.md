@@ -141,7 +141,7 @@ Tier 3 has two deliverables (see `docs/roadmap.md`):
   `agent-k8s`); monitoring release rev 6; KEDA release rev 1. Evidence:
   `logs/tier3/final-evidence-20261219.txt`.
 
-### What is in the working tree (uncommitted, as requested)
+### What was in the working tree at handoff (committed by root as `06e85ba`)
 
 | Path | What it is | Status |
 |---|---|---|
@@ -157,7 +157,8 @@ Tier 3 has two deliverables (see `docs/roadmap.md`):
 | `docs/tier3.md` | This file (architecture, runbook, evidence, gaps, cleanup) | Updated with live evidence |
 | `scripts/tier3-screenshot.py` | Playwright capture for the Tier 3 board only (the 4-board set is untouched) | Executed live; wrote the screenshot |
 
-No commits, no pushes. `logs/tier3/` is gitignored and holds diagnostics, the
+No commits by the tier3 agent; root committed the deliverables in `06e85ba`.
+`logs/tier3/` is gitignored and holds diagnostics, the
 KEDA chart tgz, KEDA tars, rendered manifests, verification/evidence logs and
 build/pull logs; scripts re-download/re-pull what they need.
 

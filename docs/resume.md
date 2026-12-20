@@ -58,7 +58,8 @@ Alertmanager, Grafana, Helm, KEDA, kind, Docker Compose.
   approval-forcing guardrails; FastAPI `/healthz` + `/diagnose` and a manual-commit
   Kafka consumer producing deterministic `actions` ([agent-progress.md](agent-progress.md)).
 - Added **runbook RAG**: heading-aware Markdown chunking (800/120), local Chroma
-  (Qdrant switchable) + ONNX all-MiniLM-L6-v2, 214-chunk corpus over runbooks,
+  (Qdrant switchable) + ONNX all-MiniLM-L6-v2; current corpus **291 chunks /
+  22 sources** (217 snapshot used for RAGAS/top-k/hybrid) over runbooks,
   benchmark reports and architecture; `search_runbook` returns `file#section`
   citations; 20 Chroma retrieval tests + 29 Qdrant tests.
 - Built the **evaluation harness** for a 16-scenario × 3-round × 4-arm (RAG on/off
@@ -96,8 +97,10 @@ Alertmanager, Grafana, Helm, KEDA, kind, Docker Compose.
   `PlatformAggregatorDLQGrowth` and `PlatformLagExporterDown` fired/resolved
   live; non-overlapping with fault/Tier 3 rules ([platform-observability.md](platform-observability.md)).
 - Added **Qdrant** as a switchable RAG backend (33/33 top-5 citation parity with
-  Chroma, 214 points) and real **RAGAS 0.4.4** subset (faithfulness 0.8337,
-  context recall 0.9167) plus top-k tuning ([ragas.md](ragas.md), [rag.md](rag.md)).
+  Chroma on the 214-chunk snapshot; Qdrant activation 287 points, live Chroma
+  291) and real **RAGAS 0.4.4** subset n=24 (faithfulness 0.8237 with n=21,
+  context recall 0.8333; n=12 baseline recall 0.9167) plus top-k tuning
+  ([ragas.md](ragas.md), [rag.md](rag.md)).
 
 ### Backend / platform engineer
 
@@ -239,7 +242,7 @@ auth-on, token in gitignored `.env`.
 - **唯一的合成环节**：每个场景另外 2 条重复通知是通过真实网关、同一 fingerprint 注入的（Alertmanager 的 `repeat_interval` 为 1h，等不到自然重发）；走的是真实 gateway → Kafka → aggregator → Redis 链路。其他输入、指标和 runbook 都是真实的。
 - **E1 → E2 的定向重跑**：`crashloop-02`、`ttft-02`、`http5xx-02` 在 harness 修复后只重跑这三个场景；E1 基线用最终 rubric 重新打分。两件事都写在 [eval-results.md](eval-results.md)，不要隐藏。
 - **工具指标**：`tool_exact` 是“期望核心工具集合完全一致”，且核心集合包含 `search_runbook`，所以 RAG-off 的 0% 是评分规则使然，不能当模型能力证据；能力看 `mean_tool_recall`（RAG-on 94.3% vs RAG-off 51–55%）。RAG-on 的 `tool_exact` 81.2% 表示仍有约 19% 任务没有恰好选全所有预期工具。
-- **RAGAS 不是正确率**：只跑了 12/96 个 RAG-on 答案，DeepSeek 判官、无人工校准，且上下文是从引用重建的（E2 未持久化原始 top-k 检索结果）。`answer_relevancy` 0.6724、`context_precision` 0.7274 是最弱两项：前者会惩罚长结构化诊断，后者受宽上下文影响，均不宜当正确率；`faithfulness` 0.8337、`context_recall` 0.9167 是更有意义的信号。`oom-02` 的 context recall=0 是真实的引用覆盖缺口（未引用 Variant B）；`imagepull-01` 判官不稳定。正确率口径仍以确定性 rubric 的根因准确率为主。
+- **RAGAS 不是正确率**：只跑了 24/96 个 RAG-on 答案（n=12 基线 + n=12 扩展；faithfulness 实际 n=21/23，3 个 `IncompleteOutputException`），DeepSeek 判官、无人工校准，且上下文是从引用重建的（E2 未持久化原始 top-k 检索结果）。n=24 结果：faithfulness 0.8237、answer relevancy 0.6774、context precision 0.7247、context recall 0.8333；n=12 基线 recall 0.9167。`answer_relevancy`/`context_precision` 是最弱两项：前者会惩罚长结构化诊断，后者受宽上下文影响，均不宜当正确率；`faithfulness`/`context_recall` 是更有意义的信号。recall 下降来自 3 个 OOM 漏引（`oom-02` 未引 Variant B；`oom-01/r3` 参考句与证据措辞冲突）与 `imagepull-01` 判官翻转。正确率口径仍以确定性 rubric 的根因准确率为主。
 - **331/331 是断言数**：4 个隔离场景（kill/restart、重复投递、已提交位点重放、毒消息→DLQ→replay）的 checklist 断言，不是覆盖率/通过率；Go 侧另有 18 个测试。k6 是一次 300 事件/30 s 有界压测；平台自监控 6 条告警中 2 条真实触发、4 条 loaded-only。
 - **KEDA**：在 kind k8s v1.37.0 上真实完成 0→3→0 并出现 `ScaledTargetDeactivated`；KEDA 2.21.2 上游仅提示“未在 1.37 测试”，不是未验证项；其他 K8s 版本未验证。
 - **执行器**：默认仍是模拟执行；P0-A 增加了 opt-in 真实 K8s 后端（`EXECUTOR_BACKEND=kubernetes`），真实 LLM 动作已批准→patch→校验 Running，OPA 拒绝 3 个危险动作，scale/rollback 已真验。边界：真实后端以 host 二进制 + admin kubeconfig 运行（未在 kind 内做 helm 升级/生产 RBAC 实测）；verification-failure 与 `to_revision` 仅单测；17-span 主 trace 的 executor 跳来自临时容器；`:18071` 运行的二进制缺 UI 卡片修复（源码/`:18072` 已修）。

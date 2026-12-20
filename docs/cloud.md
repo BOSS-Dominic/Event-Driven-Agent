@@ -18,8 +18,9 @@ unverified or missing.
   `eval/results/cloud-task15-followups.json` and `logs/cloud/task15/`
   (gitignored). The optional Argo CD-in-kind dry sync and ingress/ALB
   placeholder were skipped per wrap-up; the items marked **not run** below are
-  deliberately not claimed. No commits or pushes were made by the cloud agent;
-  changes are in the working tree for root review.
+  deliberately not claimed. The cloud agent made no commits; the deliverables
+  were reviewed and committed by the root (`466cbf1` for the base package,
+  `76f6fdd` for the task-15 follow-ups).
 
 ## 1. Verification summary
 
@@ -43,7 +44,7 @@ unverified or missing.
 | kube-prometheus-stack 96.8.2 + values | `helm template --include-crds` + `helm lint` (prod) + `kubeconform -strict` on prod/staging/dev values | prod 137 docs (127 valid), staging 137 (127), dev 138 (128), 0 errors, 10 CRDs skipped each; Prometheus/Alertmanager/Grafana wiring inspected | **verified-static** |
 | CRD bodies | kubeconform cannot validate `CustomResourceDefinition` (no schema in default/catalog); structural check instead | 86/86 CRDs across 6 renders have apiVersion/kind/metadata.name/spec.group/spec.names.kind/spec.versions | **verified-static** (structure only) |
 | Release workflow | `actionlint` v1.7.12 on `release.yml` + `ci.yml` | exit 0, no findings | **verified-static** |
-| Release workflow execution | Build/push/SBOM/Trivy/cosign/PR/smoke on GitHub runners | **not run** — no commit/push allowed, workflow never triggered; SBOM/scan/sign/smoke steps therefore unverified in CI | **not-run** |
+| Release workflow execution | Build/push/SBOM/Trivy/cosign/PR/smoke on GitHub runners | **not run** — workflow has not been triggered on a tag/branch yet; SBOM/scan/sign/smoke steps therefore unverified in CI | **not-run** |
 | Image-tag updater | `scripts/cloud/update_image_tags.py` on copies of prod/staging values | 7/7 tags rewritten, rerun idempotent, unknown/missing component exits 1 | **verified-local** (script logic only) |
 | GitOps placeholder renderer | `scripts/cloud/render-gitops-aws.ps1` with a **synthetic** `terraform output -json` fixture, `-DryRun` and a temp repo copy | 5+1+2 tokens replaced, no real placeholders left; actual `terraform output` unavailable without apply | **verified-local** (synthetic outputs) |
 | YAML syntax | `yaml.safe_load_all` over 43 new YAML files | 40 plain YAML parse; the 3 Helm templates are intentionally not plain YAML (validated by `helm lint/template` and kubeconform) | **verified-static** |
@@ -676,7 +677,7 @@ validation performed.
     namespace, remove it from the overlay resources and keep the AppProject
     destination.
 
-## 10. Files added (working tree; no commits)
+## 10. Files added (committed by root: `466cbf1`, task-15 follow-ups `76f6fdd`)
 
 ```text
 infra/terraform/aws/{README.md,.gitignore,terraform.tfvars.example,versions.tf,providers.tf,variables.tf,data.tf,locals.tf,vpc.tf,ecr.tf,eks.tf,iam.tf,msk.tf,rds.tf,elasticache.tf,s3.tf,secrets.tf,outputs.tf}

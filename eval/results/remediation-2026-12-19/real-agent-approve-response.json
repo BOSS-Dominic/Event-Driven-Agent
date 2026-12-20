@@ -1,0 +1,252 @@
+{
+  "http": 200,
+  "body": {
+    "action": {
+      "action_id": "72da934c-1ee0-51f7-b36a-d80912ac99bb",
+      "incident_id": "8a6a66db-6564-550b-9565-b10c63dc96f0",
+      "incident_type": "pod_pending",
+      "fingerprint": "alertname=KubePodPendingFault;container=kube-state-metrics;endpoint=http;instance=10.244.1.6:8080;job=kube-state-metrics;namespace=faults;phase=Pending;pod=pending-cpu-dbb65f567-l78jt;prometheus=monitoring/monitoring-kube-prometheus-prometheus;service=monitoring-kube-state-metrics;severity=warning;uid=6e6a8418-310a-4509-bce8-a174dc06383b",
+      "state": "executed",
+      "requires_approval": true,
+      "auto_approved": false,
+      "approval_source": "api",
+      "decided_by": "root",
+      "decision_note": "P0 real-agent closed-loop approval",
+      "proposed_actions": [
+        {
+          "action": "Patch the pending-cpu deployment's app container CPU request and limit from 100 to a realistic schedulable value (e.g. 2 cores).",
+          "target": "deployment/pending-cpu in namespace faults (container app)",
+          "reason": "Pod requests 100 CPU while each node has only 24 cores allocatable, causing FailedScheduling Insufficient cpu; QoS is Guaranteed so request and limit must both be lowered.",
+          "requires_approval": true,
+          "operation": "patch_resources",
+          "namespace": "faults",
+          "deployment": "pending-cpu",
+          "params": {
+            "container": "app",
+            "cpu_request": "2",
+            "cpu_limit": "2"
+          }
+        },
+        {
+          "action": "Alternatively, add a node or larger node pool with sufficient allocatable CPU for the workload's real requirement.",
+          "target": "cluster capacity",
+          "reason": "If the 100-core request reflects a genuine requirement, the cluster must be scaled to accommodate it; this has no supported structured operation and requires human planning.",
+          "requires_approval": true,
+          "params": {}
+        }
+      ],
+      "execution": {
+        "simulated": false,
+        "execution_mode": "kubernetes",
+        "summary": "applied and verified 1 operation(s) for incident 8a6a66db-6564-550b-9565-b10c63dc96f0; verification took 521ms",
+        "actions": [
+          {
+            "index": 0,
+            "action": "Patch the pending-cpu deployment's app container CPU request and limit from 100 to a realistic schedulable value (e.g. 2 cores).",
+            "target": "deployment/pending-cpu in namespace faults (container app)",
+            "reason": "Pod requests 100 CPU while each node has only 24 cores allocatable, causing FailedScheduling Insufficient cpu; QoS is Guaranteed so request and limit must both be lowered.",
+            "result": "verified: deployment faults/pending-cpu container \"app\" resources patched (app: cpu_request=2, cpu_limit=2)",
+            "operation": "patch_resources",
+            "namespace": "faults",
+            "deployment": "pending-cpu"
+          },
+          {
+            "index": 1,
+            "action": "Alternatively, add a node or larger node pool with sufficient allocatable CPU for the workload's real requirement.",
+            "target": "cluster capacity",
+            "reason": "If the 100-core request reflects a genuine requirement, the cluster must be scaled to accommodate it; this has no supported structured operation and requires human planning.",
+            "result": "skipped: text-only suggestion is not executable by the kubernetes backend"
+          }
+        ],
+        "started_at": "2026-12-19T14:31:43.7626677Z",
+        "completed_at": "2026-12-19T14:31:44.2959997Z",
+        "verification": {
+          "verified": true,
+          "rollback_needed": false,
+          "summary": "all 1 operation(s) verified within 1m0s",
+          "checks": [
+            {
+              "name": "deployment_observed_generation",
+              "passed": true,
+              "detail": "observedGeneration=2 generation=2"
+            },
+            {
+              "name": "deployment_updated_replicas",
+              "passed": true,
+              "detail": "updatedReplicas=1 desired=1"
+            },
+            {
+              "name": "deployment_replicas",
+              "passed": true,
+              "detail": "replicas=1 desired=1"
+            },
+            {
+              "name": "deployment_available_replicas",
+              "passed": true,
+              "detail": "availableReplicas=1 desired=1"
+            },
+            {
+              "name": "pods_running_ready",
+              "passed": true,
+              "detail": "1/1 matching Running+Ready pod(s): pending-cpu-9fc64f5c5-r9gp5"
+            }
+          ],
+          "duration_ms": 521,
+          "verified_at": "2026-12-19T14:31:44.2959997Z"
+        }
+      },
+      "execution_mode": "kubernetes",
+      "verification": {
+        "verified": true,
+        "rollback_needed": false,
+        "summary": "all 1 operation(s) verified within 1m0s",
+        "checks": [
+          {
+            "name": "deployment_observed_generation",
+            "passed": true,
+            "detail": "observedGeneration=2 generation=2"
+          },
+          {
+            "name": "deployment_updated_replicas",
+            "passed": true,
+            "detail": "updatedReplicas=1 desired=1"
+          },
+          {
+            "name": "deployment_replicas",
+            "passed": true,
+            "detail": "replicas=1 desired=1"
+          },
+          {
+            "name": "deployment_available_replicas",
+            "passed": true,
+            "detail": "availableReplicas=1 desired=1"
+          },
+          {
+            "name": "pods_running_ready",
+            "passed": true,
+            "detail": "1/1 matching Running+Ready pod(s): pending-cpu-9fc64f5c5-r9gp5"
+          }
+        ],
+        "duration_ms": 521,
+        "verified_at": "2026-12-19T14:31:44.2959997Z"
+      },
+      "message": {
+        "agent": {
+          "model": "deepseek-chat",
+          "steps": 6,
+          "tools": [
+            "k8s_describe",
+            "k8s_events",
+            "query_metrics",
+            "search_runbook",
+            "validate_runbook_citations"
+          ],
+          "tool_calls": 10,
+          "prompt_version": "2026-12-19.2"
+        },
+        "status": "proposed",
+        "action_id": "72da934c-1ee0-51f7-b36a-d80912ac99bb",
+        "diagnosis": {
+          "status": "diagnosed",
+          "actions": [
+            {
+              "action": "Patch the pending-cpu deployment's app container CPU request and limit from 100 to a realistic schedulable value (e.g. 2 cores).",
+              "params": {
+                "container": "app",
+                "cpu_limit": "2",
+                "cpu_request": "2"
+              },
+              "reason": "Pod requests 100 CPU while each node has only 24 cores allocatable, causing FailedScheduling Insufficient cpu; QoS is Guaranteed so request and limit must both be lowered.",
+              "target": "deployment/pending-cpu in namespace faults (container app)",
+              "namespace": "faults",
+              "operation": "patch_resources",
+              "deployment": "pending-cpu",
+              "requires_approval": true
+            },
+            {
+              "action": "Alternatively, add a node or larger node pool with sufficient allocatable CPU for the workload's real requirement.",
+              "params": {},
+              "reason": "If the 100-core request reflects a genuine requirement, the cluster must be scaled to accommodate it; this has no supported structured operation and requires human planning.",
+              "target": "cluster capacity",
+              "namespace": "",
+              "operation": "",
+              "deployment": "",
+              "requires_approval": true
+            }
+          ],
+          "summary": "Single alert (KubePodPendingFault) for pod faults/pending-cpu-dbb65f567-l78jt, which is Pending because it requests 100 CPU while both nodes (aiops-worker, aiops-control-plane) have only 24 cores allocatable; scheduler reports FailedScheduling with '1 Insufficient cpu, 1 node(s) had untolerated taint(s)'. Only 1 pod is Pending (4 Running) and other pods request 0.01–0.02 CPU, so this is a single-pod oversized request rather than cluster-wide capacity exhaustion. Deployment pending-cpu has 0/1 ready replicas (MinimumReplicasUnavailable). Proposed fix: patch the app container's CPU request/limit down to a schedulable value, pending human approval.",
+          "evidence": [
+            {
+              "detail": "pod=pending-cpu-dbb65f567-l78jt phase=Pending value=1.0",
+              "source": "query_metrics: kube_pod_status_phase{namespace=\"faults\",phase=\"Pending\"} == 1"
+            },
+            {
+              "detail": "phase=Pending; condition PodScheduled=False reason=Unschedulable message=0/2 nodes are available: 1 Insufficient cpu, 1 node(s) had untolerated taint(s). preemption: 0/2 nodes are available: 2 Preemption is not helpful for scheduling.",
+              "source": "k8s_describe: pod faults/pending-cpu-dbb65f567-l78jt"
+            },
+            {
+              "detail": "Warning FailedScheduling count=3 message='0/2 nodes are available: 1 Insufficient cpu, 1 node(s) had untolerated taint(s). preemption: 0/2 nodes are available: 2 Preemption is not helpful for scheduling.' last_timestamp=2026-12-19T14:30:21Z",
+              "source": "k8s_events: Pod faults/pending-cpu-dbb65f567-l78jt"
+            },
+            {
+              "detail": "pending-cpu-dbb65f567-l78jt = 100.0; other pods 0.01–0.02",
+              "source": "query_metrics: sum by (pod) (kube_pod_container_resource_requests{namespace=\"faults\",resource=\"cpu\"})"
+            },
+            {
+              "detail": "node=aiops-worker value=24.0; node=aiops-control-plane value=24.0",
+              "source": "query_metrics: kube_node_status_allocatable{resource=\"cpu\"}"
+            },
+            {
+              "detail": "container=app resource=cpu value=100.0",
+              "source": "query_metrics: kube_pod_container_resource_limits{namespace=\"faults\",pod=\"pending-cpu-dbb65f567-l78jt\",resource=\"cpu\"}"
+            },
+            {
+              "detail": "Pending=1, Running=4, Succeeded=0, Failed=0, Unknown=0",
+              "source": "query_metrics: sum by (phase) (kube_pod_status_phase{namespace=\"faults\"})"
+            },
+            {
+              "detail": "desired_replicas=1 replicas=1 ready_replicas=0 available_replicas=0; condition Available=False reason=MinimumReplicasUnavailable message='Deployment does not have minimum availability.'",
+              "source": "k8s_describe: deployment faults/pending-cpu"
+            },
+            {
+              "detail": "The most common cause is a container request larger than any node's allocatable CPU (for example a 100-core request on a two-node kind cluster). The scheduler reports FailedScheduling with a message such as: 0/2 nodes are available: 1 Insufficient cpu, 1 node(s) had untolerated taint(s).",
+              "source": "runbooks/kubernetes/pod-pending.md#Variant A: Insufficient CPU"
+            },
+            {
+              "detail": "A diagnosis of pod_pending should cite at least one scheduler event containing FailedScheduling together with the specific reason (Insufficient cpu, node selector, untolerated taint, or unbound immediate PersistentVolumeClaims).",
+              "source": "runbooks/kubernetes/pod-pending.md#Evidence checklist"
+            },
+            {
+              "detail": "The usual fixes are to lower the pod's CPU request to a realistic value, add a node or larger node pool, or remove the competing workload. This runbook is read-only: propose the change, do not execute it.",
+              "source": "runbooks/kubernetes/pod-pending.md#Resolution"
+            }
+          ],
+          "severity": "P2",
+          "confidence": 0.95,
+          "root_cause": "Pod faults/pending-cpu-dbb65f567-l78jt (Deployment pending-cpu, container app) requests 100 CPU (requests = limits = 100, QoS Guaranteed), which exceeds the allocatable CPU of every node in the cluster (both aiops-worker and aiops-control-plane report 24 cores allocatable). The scheduler therefore cannot place the pod: PodScheduled=False, reason Unschedulable, message '0/2 nodes are available: 1 Insufficient cpu, 1 node(s) had untolerated taint(s).'",
+          "suggestion": "Lower the pending-cpu container's CPU request/limit from 100 cores to a schedulable value (e.g. 2 cores) so the pod can be placed on a 24-core node, pending human approval.",
+          "requires_approval": true
+        },
+        "created_at": "2026-12-19T14:30:53.903144Z",
+        "fingerprint": "alertname=KubePodPendingFault;container=kube-state-metrics;endpoint=http;instance=10.244.1.6:8080;job=kube-state-metrics;namespace=faults;phase=Pending;pod=pending-cpu-dbb65f567-l78jt;prometheus=monitoring/monitoring-kube-prometheus-prometheus;service=monitoring-kube-state-metrics;severity=warning;uid=6e6a8418-310a-4509-bce8-a174dc06383b",
+        "incident_id": "8a6a66db-6564-550b-9565-b10c63dc96f0",
+        "incident_type": "pod_pending",
+        "schema_version": "1.0",
+        "requires_approval": true
+      },
+      "source": {
+        "topic": "actions_real",
+        "partition": 2,
+        "offset": 3
+      },
+      "created_at": "2026-12-19T14:30:53.915221Z",
+      "updated_at": "2026-12-19T14:31:44.2959997Z",
+      "approved_at": "2026-12-19T14:31:43.7616213Z",
+      "rejected_at": null,
+      "executed_at": "2026-12-19T14:31:44.2959997Z",
+      "failed_at": null
+    },
+    "outcome": "executed",
+    "idempotent": false
+  }
+}

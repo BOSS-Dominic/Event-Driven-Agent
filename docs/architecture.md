@@ -79,7 +79,7 @@ A separate stateless process polls the `aggregator` group's lag through `kadm` a
 
 ### Runbook RAG (Day 4)
 
-- Corpus: 10 runbooks under `runbooks/`, real benchmark report under `reports/vllm/`, and `docs/architecture.md`; 121 chunks.
+- Corpus: runbooks under `runbooks/` (including operations/SLO/paging), real benchmark reports under `reports/vllm/`, and `docs/architecture.md`; current **291 chunks / 22 sources** (growth: 121 → 214 → 217 → 287 → 291; RAGAS/top-k/hybrid measured on the 217 snapshot).
 - `python/src/edap/rag/`: Markdown heading chunking (800/120, ignoring headings in code fences), ONNX all-MiniLM-L6-v2 embeddings, persistent Chroma store, ingest CLI, and `search_runbook` service.
 - `search_runbook(query, top_k, category)` returns chunks with `source`, `section`, `score` and `file#section` citations. Live DeepSeek run cited `runbooks/kubernetes/pod-pending.md#Variant B: nodeSelector / taint mismatch`. Details: [docs/rag.md](rag.md).
 
@@ -190,11 +190,12 @@ All topics are created by the one-shot `kafka-init` Compose service with replica
 
 ## Tier 2 additions (2026-12-19)
 
-- **RAG**: `RAG_VECTOR_STORE=qdrant` backend (live Qdrant 1.15.5, 214 points,
-  33/33 top-5 citation parity with Chroma; Chroma remains default); top-k 3/5/8
-  tuning → keep 5; real `ragas==0.4.4` subset on 12 RAG-on answers
-  (faithfulness 0.8337, answer relevancy 0.6724, context precision 0.7274,
-  context recall 0.9167). See [rag.md](rag.md), [ragas.md](ragas.md).
+- **RAG**: `RAG_VECTOR_STORE=qdrant` backend (live Qdrant 1.15.5, 287 points
+  on the 287 snapshot; 33/33 top-5 citation parity with Chroma on the 214-chunk
+  snapshot; Chroma remains default and is live at 291 chunks/22 sources); top-k
+  3/5/8 tuning → keep 5; real `ragas==0.4.4` n=24 (faithfulness 0.8237 n=21,
+  answer relevancy 0.6774, context precision 0.7247, context recall 0.8333;
+  n=12 baseline recall 0.9167). See [rag.md](rag.md), [ragas.md](ragas.md).
 - **Reliability**: `cmd/dlq-replay` (dry-run/limit/repair/requeue with
   provenance) and a 331/331-check real-Kafka suite: mid-stream hard kill/restart
   (120/120 incidents, 0 lost/dupes, ~22 s recovery), duplicate delivery,

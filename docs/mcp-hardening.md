@@ -43,7 +43,8 @@ unchanged (names, arguments, schemas, results).
 No RAG modules, Go code, Helm chart/`values-prod.yaml`, `deploy/compose.yml`,
 README/roadmap, alerts, executor files or other teammates' docs were edited.
 `.env` was not edited by this task; the root agent added the shared token to the
-gitignored `.env`. No commits/pushes were made.
+gitignored `.env`. The work was committed by the root in `c2b6397` (MCP code,
+tests, scripts, evidence and this doc).
 
 ## 1. Bearer authentication
 

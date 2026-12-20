@@ -1,0 +1,2 @@
+{"action_id":"68884ad9-2570-4989-ac86-0387e4a82ce7","error":"policy_denied","message":"policy denied action 68884ad9-2570-4989-ac86-0387e4a82ce7: params.cpu_request \"50\" exceeds the maximum of 8 CPU","policy":"edap.remediation","reasons":["params.cpu_request \"50\" exceeds the maximum of 8 CPU"],"state":"pending_approval"}
+

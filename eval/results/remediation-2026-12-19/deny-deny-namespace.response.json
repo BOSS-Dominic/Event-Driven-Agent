@@ -1,0 +1,2 @@
+{"action_id":"060512e8-4333-4b04-9e29-d1f5843fd25a","error":"policy_denied","message":"policy denied action 060512e8-4333-4b04-9e29-d1f5843fd25a: namespace \"kube-system\" is not allowed; allowed namespaces: [\"faults\"]","policy":"edap.remediation","reasons":["namespace \"kube-system\" is not allowed; allowed namespaces: [\"faults\"]"],"state":"pending_approval"}
+

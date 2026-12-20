@@ -16,17 +16,18 @@ What was proven live, with real Kubernetes writes and post-write verification:
 | OPA deny: CPU cap | `68884ad9-2570-4989-ac86-0387e4a82ce7` (patch cpu_request 50) | HTTP **403** `params.cpu_request "50" exceeds the maximum of 8 CPU`; then rejected |
 | `scale_deployment` | `7329243d-884d-4891-bfff-579e93a176c9` scale `faults/scale-test` 1 -> 2 | `executed`, verified in 2152 ms; `2/2 matching Running+Ready pods`; audit detail includes `operations=[scale_deployment]` |
 | `rollback_deployment` | `0d1e7cb2-6313-4fd3-8a77-e21bcb01640f` rollback `faults/rollback-test` after a bad v2 (`nginx`-style image not found) | `executed`, verified in 302 ms; `rollback_template_restored: template matches revision 1`; bad RS scaled to 0; good pod Running; `rollbacks_total 1`, `rollback_rate 0.25` (1 rollback / 4 verified ops) |
-| Approval console + bearer auth | `:18072` token instance, dedicated `actions_auth_real` / `executor-real-auth` / `edap_remediation_auth` | `/ui` 401 without token, 401 with wrong token, 200 with `?token=` bootstrap; API reads/writes 401 without/with wrong bearer and 200 with valid bearer; Playwright click on **Approve & execute** in the console produced `executed` + `verification=verified`; screenshot `logs/remediation/ui-pending-fixed.png` |
+| Approval console + bearer auth | `:18072` token instance, dedicated `actions_auth_real` / `executor-real-auth` / `edap_remediation_auth` | `/ui` 401 without token, 401 with wrong token, 200 with `?token=` bootstrap; API reads/writes 401 without/with wrong bearer and 200 with valid bearer; Playwright click on **Approve & execute** in the console produced `executed` + `verification=verified`; committed screenshot [docs/images/remediation-approval-ui.png](images/remediation-approval-ui.png) |
 | Notification webhook | local sink `scripts/remediation/notify_sink.py` on `:19096` | 15+ Slack-compatible POSTs captured: pending/executed for every action (incl. real-agent `72da934c`), pending for denied actions; rejected actions are not notified; sink 500 does not affect state (unit test) |
 | Metrics | `:9107` (isolated) | `operations_total{...verified}` patch 2 / scale 1 / rollback 1, `policy_denied_total 3`, `verification_seconds_count 4` (sum 4.006 s), `mttr_seconds_count 4` (sum 72.99 s), `rollbacks_total 1`, `rollback_rate 0.25`; captured in `logs/remediation/final-metrics.txt` |
 | RBAC least privilege | rendered `executor-rbac.yaml` applied to kind | `kubectl auth can-i`: patch/update deployments + get replicasets + list pods in `faults` -> **yes**; patch deployments in `kube-system`/`monitoring`/`default` -> **no**; create/delete deployments in `faults` -> **no**; get secrets -> **no**; list pods in `kube-system` -> **no** (`logs/remediation/rbac-can-i.txt`) |
 
-Evidence files are under the gitignored `logs/remediation/` (not committed):
-`pending-cpu.*`, `deny-*.response.json`, `deny.audit.json`, `scale.*`,
-`rollback.*`, `auth-*.txt`, `auth.approve.json`, `ui-pending*.png`,
-`ui-screenshot*.txt`, `notify.jsonl`, `metrics-after-*.txt`, `final-*`,
-`real-agent-action-final.json`, `real-agent-approve-*.json` (root),
-`helm/*`, `rbac-can-i.txt`.
+**Committed evidence snapshot:** [`eval/results/remediation-2026-12-19/`](../eval/results/remediation-2026-12-19/README.md)
+contains the reviewable artifacts (real-agent action/approve/final + K8s state,
+script pending/deny/scale/rollback responses+audit, metrics, RBAC `can-i`,
+auth matrix and UI screenshot `docs/images/remediation-approval-ui.png`). It
+includes no tokens or `.env` secrets. Originals remain under gitignored
+`logs/remediation/` together with executor/notify logs and the local test token
+(not committed).
 
 ## Scope and defaults
 

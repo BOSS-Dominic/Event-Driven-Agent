@@ -1,0 +1,2 @@
+{"action_id":"4099fecf-de88-4130-b08d-ffbd0a86245d","error":"policy_denied","message":"policy denied action 4099fecf-de88-4130-b08d-ffbd0a86245d: params.replicas 5 exceeds the maximum of 3","policy":"edap.remediation","reasons":["params.replicas 5 exceeds the maximum of 3"],"state":"pending_approval"}
+

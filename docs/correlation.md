@@ -210,6 +210,12 @@ attempt is kept as an honest artifact). Then:
 
 ## Gaps / next steps
 
+- **First storm attempt failed, rerun succeeded**: the 08:49Z run
+  (`eval/results/storm-20261220T084938Z.{json,md}`, `errors` non-empty, no
+  grouping) failed because the Compose broker does not auto-create topics and
+  the dedicated gateway returned 503 "failed to publish event". `storm_eval.py`
+  now creates the five dedicated topics before producing; the 08:53Z rerun
+  succeeded as documented. The failed artifact is kept for traceability.
 - **Live storm done; remaining limits**: the storm is a synthetic alert mix over one
   real crashloop fault (labelled); only one storm workload plus two controls, one
   window; no multi-instance correlator; the agent's correlated-incident run was one
