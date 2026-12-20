@@ -7,10 +7,15 @@ Postgres replace the local Compose services; application code is unchanged.
 
 > **Status: statically validated only.** `terraform fmt -check -recursive` and
 > `terraform validate` pass (Terraform 1.17.3, aws 6.75.0, random 3.9.1,
-> tls 4.4.2). **`terraform plan` / `apply` were not run** — there are no AWS
-> credentials in this environment and no cloud resources were created. See
+> tls 4.4.2). `.terraform.lock.hcl` tracks `linux_amd64` + `windows_amd64`
+> hashes and was verified with a clean registry
+> `init -backend=false -lockfile=readonly` (lock unmodified) plus `validate`.
+> **`terraform plan` / `apply` were not run** — there are no AWS credentials in
+> this environment and no cloud resources were created. See
 > [`docs/cloud.md`](../../../docs/cloud.md) for the full validation table,
-> gaps and runbook.
+> gaps and runbook. Use plain registry `terraform init`; the local
+> `I:/tools/cloud/mirror` was a download-speed workaround and its unpacked
+> packages do not hash-match the lock.
 
 ## What it creates
 
@@ -23,7 +28,7 @@ Postgres replace the local Compose services; application code is unchanged.
 | Redis | ElastiCache Redis 7.1, 2 nodes (`cache.t4g.medium`) with Multi-AZ + automatic failover, at-rest encryption, snapshots 5 days, private; **no AUTH/TLS** (app limitation) |
 | Images | ECR repositories `edap/{gateway,aggregator,lag-exporter,tool-service,executor,fault-http,python,vllm}`, immutable tags, scan on push, lifecycle (untagged 14d / keep 30 tagged) |
 | Storage | S3 `edap-<env>-<account>-{loki,tempo,backups}`: Block Public Access, BucketOwnerEnforced, versioning, SSE-S3, TLS-only policy, lifecycle (loki 30d, tempo 90d, backups Glacier IR after 30d / expire 365d) |
-| Secrets | `random_password` for RDS, `TOOL_API_KEY`, `GRAFANA_ADMIN_PASSWORD`; Secrets Manager `edap/<env>/app` JSON (DSN built from the RDS endpoint, optional `LLM_*` and `extra_app_secret_values`) |
+| Secrets | `random_password` for RDS, `TOOL_API_KEY`, `GRAFANA_ADMIN_PASSWORD`, `executorApiToken` (executor approval API/UI bearer token); Secrets Manager `edap/<env>/app` JSON (DSN built from the RDS endpoint, optional `LLM_*`, `executorNotifyWebhookUrl` and other `extra_app_secret_values`) |
 | IAM | EKS cluster/node roles, KMS key for EKS secrets, OIDC provider, 5 IRSA roles with least-privilege inline policies scoped to the app secret / S3 buckets |
 
 ## Usage
@@ -97,9 +102,20 @@ These are documented in detail in [`docs/cloud.md`](../../../docs/cloud.md)
   RDS `16` default minor) and runtime behaviour are unverified against AWS;
   check regional availability before applying. MSK/RDS creation takes tens of
   minutes.
-* **Lock file not committed**: the local lock had only `windows_amd64` hashes;
-  run `terraform providers lock -platform=linux_amd64 -platform=windows_amd64`
-  and commit `.terraform.lock.hcl`.
+* **Lock file**: `.terraform.lock.hcl` is committed with `linux_amd64` +
+  `windows_amd64` hashes and was verified by a clean registry
+  `init -backend=false -lockfile=readonly`. Add `darwin_arm64` with
+  `terraform providers lock -platform=darwin_arm64` if needed. Do **not** use
+  the local `I:/tools/cloud/mirror` for hash verification — its unpacked
+  packages do not match the registry-lock hashes; plain registry `terraform init`
+  is the supported path.
+* **Executor real-mode secret**: the app secret now also contains
+  `executorApiToken` (random 40-char bearer token; referenced as
+  `EXECUTOR_API_TOKEN` by the executor in prod/staging, non-optional) and
+  optionally `executorNotifyWebhookUrl` (add via `extra_app_secret_values`).
+  The overlay passes those through `edap-secrets`; see `docs/cloud.md` §5.
+  Rotating the token = rotate the secret, let ESO refresh, restart executor
+  pods.
 * **Addon versions** use `most_recent = true`; pin `addon_version` once
   validated in your region.
 * **No GPU node group / vLLM deployment**; **no cluster autoscaler**; **no

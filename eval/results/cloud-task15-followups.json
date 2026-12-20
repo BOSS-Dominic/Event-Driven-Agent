@@ -1,0 +1,201 @@
+{
+  "task": "task-15",
+  "title": "P1-D cloud follow-ups: third-party chart renders, multi-platform Terraform lock, executor-real prod values",
+  "date": "2026-12-20",
+  "status": "complete",
+  "scope": {
+    "cloud_resources_created": false,
+    "terraform_plan_or_apply_run": false,
+    "commits_or_pushes": false,
+    "kind_or_argocd_install_run": false,
+    "notes": "No AWS credentials used; no cloud resources. ArgoCD-in-kind and ingress/ALB optional items skipped per lead wrap-up. All validation is static or local script logic."
+  },
+  "third_party_charts": {
+    "tool": "helm v4.3.2",
+    "charts": {
+      "external-secrets": {
+        "version": "2.15.0",
+        "chart_path": "I:\\tools\\cloud\\cache\\eso215\\external-secrets",
+        "values": ["deploy/gitops/values/external-secrets/prod.yaml", "deploy/gitops/values/external-secrets/staging.yaml"],
+        "helm_lint": "0 failed (prod values)",
+        "helm_template": "exit 0; prod and staging both 46 docs / 2,082,312 bytes each",
+        "kubeconform": {
+          "prod": {"resources": 46, "valid": 21, "invalid": 0, "errors": 0, "skipped": 25},
+          "staging": {"resources": 46, "valid": 21, "invalid": 0, "errors": 0, "skipped": 25}
+        },
+        "skipped_reason": "25 upstream CRDs (CustomResourceDefinition) skipped by kubeconform (no CRD schema in default/catalog); all 25 passed structural check (apiVersion/kind/metadata.name/spec.group/spec.names.kind/spec.versions)",
+        "verified_wiring": [
+          "ClusterSecretStore aws-secrets-manager rendered from extraObjects with provider.aws.service=SecretsManager, auth.jwt.serviceAccountRef external-secrets/external-secrets",
+          "ServiceAccount external-secrets has eks.amazonaws.com/role-arn: REPLACE_AFTER_APPLY_ESO_ROLE_ARN",
+          "PodDisruptionBudget external-secrets-pdb rendered; 3 Deployments; 2 ValidatingWebhookConfigurations"
+        ]
+      },
+      "keda": {
+        "version": "2.21.2",
+        "chart_path": "I:\\tools\\cloud\\cache\\keda\\keda",
+        "values": ["deploy/gitops/values/keda/values.yaml"],
+        "helm_lint": "0 failed",
+        "helm_template": "exit 0; 29 docs / 808,172 bytes",
+        "kubeconform": {"resources": 29, "valid": 23, "invalid": 0, "errors": 0, "skipped": 6},
+        "skipped_reason": "6 KEDA CRDs skipped; structurally checked",
+        "verified_wiring": ["3 Deployments, APIService v1beta1.external.metrics.k8s.io, ValidatingWebhookConfiguration, RBAC, 3 Services/ServiceAccounts; images pinned 2.21.2, pullPolicy IfNotPresent"]
+      },
+      "kube-prometheus-stack": {
+        "version": "96.8.2",
+        "appVersion": "v0.96.0",
+        "chart_path": "I:\\tools\\cloud\\cache\\kps\\kube-prometheus-stack",
+        "values": [
+          "deploy/gitops/values/monitoring/kube-prometheus-stack-prod.yaml",
+          "deploy/gitops/values/monitoring/kube-prometheus-stack-staging.yaml",
+          "deploy/gitops/values/monitoring/kube-prometheus-stack-dev.yaml"
+        ],
+        "helm_lint": "0 failed (prod values)",
+        "helm_template": "exit 0 with --include-crds: prod 5,460,490 bytes / 137 docs; staging 5,460,488 / 137; dev 5,460,078 / 138",
+        "kubeconform": {
+          "prod": {"resources": 137, "valid": 127, "invalid": 0, "errors": 0, "skipped": 10},
+          "staging": {"resources": 137, "valid": 127, "invalid": 0, "errors": 0, "skipped": 10},
+          "dev": {"resources": 138, "valid": 128, "invalid": 0, "errors": 0, "skipped": 10}
+        },
+        "skipped_reason": "10 monitoring.coreos.com CRDs skipped; structurally checked",
+        "verified_wiring": {
+          "prometheus": "replicas=2, retention=15d, retentionSize=40GB, PVC gp3/50Gi, serviceMonitorSelector={matchLabels:{release:monitoring}}, serviceMonitorNamespaceSelector={}, ruleSelector={}, ruleNamespaceSelector={}",
+          "alertmanager": "replicas=2, retention=120h, PVC gp3/10Gi; config Secret alertmanager-monitoring-kube-prometheus-alertmanager: default receiver null, *Fault matcher route -> gateway-webhook http://edap-gateway.edap.svc.cluster.local:18000/webhook",
+          "grafana": "admin env from secret grafana-admin keys admin-user/admin-password; persistence PVC; ingress disabled; dashboard sidecar enabled label grafana_dashboard=1 searchNamespace ALL",
+          "dev": "replicas=1, emptyDir storage, host.docker.internal scrape targets retained from kind values"
+        }
+      }
+    },
+    "crd_structural_check": "86 CRDs across 6 renders: apiVersion/kind/metadata.name/spec.group/spec.names.kind/spec.versions present in all (bad=[])"
+  },
+  "terraform_lock": {
+    "file": "infra/terraform/aws/.terraform.lock.hcl",
+    "generated_with": "terraform v1.17.3; terraform providers lock -platform=linux_amd64 -platform=windows_amd64 (323.4s, exit 0)",
+    "providers": {
+      "registry.terraform.io/hashicorp/aws": {"version": "6.75.0", "constraints": "~> 6.75.0", "h1_hashes": 2, "zh_hashes": 16},
+      "registry.terraform.io/hashicorp/random": {"version": "3.9.1", "constraints": "~> 3.9.0", "h1_hashes": 2, "zh_hashes": 13},
+      "registry.terraform.io/hashicorp/tls": {"version": "4.4.2", "constraints": "~> 4.4.0", "h1_hashes": 2, "zh_hashes": 13}
+    },
+    "verification": {
+      "clean_registry_init": "TF_DATA_DIR=I:\\tools\\cloud\\tfdata\\aws-regtest terraform init -backend=false -input=false -lockfile=readonly -> exit 0; downloaded/verified hashicorp/aws 6.75.0, random 3.9.1, tls 4.4.2 (signed by HashiCorp); lock file was not modified",
+      "validate_with_locked_providers": "terraform validate -> Success! The configuration is valid.",
+      "fmt_check": "terraform fmt -check -recursive -> exit 0",
+      "lock_sha256": "B9749B37931C797F72367D9B5E4FF33E95C2ABBB5D20E1BC575EA5A116A2DA6A",
+      "mirror_caveat": "init from the local unpacked filesystem mirror (I:\\tools\\cloud\\mirror) fails checksum verification against this lock; the mirror was only a download-speed workaround. The lock is verified against registry packages via the clean registry init above. Use plain `terraform init` (registry) or regenerate the lock with `-fs-mirror`."
+    }
+  },
+  "executor_real_prod_wiring": {
+    "chart_defaults_unchanged": "executor.backend=simulated, rbac.create=false, no policy ConfigMap, no kubernetes-only envs",
+    "values_prod": {
+      "backend": "kubernetes",
+      "policyPath": "/etc/edap/policies/remediation.rego",
+      "allowedNamespaces": "faults",
+      "verifyTimeout": "60s",
+      "verifyPollInterval": "250ms",
+      "autoApprove": false,
+      "apiTokenSecretKey": "executorApiToken",
+      "notifyWebhookURL": "",
+      "rbac": {"create": true, "targetNamespace": "faults"},
+      "policy_existingConfigMap": ""
+    },
+    "staging_values": "same keys as prod (prod-like rehearsal); dev overlay does not set them (stays simulated)",
+    "terraform_secret_key": "executorApiToken (random_password 40 chars, no specials) added to edap/<env>/app; app_secret_keys now includes POSTGRES_DSN, TOOL_API_KEY, GRAFANA_ADMIN_PASSWORD, executorApiToken (+ optional LLM_* / extras)",
+    "overlay_patches": {
+      "files": ["deploy/gitops/overlays/prod/kustomization.yaml", "deploy/gitops/overlays/staging/kustomization.yaml"],
+      "EXECUTOR_API_TOKEN": "secretKeyRef edap-secrets/executorApiToken optional=false (fail closed; overrides chart optional:true)",
+      "EXECUTOR_NOTIFY_WEBHOOK_URL": "secretKeyRef edap-secrets/executorNotifyWebhookUrl optional=true (absent key = notifications disabled; added by overlay because chart only supports an inline value)",
+      "POSTGRES_DSN": "secretKeyRef edap-secrets/POSTGRES_DSN (unchanged)",
+      "faults_namespace": "deploy/gitops/overlays/{prod,staging}/faults-namespace.yaml added as resource; sync-wave -30; Pod Security enforce=baseline audit/warn=restricted; no demo fault workloads synced",
+      "appproject": "faults added to AppProject destinations"
+    },
+    "overlay_render_inspection": {
+      "prod_overlay": "49 docs; kubeconform 49/49 valid; namespaced-resources-without-namespace=[]; namespaces used: edap=43, faults=2",
+      "staging_overlay": "45 docs; kubeconform 45/45 valid; edap=39, faults=2",
+      "dev_overlay": "27 docs; kubeconform 27/27 valid (simulated; no RBAC/policy)",
+      "executor_deployment": {
+        "serviceAccountName": "edap-executor",
+        "env": {
+          "EXECUTOR_BACKEND": "kubernetes",
+          "EXECUTOR_POLICY_PATH": "/etc/edap/policies/remediation.rego",
+          "EXECUTOR_ALLOWED_NAMESPACES": "faults",
+          "EXECUTOR_VERIFY_TIMEOUT": "60s",
+          "EXECUTOR_VERIFY_POLL_INTERVAL": "250ms",
+          "EXECUTOR_AUTO_APPROVE": "false",
+          "EXECUTOR_API_TOKEN": "secretKeyRef edap-secrets/executorApiToken optional=false",
+          "EXECUTOR_NOTIFY_WEBHOOK_URL": "secretKeyRef edap-secrets/executorNotifyWebhookUrl optional=true",
+          "POSTGRES_DSN": "secretKeyRef edap-secrets/POSTGRES_DSN optional=null"
+        },
+        "env_count": 18,
+        "duplicate_env_names": [],
+        "volumes": ["migrations", "remediation-policy"],
+        "mounts": ["migrations@/migrations(ro)", "remediation-policy@/etc/edap/policies(ro)"]
+      },
+      "rbac": {
+        "ServiceAccount": "edap/edap-executor",
+        "Role": "faults/edap-executor (apps/deployments+replicasets get/list/watch/patch/update; core/pods get/list/watch)",
+        "RoleBinding": "faults/edap-executor -> ServiceAccount edap/edap-executor",
+        "ConfigMap": "edap/edap-remediation-policy"
+      },
+      "kustomize_namespace_note": "top-level `namespace: edap` was removed from prod/staging overlays; it renamed the faults Namespace to edap and would have broken the Role binding. No top-level namespace transformer now; every Helm resource already carries namespace: edap; namespaced-without-namespace=[] verified."
+    },
+    "policy_copy_sync": "deploy/policies/remediation.rego and deploy/helm/edap/files/policies/remediation.rego sha256 match (312630DAF5431AB4...)",
+    "default_safety_render": "default helm template: 27 docs, 46,335 bytes; no Role/RoleBinding/ServiceAccount/ConfigMap for executor or remediation; EXECUTOR_BACKEND=simulated; no kubernetes-only envs; EXECUTOR_API_TOKEN ref remains optional:true (chart default for local dev)"
+  },
+  "other_validations": {
+    "helm_lint": ["deploy/helm/edap default: 0 failed", "deploy/helm/edap -f values-prod.yaml: 0 failed", "deploy/helm/edap -f deploy/gitops/overlays/staging/values.yaml: 0 failed", "ESO prod: 0 failed", "KEDA: 0 failed", "kps prod: 0 failed"],
+    "helm_template_edap_prod": "exit 0, 75,101 bytes; kubeconform 46/46 valid",
+    "kustomize_builds": "prod exit 0 71,942 bytes; staging exit 0 69,563 bytes; dev exit 0 39,686 bytes",
+    "kubeconform_argocd_apps_secrets_alerts": "26 resources in 26 files: 26 valid, 0 invalid, 0 errors",
+    "actionlint": "release.yml + ci.yml exit 0 (release.yml unchanged)",
+    "render_gitops_aws_dryrun": "regression with synthetic outputs: exit 0, all placeholders resolved (values-prod 5 tokens, kafka-init 1, external-secrets 2)",
+    "yaml_parse": "all new/changed plain YAML parsed; 3 Helm templates validated via helm+kubeconform"
+  },
+  "not_run": [
+    "terraform plan/apply/destroy (no AWS credentials; no resources created)",
+    "ArgoCD install in kind / live sync (skipped per wrap-up)",
+    "release.yml execution on GitHub (SBOM/Trivy/cosign/smoke/PR/release steps)",
+    "live validation of executor real backend, OPA policy, RBAC, approval UI, token auth and notify webhook against a cluster",
+    "kubeconform validation of CRD bodies (skipped; structural check only) and kubeconform default-schema downloads via raw.githubusercontent (blocked; used gh-proxy.com mirror for yannh/kubernetes-json-schema)"
+  ],
+  "remaining_gaps": [
+    "No faults-namespace demo workloads are synced to cloud; P0-A real remediation needs workloads in `faults` to act on (deploy your own or extend GitOps; kind drills remain local)",
+    "EXECUTOR_NOTIFY_WEBHOOK_URL is injected from the optional edap-secrets key executorNotifyWebhookUrl; the chart still supports only an inline value. Add the key via Terraform extra_app_secret_values (sensitive) or Secrets Manager; not live-tested",
+    "executorApiToken is generated by Terraform and synced via ESO; rotating it requires rotating the secret + refreshing ESO (1h) / restarting executor pods. Token is a shared bearer token (no per-operator identity/SSO)",
+    "Approval UI/API exposure still depends on an ingress controller / port-forward; no ingress/ALB manifests shipped (skipped optional item)",
+    "Faults namespace has no NetworkPolicy (out of chart namespace scope); workloads deployed there are governed by their own policies",
+    "kube-prometheus-stack default alert rules (35 PrometheusRules) render and alert to null; only *Fault routes to the gateway; paging sink/SSO still not configured",
+    "ArgoCD-in-kind dry sync not run; sync-wave ordering, ESO projection, CRD install by ArgoCD, and ServerSideApply on the upstream charts remain unverified live",
+    "Terraform plan/apply not run; provider/platform/region availability unverified; lock verified against registry packages only",
+    "Existing app constraints remain (MSK plaintext / Redis no AUTH-TLS / RDS sslmode=require / RAG index not baked / no vLLM deployment / no imagePullSecrets / per-component resources / OTEL env not templated)",
+    "kubeconform skipped CRD bodies; gh-proxy.com mirror was needed for default schemas because raw.githubusercontent was unreachable; schemas cached under I:\\tools\\cloud\\cache\\schemas (local CRDs-catalog files for ESO/ArgoCD/KEDA/monitoring)"
+  ],
+  "evidence": {
+    "renders_and_logs": "logs/cloud/task15/ (gitignored): renders/{eso-prod,eso-staging,keda,kps-prod,kps-staging,kps-dev,prod-overlay,staging-overlay,dev-overlay,prod-chart,default-chart}.yaml, kubeconform-*.txt, executor-overlay-inspection.txt, kps-wiring-inspection.txt, kps-selectors-inspection.txt, crd-structure-check.txt",
+    "tools_and_scratch": "I:\\tools\\cloud\\ (bin, caches, mirror, out/task15, scripts, tfdata); I:\\tools\\cloud\\logs-tf-reginit.txt; I:\\tools\\cloud\\out\\sample-outputs.json",
+    "docs": "docs/cloud.md, deploy/gitops/README.md, infra/terraform/aws/README.md"
+  },
+  "files_changed": {
+    "modified": [
+      "deploy/helm/edap/values-prod.yaml",
+      "deploy/gitops/overlays/prod/kustomization.yaml",
+      "deploy/gitops/overlays/staging/kustomization.yaml",
+      "deploy/gitops/overlays/staging/values.yaml",
+      "deploy/gitops/argocd/projects/edap-project.yaml",
+      "infra/terraform/aws/secrets.tf",
+      "infra/terraform/aws/terraform.tfvars.example",
+      "docs/cloud.md",
+      "deploy/gitops/README.md",
+      "infra/terraform/aws/README.md"
+    ],
+    "added": [
+      "infra/terraform/aws/.terraform.lock.hcl",
+      "deploy/gitops/overlays/prod/faults-namespace.yaml",
+      "deploy/gitops/overlays/staging/faults-namespace.yaml",
+      "eval/results/cloud-task15-followups.json"
+    ],
+    "not_touched": [
+      "deploy/helm/edap/values.yaml",
+      "deploy/helm/edap/templates/* (incl. executor-rbac.yaml, workloads-go.yaml, _helpers.tpl)",
+      "cmd/, internal/, python/, deploy/compose.yml, alerts/, README.md, docs/roadmap.md"
+    ]
+  }
+}

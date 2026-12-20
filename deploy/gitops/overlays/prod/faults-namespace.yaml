@@ -1,0 +1,25 @@
+# Target namespace for the P0-A real remediation path.
+#
+# The executor's Role/RoleBinding (deploy/helm/edap/templates/executor-rbac.yaml)
+# is deliberately bound in `faults` only, never cluster-wide. The chart does not
+# create namespaces, so the cloud overlay creates it before the RBAC (sync-wave
+# -30) and before the Chart's Role (wave 0).
+#
+# No demo/fault-injection workloads are synced here: `faults/` in the repo is
+# the kind drill set (pending-cpu, crashloop, ...), not production workloads.
+# In a real deployment, workloads you want the agent to remediate are deployed
+# into this namespace (and must match the OPA policy's allowed operations and
+# the executor's RBAC verbs). Pod Security is set to baseline: the remediation
+# demos run unprivileged pods; warn/audit restricted helps catch drift without
+# blocking existing workloads.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: faults
+  annotations:
+    argocd.argoproj.io/sync-wave: "-30"
+  labels:
+    app.kubernetes.io/part-of: edap
+    pod-security.kubernetes.io/enforce: baseline
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted

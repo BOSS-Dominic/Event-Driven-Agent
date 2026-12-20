@@ -79,6 +79,27 @@ executor:
   httpPort: 18070
   metricsPort: 9106
   autoApprove: false
+  # P0-A real remediation is enabled in staging too (prod-like rehearsal of the
+  # OPA policy, `faults`-only RBAC and approval flow). The chart default stays
+  # simulated; dev does not override these keys. Same three gates as prod:
+  # OPA policy + faults-only Role/RoleBinding + token-protected human approval.
+  backend: kubernetes
+  policyPath: /etc/edap/policies/remediation.rego
+  allowedNamespaces: faults
+  verifyTimeout: 60s
+  verifyPollInterval: 250ms
+  # Webhook stays empty in Git; the overlay injects
+  # EXECUTOR_NOTIFY_WEBHOOK_URL from the optional edap-secrets key
+  # `executorNotifyWebhookUrl` (Terraform extra_app_secret_values).
+  notifyWebhookURL: ""
+  # Bearer token from edap-secrets/executorApiToken; overlay sets optional:false.
+  apiTokenSecretKey: executorApiToken
+  serviceAccountName: ""
+  rbac:
+    create: true
+    targetNamespace: faults
+  policy:
+    existingConfigMap: ""
 
 faultHttp:
   enabled: false

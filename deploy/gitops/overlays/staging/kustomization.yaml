@@ -9,7 +9,10 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
-namespace: edap
+# NOTE: no top-level `namespace: edap` here on purpose. Helm-rendered resources
+# already carry `namespace: edap`; the executor Role/RoleBinding and the faults
+# Namespace must stay in `faults`. A kustomize namespace transformer would
+# rename the `faults` Namespace to `edap`.
 
 helmGlobals:
   chartHome: ../../../helm
@@ -23,6 +26,9 @@ helmCharts:
 resources:
   - storageclass-gp3.yaml
   - kafka-init-job.yaml
+  # Target namespace for the executor's least-privilege Role/RoleBinding and
+  # the P0-A remediation demos (must exist before the Role; sync-wave -30).
+  - faults-namespace.yaml
 
 patches:
   - target:
@@ -60,6 +66,9 @@ patches:
           name: tmp
           mountPath: /tmp
 
+  # Executor secrets / real-backend wiring: DSN from edap-secrets (fail closed),
+  # EXECUTOR_API_TOKEN non-optional (fail closed), optional notify webhook from
+  # `executorNotifyWebhookUrl` (absent key = notifications disabled).
   - target:
       kind: Deployment
       name: edap-executor
@@ -80,3 +89,15 @@ patches:
                       secretKeyRef:
                         name: edap-secrets
                         key: POSTGRES_DSN
+                  - name: EXECUTOR_API_TOKEN
+                    valueFrom:
+                      secretKeyRef:
+                        name: edap-secrets
+                        key: executorApiToken
+                        optional: false
+                  - name: EXECUTOR_NOTIFY_WEBHOOK_URL
+                    valueFrom:
+                      secretKeyRef:
+                        name: edap-secrets
+                        key: executorNotifyWebhookUrl
+                        optional: true

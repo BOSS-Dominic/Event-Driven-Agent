@@ -55,12 +55,23 @@ enable_vpc_flow_logs = true
 # llm_model    = "deepseek-chat"
 # llm_api_key  = "" # export TF_VAR_llm_api_key instead of writing it here
 
-# Extra keys merged into edap/<env>/app; optional non-secret tuning values can
-# go here, secrets should be set in Secrets Manager directly.
+# Extra keys merged into edap/<env>/app. The RDS DSN, TOOL_API_KEY,
+# GRAFANA_ADMIN_PASSWORD and executorApiToken (bearer token for the executor
+# approval API/UI) are generated automatically; do not set them here.
+# Useful optional additions:
+#   executorNotifyWebhookUrl  Slack-compatible webhook for executor
+#                             pending/executed/failed notifications. Absent key =
+#                             notifications disabled. Treated as sensitive; it
+#                             is synced by ESO and injected by the prod/staging
+#                             overlay as EXECUTOR_NOTIFY_WEBHOOK_URL.
+#   LLM_TEMPERATURE / LLM_TIMEOUT_SECONDS / LLM_MAX_RETRIES  tuning values.
+# Prefer TF_VAR_extra_app_secret_values (JSON) or a gitignored tfvars file for
+# any secret; values here end up in Terraform state.
 # extra_app_secret_values = {
-#   LLM_TEMPERATURE      = "0.1"
-#   LLM_TIMEOUT_SECONDS  = "60"
-#   LLM_MAX_RETRIES      = "2"
+#   executorNotifyWebhookUrl = "https://hooks.example.invalid/services/REPLACE_ME"
+#   LLM_TEMPERATURE          = "0.1"
+#   LLM_TIMEOUT_SECONDS      = "60"
+#   LLM_MAX_RETRIES          = "2"
 # }
 
 # --- Disposable dev/staging suggestions --------------------------------------

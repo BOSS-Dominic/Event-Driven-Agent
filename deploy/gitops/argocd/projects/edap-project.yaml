@@ -38,6 +38,10 @@ spec:
       namespace: external-secrets
     - server: https://kubernetes.default.svc
       namespace: keda
+    # Target namespace for the executor's least-privilege Role/RoleBinding
+    # (P0-A real remediation) and the faults namespace manifest in the overlay.
+    - server: https://kubernetes.default.svc
+      namespace: faults
 
   # Cluster-scoped resources the upstream charts and the overlays may create.
   # Everything else cluster-scoped (ClusterRole admin bindings, webhooks for

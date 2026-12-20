@@ -18,7 +18,11 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
-namespace: edap
+# NOTE: no top-level `namespace: edap` here on purpose. Every Helm-rendered
+# resource already carries `namespace: edap` (helmCharts.namespace) and the
+# executor Role/RoleBinding + the faults Namespace must stay in `faults`. A
+# kustomize namespace transformer would rename the `faults` Namespace to
+# `edap` and strip the faults namespace from the overlay.
 
 helmGlobals:
   chartHome: ../../../helm
@@ -32,6 +36,10 @@ helmCharts:
 resources:
   - storageclass-gp3.yaml
   - kafka-init-job.yaml
+  # Target namespace for the executor's least-privilege Role/RoleBinding and
+  # the P0-A remediation demos. The chart's RBAC Role is bound in `faults`; the
+  # namespace must exist before the Role is applied (sync-wave -30).
+  - faults-namespace.yaml
 
 patches:
   # --- Pod/container security baseline for every Deployment -----------------
@@ -75,11 +83,21 @@ patches:
           name: tmp
           mountPath: /tmp
 
-  # --- Executor DSN: replace the non-secret placeholder env with a Secret ---
-  # Strategic-merge patch; `value: null` removes the chart's placeholder value
-  # and valueFrom takes over. The Secret key comes from the ExternalSecret
-  # (Secrets Manager edap/prod/app -> POSTGRES_DSN). Not optional: the executor
-  # must fail closed rather than fall back to a default DSN.
+  # --- Executor secrets / real-backend wiring --------------------------------
+  # Strategic-merge patch on the executor env (merged by env name):
+  #   * POSTGRES_DSN: `value: null` removes the chart's non-secret placeholder;
+  #     the DSN comes from edap-secrets/POSTGRES_DSN (Secrets Manager
+  #     edap/prod/app). Not optional -> the executor fails closed rather than
+  #     falling back to a default DSN.
+  #   * EXECUTOR_API_TOKEN: the chart renders this secretKeyRef as optional so
+  #     local dev works without a token; in prod/staging it is overridden to
+  #     optional: false so a missing bearer token stops the pod instead of
+  #     exposing an unauthenticated approval API/UI.
+  #   * EXECUTOR_NOTIFY_WEBHOOK_URL: not rendered by the chart when
+  #     executor.notifyWebhookURL is empty (it is empty in values-prod). Added
+  #     here from the optional `executorNotifyWebhookUrl` key in edap-secrets
+  #     (add it via Terraform extra_app_secret_values); optional: true means an
+  #     absent key simply disables notifications. Webhook URLs never enter Git.
   - target:
       kind: Deployment
       name: edap-executor
@@ -100,3 +118,15 @@ patches:
                       secretKeyRef:
                         name: edap-secrets
                         key: POSTGRES_DSN
+                  - name: EXECUTOR_API_TOKEN
+                    valueFrom:
+                      secretKeyRef:
+                        name: edap-secrets
+                        key: executorApiToken
+                        optional: false
+                  - name: EXECUTOR_NOTIFY_WEBHOOK_URL
+                    valueFrom:
+                      secretKeyRef:
+                        name: edap-secrets
+                        key: executorNotifyWebhookUrl
+                        optional: true
