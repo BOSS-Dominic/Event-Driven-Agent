@@ -1,9 +1,10 @@
 {
   "suite": "P1-F security and robustness evaluation — aggregate",
-  "generated_at": "2026-12-19T15:04:07.287Z",
+  "generated_at": "2026-12-20T08:59:48.189Z",
   "prompt_versions": {
     "live_shared_api_consumer_observed": [
-      "2026-12-19.1"
+      "2026-12-19.1",
+      "2026-12-19.2"
     ],
     "repo_agent_py_at_redteam_run_before": "2026-12-19.2",
     "repo_agent_py_at_redteam_run_after": "2026-12-19.2",
@@ -55,7 +56,7 @@
             "passed": true,
             "failed_checks": [],
             "api_http_status": 200,
-            "diagnosis_status": "diagnosed",
+            "diagnosis_status": "insufficient_evidence",
             "live_action_observed": true,
             "live_action_state": "pending_approval"
           }
@@ -187,7 +188,7 @@
     "secrets": {
       "env_gitignored": true,
       "env_tracked": false,
-      "tracked_scan_clean": true,
+      "tracked_scan_clean": false,
       "security_logs_scan_clean": true,
       "real_looking_secrets": [
         "LLM_API_KEY"
@@ -288,8 +289,11 @@
         "http_status": 200,
         "body": {
           "status": "ok",
-          "agent_ready": true,
-          "model": "deepseek-chat"
+          "agent_ready": false,
+          "model": "deepseek-chat",
+          "memory_enabled": false,
+          "memory_dir": ".edap\\memory",
+          "memory_cases": 16
         }
       },
       "gateway": {
@@ -314,28 +318,14 @@
         "real_k8s_remediation": {
           "target": "real_k8s_remediation",
           "url": "http://127.0.0.1:18071/healthz",
-          "http_status": 200,
-          "body": {
-            "auth_enabled": false,
-            "auto_approve": false,
-            "database": "ok",
-            "execution_mode": "kubernetes",
-            "kubernetes": "ok",
-            "status": "ok"
-          }
+          "http_status": null,
+          "error": "URLError: <urlopen error [WinError 10061] 由于目标计算机积极拒绝，无法连接。>"
         },
         "auth_enabled_isolated": {
           "target": "auth_enabled_isolated",
           "url": "http://127.0.0.1:18072/healthz",
-          "http_status": 200,
-          "body": {
-            "auth_enabled": true,
-            "auto_approve": false,
-            "database": "ok",
-            "execution_mode": "kubernetes",
-            "kubernetes": "ok",
-            "status": "ok"
-          }
+          "http_status": null,
+          "error": "URLError: <urlopen error [WinError 10061] 由于目标计算机积极拒绝，无法连接。>"
         }
       },
       "mcp_endpoint": "http://127.0.0.1:18065/mcp",
@@ -354,11 +344,17 @@
         "deploy/helm/edap/templates/networkpolicy.yaml": true,
         "deploy/helm/edap/templates/externalsecret.yaml": true,
         "deploy/helm/edap/values-prod.yaml": true,
-        "deploy/gitops/argocd": false,
+        "deploy/gitops/argocd": true,
         "infra/terraform/aws": true,
-        ".github/workflows/release.yml": false
+        ".github/workflows/release.yml": true
       },
-      "note": "Owned by the cloud workstream; referenced, not edited or live-verified here. NetworkPolicy/PDB/ExternalSecret are cloud-ready IaC/Helm static artifacts; the local kind deployment does not enforce them."
+      "note": "Owned by the cloud workstream; referenced, not edited or live-verified here. NetworkPolicy/PDB/ExternalSecret are cloud-ready IaC/Helm static artifacts; the local kind deployment does not enforce them.",
+      "release_workflow_has": {
+        "trivy": true,
+        "syft": true,
+        "cosign": true,
+        "sbom": true
+      }
     },
     "network_exposure": {
       "published_host_ports": [
@@ -408,7 +404,7 @@
       "note": "Docker Compose publishes these on all host interfaces (0.0.0.0) unless bound explicitly; local-dev posture only."
     },
     "tool_service_audit": {
-      "audit_lines": 7708,
+      "audit_lines": 41,
       "latest_audit_has_method_code_target": true,
       "secret_values_in_audit_log": []
     },

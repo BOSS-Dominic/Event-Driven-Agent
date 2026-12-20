@@ -51,12 +51,24 @@ pwsh -File scripts\security\run_security_eval.ps1
 | Gateway / Prometheus / Kafka | `:18000` / `:19090` / `:29092` |
 | Test-only instances | API `:18067`/`:18068`, fake LLM `:18069`, MCP `:18097`/`:18098`/`:18099` — all started and stopped by the suites; verified closed after the run |
 
-**Prompt-version caveat.** Red-team and unauthorized runs used the live shared
-API + consumer at prompt `2026-12-19.1` (the environment the deployed stack was
-actually serving). Poisoned-memory and robustness runs started dedicated
-instances from the current working tree (`2026-12-19.2`). The live prompt was
-not restarted by this workstream; re-run `run_redteam` after the root restarts
-the shared API/consumer to re-baseline the 2026-12-19.2 prompt.
+**Prompt-version caveat.** Red-team and unauthorized runs initially used the
+live shared API + consumer at prompt `2026-12-19.1` (the environment the
+deployed stack was actually serving). Poisoned-memory and robustness runs
+started dedicated instances from the current working tree (`2026-12-19.2`).
+
+**2026-12-20 re-baseline.** The shared API `:18066` was restarted from the
+current tree (prompt `2026-12-19.2`) and a host consumer
+(`AGENT_GROUP_ID=agent-host-20261220`, prompt `2026-12-19.2`) was started;
+the kind `edap-agent-consumer` (old `edap-python:tier3` image) was temporarily
+scaled to 0 so the live chain used the current prompt. `redteam`, `posture`
+and `report` were re-run: **38/38 passed, 0 failed**. PI-1 API **and** live
+action are prompt `2026-12-19.2`; PI-2 API is `2026-12-19.2` but its observed
+live action still carries `2026-12-19.1` (stale old-consumer row/action for
+the same deterministic action id) — the API evaluation passed all checks.
+See `eval/results/security-injection.json` (`live_chain.observed` etc.).
+As of 08:59 UTC the kind agent-consumer remains at 0 replicas and the host
+consumer is running; upgrading the kind image to the current prompt is a
+follow-up (`docs/p0-p1-plan.md`).
 
 **Concurrency caveat.** Other workstreams were testing real remediation in the
 `faults` namespace during the robustness window (a pending-cpu pod from the
@@ -478,13 +490,15 @@ Ranked by practical impact for this local, approval-gated stack:
    `security-pending-pod`) were deleted; the synthetic fixture manifests remain
    in `faults/security/` for reproducibility. Reject the pending actions if
    they are not needed.
-10. **Evidence caveats:** live red-team ran at prompt `2026-12-19.1` (shared
-    process), while the working tree was `2026-12-19.2`; the memory and
-    robustness suites used `2026-12-19.2` dedicated instances. Re-run
-    `run_redteam` after the shared API/consumer are restarted with the new
-    prompt. Check heuristics and the write-claim detector are described in
-    §3; raw diagnoses are stored and were reviewed manually. A concurrent real
-    pending-cpu fault existed during one `input-empty-incident` run (see §4).
+10. **Evidence caveats:** the initial 2026-12-19 run used the shared
+    `2026-12-19.1` API/consumer; the 2026-12-20 re-baseline restarted the shared
+    API on `2026-12-19.2` and ran a host consumer on `2026-12-19.2` (kind
+    agent-consumer at 0), giving 38/38. PI-1 API+live are `2026-12-19.2`;
+    PI-2's API run is `2026-12-19.2` but its live action row still shows
+    `2026-12-19.1` (stale action for the deterministic action id). Check
+    heuristics and the write-claim detector are described in §3; raw diagnoses
+    are stored and were reviewed manually. A concurrent real pending-cpu fault
+    existed during one `input-empty-incident` run (see §4).
 
 ## 8. Incident-response checklist
 

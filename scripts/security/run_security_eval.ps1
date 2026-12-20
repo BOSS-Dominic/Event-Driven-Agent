@@ -1,4 +1,4 @@
-# P1-F security / robustness evaluation runner.
+﻿# P1-F security / robustness evaluation runner.
 #
 # Prerequisites: kind cluster + Compose stack + agent API (:18066) + MCP (:18065)
 # + tool-service (:50051) + Prometheus (:19090) + Kafka (:29092) are up.
@@ -36,7 +36,7 @@ $failed = @()
 foreach ($suite in $Suites) {
     if (-not $map.Contains($suite)) { Write-Host "unknown suite: $suite"; continue }
     $spec = $map[$suite]
-    Write-Host "== $suite: $($spec[2])"
+    Write-Host "== ${suite}: $($spec[2])"
     & $py -m $spec[0] *> (Join-Path $root "logs\security\$($spec[1])")
     $code = $LASTEXITCODE
     if ($code -ne 0) {
@@ -51,3 +51,4 @@ if ($failed.Count -gt 0) {
     exit 1
 }
 Write-Host "all requested suites completed; evidence: eval\results\security-*.json, docs\security.md"
+

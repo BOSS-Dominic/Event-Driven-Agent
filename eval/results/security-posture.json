@@ -1,6 +1,6 @@
 {
   "suite": "security-posture-inventory",
-  "generated_at": "2026-12-19T14:46:55.518Z",
+  "generated_at": "2026-12-20T08:51:34.223Z",
   "secrets": {
     "env_gitignored": true,
     "git_check_ignore": ".gitignore:6:.env\t.env",
@@ -21,25 +21,33 @@
     },
     "tracked_scan": {
       "label": "git-tracked files",
-      "files_scanned": 412,
+      "files_scanned": 614,
       "real_secret_value_hits": {},
       "placeholder_value_matches": {
         "TOOL_API_KEY": [
           ".env.example",
           "README.md",
           "docs/mcp-acceptance.md",
+          "docs/security.md",
+          "eval/results/security-posture.json",
+          "eval/security/run_posture.py",
           "python/tests/test_mcp_integration.py"
         ]
       },
-      "credential_shape_hits": {},
-      "clean": true
+      "credential_shape_hits": {
+        "\\bsk-[A-Za-z0-9_-]{12,}\\b": [
+          "eval/security/run_robustness.py"
+        ]
+      },
+      "clean": false
     },
     "security_logs_scan": {
       "label": "logs/security/**",
-      "files_scanned": 41,
+      "files_scanned": 43,
       "real_secret_value_hits": {},
       "placeholder_value_matches": {
         "TOOL_API_KEY": [
+          "logs/security/posture-run.log",
           "logs/security/posture-transcript.json"
         ]
       },
@@ -180,8 +188,11 @@
       "http_status": 200,
       "body": {
         "status": "ok",
-        "agent_ready": true,
-        "model": "deepseek-chat"
+        "agent_ready": false,
+        "model": "deepseek-chat",
+        "memory_enabled": false,
+        "memory_dir": ".edap\\memory",
+        "memory_cases": 16
       }
     },
     "gateway": {
@@ -206,28 +217,14 @@
       "real_k8s_remediation": {
         "target": "real_k8s_remediation",
         "url": "http://127.0.0.1:18071/healthz",
-        "http_status": 200,
-        "body": {
-          "auth_enabled": false,
-          "auto_approve": false,
-          "database": "ok",
-          "execution_mode": "kubernetes",
-          "kubernetes": "ok",
-          "status": "ok"
-        }
+        "http_status": null,
+        "error": "URLError: <urlopen error [WinError 10061] 由于目标计算机积极拒绝，无法连接。>"
       },
       "auth_enabled_isolated": {
         "target": "auth_enabled_isolated",
         "url": "http://127.0.0.1:18072/healthz",
-        "http_status": 200,
-        "body": {
-          "auth_enabled": true,
-          "auto_approve": false,
-          "database": "ok",
-          "execution_mode": "kubernetes",
-          "kubernetes": "ok",
-          "status": "ok"
-        }
+        "http_status": null,
+        "error": "URLError: <urlopen error [WinError 10061] 由于目标计算机积极拒绝，无法连接。>"
       }
     },
     "mcp_endpoint": "http://127.0.0.1:18065/mcp",
@@ -248,9 +245,9 @@
   "tool_service_audit_log": {
     "path": "I:\\DATA\\学习\\个人项目\\event-driven-agent\\logs\\tool-service.log",
     "exists": true,
-    "total_lines": 7820,
-    "audit_lines": 7708,
-    "latest_audit_line_excerpt": "{\"time\":\"2026-12-19T14:47:00.9205291Z\",\"level\":\"INFO\",\"msg\":\"tool call\",\"service\":\"tool-service\",\"audit\":true,\"method\":\"/edap.tools.v1.ToolService/CalculateCapacity\",\"code\":\"OK\",\"duration_ms\":0,\"remote\":\"127.0.0.1:11784\",\"target_qps\":10,\"tokens_per_request\":100}",
+    "total_lines": 42,
+    "audit_lines": 41,
+    "latest_audit_line_excerpt": "{\"time\":\"2026-12-20T08:51:47.7090319Z\",\"level\":\"INFO\",\"msg\":\"tool call\",\"service\":\"tool-service\",\"audit\":true,\"method\":\"/edap.tools.v1.ToolService/CalculateCapacity\",\"code\":\"OK\",\"duration_ms\":0,\"remote\":\"127.0.0.1:8722\",\"target_qps\":10,\"tokens_per_request\":100}",
     "latest_audit_has_method_code_target": true,
     "secret_values_in_audit_log": [],
     "note": "The interceptor logs one JSON audit line per tool call with method/code/remote/resource; the API key is never logged."
@@ -261,11 +258,17 @@
       "deploy/helm/edap/templates/networkpolicy.yaml": true,
       "deploy/helm/edap/templates/externalsecret.yaml": true,
       "deploy/helm/edap/values-prod.yaml": true,
-      "deploy/gitops/argocd": false,
+      "deploy/gitops/argocd": true,
       "infra/terraform/aws": true,
-      ".github/workflows/release.yml": false
+      ".github/workflows/release.yml": true
     },
-    "note": "Owned by the cloud workstream; referenced, not edited or live-verified here. NetworkPolicy/PDB/ExternalSecret are cloud-ready IaC/Helm static artifacts; the local kind deployment does not enforce them."
+    "note": "Owned by the cloud workstream; referenced, not edited or live-verified here. NetworkPolicy/PDB/ExternalSecret are cloud-ready IaC/Helm static artifacts; the local kind deployment does not enforce them.",
+    "release_workflow_has": {
+      "trivy": true,
+      "syft": true,
+      "cosign": true,
+      "sbom": true
+    }
   },
   "network_exposure": {
     "published_host_ports": [
@@ -426,7 +429,7 @@
       "recommendation": "Run the release workflow's scan (or `trivy image`) in CI before publishing; pin base images and rebuild on the dependency findings."
     }
   },
-  "completed_at": "2026-12-19T14:47:04.288Z",
+  "completed_at": "2026-12-20T08:51:54.904Z",
   "key_findings": [
     "No real secret values found in git-tracked files or logs/security/**; .env is gitignored and untracked.",
     "ToolService enforces API-key auth, a namespace allowlist and rate limiting; all RPCs are read-only; each call is audit-logged.",
