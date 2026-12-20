@@ -190,9 +190,9 @@ All topics are created by the one-shot `kafka-init` Compose service with replica
 
 ## Tier 2 additions (2026-12-19)
 
-- **RAG**: `RAG_VECTOR_STORE=qdrant` backend (live Qdrant 1.15.5, 287 points
-  on the 287 snapshot; 33/33 top-5 citation parity with Chroma on the 214-chunk
-  snapshot; Chroma remains default and is live at 291 chunks/22 sources); top-k
+- **RAG**: `RAG_VECTOR_STORE=qdrant` backend (live Qdrant 1.15.5 at 291 points,
+  same digest as live Chroma 291 chunks/22 sources; 33/33 top-5 citation parity
+  with Chroma on the 214-chunk snapshot; Chroma remains default); top-k
   3/5/8 tuning → keep 5; real `ragas==0.4.4` n=24 (faithfulness 0.8237 n=21,
   answer relevancy 0.6774, context precision 0.7247, context recall 0.8333;
   n=12 baseline recall 0.9167). See [rag.md](rag.md), [ragas.md](ragas.md).

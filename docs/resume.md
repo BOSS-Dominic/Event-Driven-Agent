@@ -97,10 +97,10 @@ Alertmanager, Grafana, Helm, KEDA, kind, Docker Compose.
   `PlatformAggregatorDLQGrowth` and `PlatformLagExporterDown` fired/resolved
   live; non-overlapping with fault/Tier 3 rules ([platform-observability.md](platform-observability.md)).
 - Added **Qdrant** as a switchable RAG backend (33/33 top-5 citation parity with
-  Chroma on the 214-chunk snapshot; Qdrant activation 287 points, live Chroma
-  291) and real **RAGAS 0.4.4** subset n=24 (faithfulness 0.8237 with n=21,
-  context recall 0.8333; n=12 baseline recall 0.9167) plus top-k tuning
-  ([ragas.md](ragas.md), [rag.md](rag.md)).
+  Chroma on the 214-chunk snapshot; live Qdrant 291 points with the same digest
+  as live Chroma 291 chunks/22 sources) and real **RAGAS 0.4.4** subset n=24
+  (faithfulness 0.8237 with n=21, context recall 0.8333; n=12 baseline recall 0.9167)
+  plus top-k tuning ([ragas.md](ragas.md), [rag.md](rag.md)).
 
 ### Backend / platform engineer
 

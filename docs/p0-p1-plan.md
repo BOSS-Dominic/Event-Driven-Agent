@@ -44,7 +44,9 @@ Completed today after restoring Docker/kind/Compose/host services (C: ~32 GB fre
 - **RAG**: `docs/architecture.md` P0/P1 edits pushed corpus to 291; stale
   detector flagged it; reindexed at 09:11Z to **291 chunks/22 sources live**
   (backup `chroma-287chunks-20261220T091124Z`, auth-aware probe passed);
-  measured snapshot remains 217; Qdrant activation still 287 (re-ingest follow-up).
+  a later architecture edit changed the digest, so Qdrant and Chroma were both
+  rebuilt at 10:13–10:14Z to **291 chunks with the same digest `392eb7cd…`**
+  (live=corpus=291, stale=false); measured snapshot remains 217.
 - **Docs**: README/roadmap/architecture/resume/demo updated for P0/P1 and MCP;
   `docs/security.md` updated for 38/38 + MCP auth; `docs/rag.md` 291 note;
   `docs/mcp-hardening.md` stale note resolved.
@@ -62,9 +64,9 @@ Completed today after restoring Docker/kind/Compose/host services (C: ~32 GB fre
   :18071/:18072 stopped; demo/drill Deployments + pending-cpu deleted; `faults`
   empty; C: ~32 GB free.
 - **Remaining**: narrated 90-second recording (manual); user action to resume the
-  paused goal in the goal tool (`/goal resume`); optional follow-ups (Qdrant 291,
-  ArgoCD dry sync, OAuth 2.1, live real-mode executor in kind, full 192-task
-  re-eval / RAG-off+agg-off arms on prompt 19.2).
+  paused goal in the goal tool (`/goal resume`); optional follow-ups (ArgoCD dry
+  sync, OAuth 2.1, live real-mode executor in kind, full 192-task re-eval /
+  RAG-off+agg-off arms on prompt 19.2; 33.4 GB free on C: at 10:14Z).
 
 ## Pause snapshot (2026-12-19) — historical
 

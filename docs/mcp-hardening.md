@@ -461,9 +461,10 @@ Per root GO for option (A):
   chunks vs live **287** because `docs/architecture.md` gained P0/P1 text.
   RAG tools still answered correctly in the smoke and real `/diagnose`. Root
   fixed it at 09:11Z with `scripts/reindex_rag.ps1 -RestartMcp` (now **291
-  chunks / 22 sources live**, stale=false; backup `chroma-287chunks-
-  20261220T091124Z`); `rag_mcp_probe.py` now sends the bearer token from `.env`.
-  Qdrant is still at 287 points (re-ingest to 291 is a follow-up).
+  chunks / 22 sources live**, stale=false; backups `chroma-287chunks-
+  20261220T091124Z` and `chroma-291chunks-20261220T101342Z`); `rag_mcp_probe.py`
+  now sends the bearer token from `.env`. Qdrant was re-ingested to 291 points
+  with the same digest as Chroma at 10:13Z.
 * **Benign log noise**: `logs/mcp/mcp-18065.err.log` contains
   `ERROR:mcp.server.streamable_http:Error in standalone SSE writer` /
   `ClosedResourceError` on session termination (one per client session); calls
@@ -557,9 +558,10 @@ stubs `load_env`).
 6. **Partial span coverage** — initialize/list methods not parented; adapter
    `tools/list` starts a separate trace; FastMCP native spans add an
    intermediate layer; stdio tracing untested.
-7. **RAG index drift** — resolved: reindexed to 291 live at 09:11Z after the
-   restart warning (290 vs 287); Qdrant remains at 287 points (re-ingest
-   follow-up). Runbook resources are read from disk and unaffected.
+7. **RAG index drift** — resolved: Chroma reindexed to 291 live (final digest
+   `392eb7cd…` at 10:14Z) and Qdrant re-ingested to 291 with the same digest;
+   live=corpus=291, stale=false. Runbook resources are read from disk and
+   unaffected.
 8. **MCP-level DoS/limits** — no MCP rate limiting/caller audit; runbook reads
    capped at 512 KiB; tool-service limits/allowlist/audit remain the backstop.
 9. **Known benign SDK log noise** — `ClosedResourceError` in the standalone SSE

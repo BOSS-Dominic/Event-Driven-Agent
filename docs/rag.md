@@ -31,12 +31,13 @@ Task-10 (2026-12-20) changes, all verified on the live stack:
 > | **217** | 217 / 19 | `docs/architecture.md` updated at 12:57Z (OTel commit `0e8cbb5`): +7 / −4 chunks in `Tier 2 additions` / `Next steps` | rebuilt live index 13:54Z; **top-k/parity 2026-12-20, hybrid 2026-12-20, cache bench, RAGAS n=24** |
 > | **287** | 287 / 22 | 3 new `runbooks/operations/` files at 14:55–14:56Z (`slo-runbook.md`, `paging.md`, `paging-drill.md`): +70 operations chunks | **final live Chroma + Qdrant index (15:00–15:01Z)** |
 >
-> **291 (2026-12-20 09:11Z — final live)**: `docs/architecture.md` P0/P1 edits on
-> 12/20 added 4 chunks; stale detection flagged live 287 vs corpus 291 and
-> `scripts/reindex_rag.ps1 -RestartMcp` rebuilt Chroma to **291/22** (backup
-> `chroma-287chunks-20261220T091124Z`), probing with the new bearer token; Qdrant
-> activation remains at 287 points (re-ingest to 291 is a follow-up; measured
-> snapshot 217 unchanged). See `logs/reindex-rag-20261220-290.log`.
+> **291 (2026-12-20 — final live)**: `docs/architecture.md` edits on 12/20
+> changed the corpus content; after a final reindex both Chroma and Qdrant are at
+> **291 chunks/22 sources with the same digest `392eb7cd…`** (backup
+> `chroma-291chunks-20261220T101342Z`; live `stale=false`, live=corpus=291).
+> The earlier 09:11Z reindex was 291 chunks but with a pre-edit digest; the
+> 10:13Z Qdrant re-ingest + 10:14Z Chroma reindex closed that drift. Measured
+> snapshot remains 217; see `logs/reindex-rag-20261220-final.log`.
 >
 > The stale-index detector caught the 217→287 drift live at ~14:59Z
 > (`rag_index_status`: `status=stale`, `live_count=217`, `corpus_chunks=287`), and
