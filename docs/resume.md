@@ -144,8 +144,9 @@ Alertmanager, Grafana, Helm, KEDA, kind, Docker Compose.
 - Built **cloud-ready AWS package** (Terraform VPC/EKS/MSK/RDS/ElastiCache/ECR/
   IAM/Secrets; ArgoCD app-of-apps + overlays; prod PDB/NetworkPolicy/
   ExternalSecret; GHCR release with SBOM/scan/sign) — **static-validated only**
-  (terraform validate, helm/kubeconform/kustomize/actionlint), no cloud applied.
-  See [cloud.md](cloud.md).
+  (terraform validate, helm/kubeconform/kustomize/actionlint; ESO/KEDA/KPS charts
+  rendered with our values; multi-platform lock; executor-real prod RBAC/policy/
+  token wiring), no cloud applied and no ArgoCD sync. See [cloud.md](cloud.md).
 
 **LLM / Agent application**
 

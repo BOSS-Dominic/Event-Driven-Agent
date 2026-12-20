@@ -206,8 +206,11 @@ remediation, memory/correlation, SLO/logs, security, cloud and MCP docs.
       Terraform VPC/EKS/MSK/RDS/ElastiCache/ECR/IAM/Secrets, ArgoCD app-of-apps +
       overlays, prod Helm values/PDB/NetworkPolicy/ExternalSecret, GHCR release workflow
       with SBOM/scan/sign. terraform fmt/validate, helm lint/template, kubeconform,
-      kustomize, actionlint pass. **Not run**: terraform plan/apply, ArgoCD sync,
-      third-party charts with our values (follow-up task), release workflow execution.
+      kustomize, actionlint pass. Follow-up: ESO 2.15.0/KEDA 2.21.2/KPS 96.8.2 rendered
+      with our values + kubeconform clean; multi-platform `.terraform.lock.hcl`;
+      executor-real prod wiring (RBAC/policy/token secret) + `faults` namespace/AppProject.
+      **Not run**: terraform plan/apply, ArgoCD sync, release workflow execution, live
+      real-mode executor in the cluster; no demo workloads synced into `faults`.
 - [x] **P1-E SLO/error budget + logs + paging** ([slo.md](slo.md), [logs.md](logs.md)):
       66 recording + 12 burn rules health=ok; 6 SLOs; `edap-slo` board 39 panels,
       78/78 queries with data; live `SLOAggregatorSettleHealthFastBurn`,

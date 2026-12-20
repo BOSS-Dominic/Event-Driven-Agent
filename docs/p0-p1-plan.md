@@ -1,7 +1,11 @@
 # P0/P1 follow-up plan (2026-12-19 → 2026-12-24)
 
-Status: **resumed 2026-12-20 08:47 UTC; P0/P1 work essentially complete, final
-verification/cleanup and docs commit in progress.** 
+Status: **P0/P1 follow-up work complete 2026-12-20 ~09:25 UTC** (all P0-A/P0-B/
+P0-C and P1-D/P1-E/P1-F/P1-G items have verified deliverables; cloud/ArgoCD is
+static-only by design). Final verification/cleanup/tests are recorded below and
+in the commit history; the only open external items are the narrated 90-second
+recording, applying the cloud/GitOps package in a real account, OAuth 2.1, and
+the user resuming the paused goal in the goal tool. 
 
 ## 2026-12-20 resume update
 
@@ -25,17 +29,30 @@ Completed today after restoring Docker/kind/Compose/host services (C: ~32 GB fre
   1.30.0 + langchain adapter; 68 new tests / 204 passed + 45 skipped; ruff clean.
   `docs/mcp-hardening.md`; shared API/host consumer verified; OAuth 2.1/TLS/
   per-tool policy remain future.
-- **RAG**: live 287 at 15:00Z on 12/19, but `docs/architecture.md` edits on
-  12/20 pushed the corpus to 290 (`rag_index_status` reports stale); final
-  reindex + restart planned in this session; measured snapshot remains 217.
+- **RAG**: `docs/architecture.md` P0/P1 edits pushed corpus to 291; stale
+  detector flagged it; reindexed at 09:11Z to **291 chunks/22 sources live**
+  (backup `chroma-287chunks-20261220T091124Z`, auth-aware probe passed);
+  measured snapshot remains 217; Qdrant activation still 287 (re-ingest follow-up).
 - **Docs**: README/roadmap/architecture/resume/demo updated for P0/P1 and MCP;
-  `docs/security.md` updated for 38/38 + MCP auth; cloud follow-up task-15
-  (third-party chart render/lock/executor-prod values) in progress.
-- **Remaining before close**: RAG reindex to 290 + verify auth-on MCP; final
-  Go/Python/ruff/helm/dashboard checks; cleanup test processes/drill pods
-  (keep pending-cpu? decide); commit/push docs + cloud follow-up; narrated demo
-  recording (manual); user must resume the paused goal in the goal tool (the
-  model's `resume` call is rejected; `/goal resume` by the user).
+  `docs/security.md` updated for 38/38 + MCP auth; `docs/rag.md` 291 note;
+  `docs/mcp-hardening.md` stale note resolved.
+- **Cloud follow-up (task-15) complete & committed**: ESO/KEDA/KPS charts rendered
+  with our values + kubeconform clean; multi-platform lock; executor-real prod
+  wiring + `faults` namespace; `docs/cloud.md` updated. Still static only; no
+  ArgoCD sync, no `faults` workloads; follow-ups listed in `docs/cloud.md §9`.
+- **Final checks**: `go vet/test/build ./...` green (caches `I:\edap-go-cache`),
+  Python **204 passed / 45 skipped**, `ruff check python` clean; 7 dashboard
+  ConfigMaps in sync; RAG live 291 stale=false; MCP auth-on + API `/healthz`
+  agent_ready=true; security 38/38; storm 6→3/3→1 with agent correct.
+- **Final state**: kind + Compose + Loki/Tempo/Qdrant up; MCP :18065 auth-on;
+  agent API :18066 current prompt; host consumer group `agent-host-20261220`
+  (prompt 19.2) running; kind agent-consumer scaled 0; isolated executors
+  :18071/:18072 stopped; demo/drill Deployments + pending-cpu deleted; `faults`
+  empty; C: ~32 GB free.
+- **Remaining**: narrated 90-second recording (manual); user action to resume the
+  paused goal in the goal tool (`/goal resume`); optional follow-ups (Qdrant 291,
+  ArgoCD dry sync, OAuth 2.1, live real-mode executor in kind, 192-task re-eval
+  on prompt 19.2).
 
 ## Pause snapshot (2026-12-19) — historical
 
