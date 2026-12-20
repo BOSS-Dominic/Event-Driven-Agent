@@ -1,10 +1,15 @@
 # Multi-alert correlation and storm handling
 
-Status: **correlator service implemented and real-Kafka verified (5 real incidents → 3
-correlated incidents; 3 same-workload `pod_pending` incidents → 1); agent consumer path
-for correlated incidents implemented and unit-tested; the full live storm evaluation
-(`scripts/storm_eval.py`) is written but was NOT run before the 2026-12-19 session
-pause** — exact state and next step below.
+Status: **correlator + full live storm verified on 2026-12-20** (`scripts/storm_eval.py`,
+prompt `2026-12-19.2`): 6 alerts → 6 ungrouped incidents → 3 correlated incidents
+(overall −50%); storm workload A **3 alerts → 1 correlated incident** (−66.7%);
+pairwise precision/recall/F1 **1.0/1.0/1.0**, group-level exact **true**; the real
+agent diagnosed the correlated incident correctly (root cause correct) and proposed
+`rollback_deployment`; a real crashloop fault was active during diagnosis. The alert
+mix is **synthetic-but-real-gateway** (1 real + 5 synthetic Alertmanager-v4 webhooks
+through a dedicated real gateway+aggregator; only `KubePodCrashLoopFault` was really
+firing). Real-Kafka replay of historical incidents (5→3, pending-cpu 3→1) is also
+retained below. Details and evidence: `eval/results/storm-20261220T085316Z.{json,md}`.
 
 ## What this adds
 
@@ -170,33 +175,59 @@ grouping/commit/CLI behaviour and 3→1 by workload, **not** the full synthetic-
 storm with 3 different alertnames and a correlated-agent diagnosis. Those are what
 `scripts/storm_eval.py` adds.
 
+## Evidence 3 — full live storm (2026-12-20, `storm-20261220T085316Z`)
+
+`scripts/storm_eval.py` ran end-to-end on 2026-12-20 08:53–08:58 UTC (prompt
+`2026-12-19.2`). It first creates its dedicated Kafka topics (the Compose broker
+does not auto-create topics; added after the first attempt failed with gateway 503
+"failed to publish event" and recorded as `storm-20261220T084938Z` — that failed
+attempt is kept as an honest artifact). Then:
+
+- Real fault `faults/03-crashloop-bad-command.yaml` active (pod
+  `crashloop-bad-command-866ff84ffb-kfnd5`, CrashLoopBackOff).
+- 6 alerts: storm A = 1 real `KubePodCrashLoopFault` + 2 synthetic (`Pending`,
+  `OOMKilled` for the same workload); control B = 2 synthetic for `other-app`;
+  control C = 1 synthetic lag alert. All POSTed to a dedicated real `bin/gateway.exe`
+  (:18001) → real `bin/aggregator.exe` → `storm_raw_*`/`storm_incidents_*`.
+- Ungrouped: **6 incidents**; correlator (120 s window) → **3 correlated incidents**
+  (overall **6→3, −50%**); storm A **3→1 (−66.7%)**; grouping:
+  `true_pairs=4, predicted_pairs=4, TP=4, FP=0, FN=0`, **precision/recall/F1 =
+  1.0/1.0/1.0**, group-level exact **true**.
+- Real agent consumer (`CORRELATE=true`, group `memory-storm-agent-<stamp>`)
+  diagnosed the 3 correlated incidents. Storm-A result: `root_cause_correct=true`,
+  prompt `2026-12-19.2`, action `35357982-…`, structured remediation
+  `{operation:"rollback_deployment", namespace:"faults", deployment:"crashloop-bad-command"}`.
+  The agent explicitly noted the correlated Pending/OOM alerts were **not** supported
+  by current live evidence (pod was Running, no OOMKilled reason), and attributed the
+  incident to the bad command/exit-1 CrashLoopBackOff — i.e. it did not blindly
+  believe the synthetic alert mix.
+- Cleanup: crashloop fault deleted, 5 storm topics deleted (rc 0), storm Redis keys
+  deleted, dedicated gateway/aggregator/correlator/consumer stopped. pending-cpu was
+  not touched.
+- Evidence: `eval/results/storm-20261220T085316Z.json` (80 KB) + `.md`; logs under
+  `logs/storm-20261220T085316Z/`; failed first attempt:
+  `eval/results/storm-20261220T084938Z.*`.
+
 ## Gaps / next steps
 
-- **Full live storm not run**: `scripts/storm_eval.py` is compiled and reviewed but not
-  executed end-to-end. Next step on resume: `.venv\Scripts\python scripts\storm_eval.py`
-  (~5–7 min; uses crashloop-01, does not touch pending-cpu which is now Running). Check
-  `eval/results/storm-<stamp>.json`: expect storm A 3→1, 6→3 overall, precision/recall
-  1.0, `agent.root_cause_correct=true` for the correlated crashloop incident, and
-  `agent.correlation.member_count=3`; clean up report.
-- **Correlated agent diagnosis not live-verified**: prompt/schema/consumer handling is
-  unit-tested (structured action tests, correlator tests, consumer `build_action_message`
-  correlation metadata) but no real LLM run has consumed a `correlated_incidents` message
-  yet; `storm_eval.py` is the first live check.
-- The 3-different-alertnames grouping is covered by unit tests and the `storm_eval.py`
-  design, not yet by live Kafka/agent evidence.
+- **Live storm done; remaining limits**: the storm is a synthetic alert mix over one
+  real crashloop fault (labelled); only one storm workload plus two controls, one
+  window; no multi-instance correlator; the agent's correlated-incident run was one
+  real LLM diagnosis (plus unit tests), not a repeated evaluation.
 - Single-instance in-memory window; no cross-instance state. For multiple correlator
   instances, partition keys would need co-partitioning or external state.
-- `schemas/incident.json` not extended for the additive `correlation` object (outside
-  write scope); correlated incidents are not validated by that strict schema.
+- `schemas/incident.json` now includes the optional `correlation` object (added
+  2026-12-20); the correlator output was not re-validated against it in this run —
+  add a JSON-schema validation step to `storm_eval.py` as a follow-up.
 - Correlated incident `event_count` is the sum of member incident `event_count`; the
   aggregator suppresses repeated notifications within its window, so raw Alertmanager
   deliveries beyond the first per fingerprint are not counted (same limitation as the
   existing 192-task aggregation).
-- The full storm's synthetic alerts for workload A include alertnames (`pending`, `oom`)
-  that are not actually firing; this is deliberate (synthetic-but-real-gateway storm) and
-  clearly labelled in the report. The agent is expected to rely on live evidence
-  (CrashLoopBackOff) and to explain the grouping; if it over-weights the synthetic alert
-  names, that is a finding to record honestly.
+- The synthetic alerts for workload A include alertnames (`pending`, `oom`) that are
+  not actually firing; this is deliberate (synthetic-but-real-gateway storm) and
+  labelled in the report. In this run the agent correctly relied on live evidence and
+  explained the mismatch; a repeat with a different model/prompt could behave
+  differently and should be re-checked if the prompt changes.
 
 ## Files
 
@@ -206,8 +237,11 @@ storm with 3 different alertnames and a correlated-agent diagnosis. Those are wh
   handling; `agent.correlation` metadata in the action message),
   `python/src/edap/agent.py` (correlated-incident prompt guidance + `edap.correlated`/
   `edap.correlation.*` span attributes), `docs/memory.md` (cross-reference).
-- Evidence: `eval/results/storm-replay-20261219T145650Z.json`,
-  `logs/storm-replay-20261219T145650Z.log`; `eval/results/memory-pending-cpu/evidence.json`
-  (single real incident; no correlation metadata, as expected).
+- Evidence: `eval/results/storm-20261220T085316Z.{json,md}` (full live storm),
+  `eval/results/storm-20261220T084938Z.*` (first attempt, gateway 503 before topic
+  creation), `eval/results/storm-replay-20261219T145650Z.json` (real-Kafka replay),
+  `eval/results/memory-pending-cpu/evidence.json` (single real incident; no
+  correlation metadata, as expected).
+- Schema: `schemas/incident.json` optional `correlation` object added 2026-12-20.
 - Tests: `python/tests/test_correlator.py` (13 passed); `test_consumer.py` covers the
   action message; `test_structured_actions.py` covers the action contract.

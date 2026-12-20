@@ -1,0 +1,1808 @@
+{
+  "kind": "synthetic-but-real-gateway storm over a real fault (crashloop-01)",
+  "label": "synthetic alert mix (1 real alert payload + 5 synthetic) through a dedicated real gateway + real aggregator; real crashloop fault active during agent diagnosis",
+  "generated_at": "2026-12-20T08:53:16.825Z",
+  "stamp": "20261220T085316Z",
+  "model": "deepseek-chat",
+  "prompt_version": "2026-12-19.2",
+  "scenario": "crashloop-01",
+  "window_seconds": 120,
+  "topics": {
+    "raw": "storm_raw_20261220T085316Z",
+    "incidents": "storm_incidents_20261220T085316Z",
+    "correlated": "storm_correlated_20261220T085316Z",
+    "actions": "storm_actions_20261220T085316Z",
+    "dlq": "storm_dlq_20261220T085316Z",
+    "redis_prefix": "edap-storm-20261220T085316Z"
+  },
+  "ports": {
+    "storm_gateway_http": 18001,
+    "storm_gateway_metrics": 19101,
+    "storm_aggregator_metrics": 19102
+  },
+  "errors": [],
+  "topic_creation": [
+    {
+      "topic": "storm_raw_20261220T085316Z",
+      "partitions": 3,
+      "returncode": 0,
+      "stderr": ""
+    },
+    {
+      "topic": "storm_incidents_20261220T085316Z",
+      "partitions": 3,
+      "returncode": 0,
+      "stderr": ""
+    },
+    {
+      "topic": "storm_correlated_20261220T085316Z",
+      "partitions": 3,
+      "returncode": 0,
+      "stderr": ""
+    },
+    {
+      "topic": "storm_actions_20261220T085316Z",
+      "partitions": 3,
+      "returncode": 0,
+      "stderr": ""
+    },
+    {
+      "topic": "storm_dlq_20261220T085316Z",
+      "partitions": 1,
+      "returncode": 0,
+      "stderr": ""
+    }
+  ],
+  "fault": {
+    "scenario": "crashloop-01",
+    "manifest": "faults/03-crashloop-bad-command.yaml",
+    "triggered_at": "2026-12-20T08:53:16.825Z"
+  },
+  "real_alert": {
+    "labels": {
+      "alertname": "KubePodCrashLoopFault",
+      "container": "app",
+      "namespace": "faults",
+      "pod": "crashloop-bad-command-866ff84ffb-kfnd5",
+      "severity": "warning"
+    },
+    "annotations": {
+      "description": "namespace=faults pod=crashloop-bad-command-866ff84ffb-kfnd5 container=app",
+      "summary": "Pod crashloop-bad-command-866ff84ffb-kfnd5 is CrashLoopBackOff"
+    },
+    "state": "firing",
+    "activeAt": "2026-12-20T08:53:36.535644634Z",
+    "live_gateway_event_id": "d0d03b54-de0a-53d6-a12f-7a4294f6296e",
+    "live_gateway_fingerprint": "alertname=KubePodCrashLoopFault;container=app;namespace=faults;pod=crashloop-bad-command-866ff84ffb-kfnd5;prometheus=monitoring/monitoring-kube-prometheus-prometheus;severity=warning"
+  },
+  "alerts": [
+    {
+      "alert_id": "A-real",
+      "expected_group": "storm-A",
+      "provenance": "real (Prometheus KubePodCrashLoopFault -> Alertmanager; payload copied to the storm gateway)",
+      "alertname": "KubePodCrashLoopFault",
+      "labels": {
+        "alertname": "KubePodCrashLoopFault",
+        "container": "app",
+        "namespace": "faults",
+        "pod": "crashloop-bad-command-866ff84ffb-kfnd5",
+        "severity": "warning"
+      },
+      "annotations": {
+        "description": "namespace=faults pod=crashloop-bad-command-866ff84ffb-kfnd5 container=app",
+        "summary": "Pod crashloop-bad-command-866ff84ffb-kfnd5 is CrashLoopBackOff"
+      },
+      "starts_at": "2026-12-20T08:53:36.535644634Z",
+      "event_id": "6de9d9ba-84cf-581d-973c-9a886613bbf3",
+      "fingerprint": "alertname=KubePodCrashLoopFault;container=app;namespace=faults;pod=crashloop-bad-command-866ff84ffb-kfnd5;severity=warning"
+    },
+    {
+      "alert_id": "A-synth-pending",
+      "expected_group": "storm-A",
+      "provenance": "synthetic (same pod/workload labels, alertname KubePodPendingFault)",
+      "alertname": "KubePodPendingFault",
+      "labels": {
+        "alertname": "KubePodPendingFault",
+        "container": "app",
+        "namespace": "faults",
+        "pod": "crashloop-bad-command-866ff84ffb-kfnd5",
+        "severity": "warning"
+      },
+      "annotations": {
+        "summary": "Pod crashloop-bad-command-866ff84ffb-kfnd5 is Pending",
+        "description": "namespace=faults pod=crashloop-bad-command-866ff84ffb-kfnd5"
+      },
+      "starts_at": "2026-12-20T08:53:39.434Z",
+      "event_id": "45dfb90d-4943-5ac0-8fb3-cc4a7b45aae1",
+      "fingerprint": "alertname=KubePodPendingFault;container=app;namespace=faults;pod=crashloop-bad-command-866ff84ffb-kfnd5;severity=warning"
+    },
+    {
+      "alert_id": "A-synth-oom",
+      "expected_group": "storm-A",
+      "provenance": "synthetic (same pod/workload labels, alertname KubePodOOMKilledFault)",
+      "alertname": "KubePodOOMKilledFault",
+      "labels": {
+        "alertname": "KubePodOOMKilledFault",
+        "container": "app",
+        "namespace": "faults",
+        "pod": "crashloop-bad-command-866ff84ffb-kfnd5",
+        "severity": "warning"
+      },
+      "annotations": {
+        "summary": "Pod crashloop-bad-command-866ff84ffb-kfnd5 was OOMKilled",
+        "description": "namespace=faults pod=crashloop-bad-command-866ff84ffb-kfnd5"
+      },
+      "starts_at": "2026-12-20T08:53:40.434Z",
+      "event_id": "b0a80612-aedc-50e3-bd46-a4ee96de2918",
+      "fingerprint": "alertname=KubePodOOMKilledFault;container=app;namespace=faults;pod=crashloop-bad-command-866ff84ffb-kfnd5;severity=warning"
+    },
+    {
+      "alert_id": "B-synth-1",
+      "expected_group": "control-B",
+      "provenance": "synthetic control workload (KubePodPendingFault, pod other-app-7f9c8d6b5-abcde)",
+      "alertname": "KubePodPendingFault",
+      "labels": {
+        "alertname": "KubePodPendingFault",
+        "namespace": "faults",
+        "pod": "other-app-7f9c8d6b5-abcde",
+        "container": "app",
+        "severity": "warning"
+      },
+      "annotations": {
+        "summary": "KubePodPendingFault for other-app-7f9c8d6b5-abcde",
+        "description": "namespace=faults pod=other-app-7f9c8d6b5-abcde"
+      },
+      "starts_at": "2026-12-20T08:53:41.434Z",
+      "event_id": "e45aa839-39ec-50f2-a979-847941d794b1",
+      "fingerprint": "alertname=KubePodPendingFault;container=app;namespace=faults;pod=other-app-7f9c8d6b5-abcde;severity=warning"
+    },
+    {
+      "alert_id": "B-synth-2",
+      "expected_group": "control-B",
+      "provenance": "synthetic control workload (KubePodCrashLoopFault, pod other-app-7f9c8d6b5-abcde)",
+      "alertname": "KubePodCrashLoopFault",
+      "labels": {
+        "alertname": "KubePodCrashLoopFault",
+        "namespace": "faults",
+        "pod": "other-app-7f9c8d6b5-abcde",
+        "container": "app",
+        "severity": "warning"
+      },
+      "annotations": {
+        "summary": "KubePodCrashLoopFault for other-app-7f9c8d6b5-abcde",
+        "description": "namespace=faults pod=other-app-7f9c8d6b5-abcde"
+      },
+      "starts_at": "2026-12-20T08:53:42.434Z",
+      "event_id": "78ea3b0a-5129-5fbf-b221-ec249f4661fb",
+      "fingerprint": "alertname=KubePodCrashLoopFault;container=app;namespace=faults;pod=other-app-7f9c8d6b5-abcde;severity=warning"
+    },
+    {
+      "alert_id": "C-synth-lag",
+      "expected_group": "control-C",
+      "provenance": "synthetic control (no workload labels; fallback namespace+alertname)",
+      "alertname": "KubeKafkaConsumerLagFault",
+      "labels": {
+        "alertname": "KubeKafkaConsumerLagFault",
+        "severity": "warning"
+      },
+      "annotations": {
+        "summary": "Aggregator consumer lag is high",
+        "description": "group=aggregator topic=raw_events total lag=1234"
+      },
+      "starts_at": "2026-12-20T08:53:43.434Z",
+      "event_id": "8d93376c-5b76-50d0-aada-c158b7fb3f4c",
+      "fingerprint": "alertname=KubeKafkaConsumerLagFault;severity=warning"
+    }
+  ],
+  "gateway_posts": [
+    {
+      "alert_id": "A-real",
+      "http_status": 202,
+      "response": "{\"accepted\":1,\"ignored\":0}\n"
+    },
+    {
+      "alert_id": "A-synth-pending",
+      "http_status": 202,
+      "response": "{\"accepted\":1,\"ignored\":0}\n"
+    },
+    {
+      "alert_id": "A-synth-oom",
+      "http_status": 202,
+      "response": "{\"accepted\":1,\"ignored\":0}\n"
+    },
+    {
+      "alert_id": "B-synth-1",
+      "http_status": 202,
+      "response": "{\"accepted\":1,\"ignored\":0}\n"
+    },
+    {
+      "alert_id": "B-synth-2",
+      "http_status": 202,
+      "response": "{\"accepted\":1,\"ignored\":0}\n"
+    },
+    {
+      "alert_id": "C-synth-lag",
+      "http_status": 202,
+      "response": "{\"accepted\":1,\"ignored\":0}\n"
+    }
+  ],
+  "raw_events": [
+    {
+      "schema_version": "1.0",
+      "event_id": "6de9d9ba-84cf-581d-973c-9a886613bbf3",
+      "source": "alertmanager",
+      "type": "crashloop_backoff",
+      "severity": "warning",
+      "fingerprint": "alertname=KubePodCrashLoopFault;container=app;namespace=faults;pod=crashloop-bad-command-866ff84ffb-kfnd5;severity=warning",
+      "occurred_at": "2026-12-20T08:53:36.535644634Z",
+      "trace_id": "6de9d9ba-84cf-581d-973c-9a886613bbf3",
+      "payload": {
+        "alertname": "KubePodCrashLoopFault",
+        "annotations": {
+          "description": "namespace=faults pod=crashloop-bad-command-866ff84ffb-kfnd5 container=app",
+          "summary": "Pod crashloop-bad-command-866ff84ffb-kfnd5 is CrashLoopBackOff"
+        },
+        "external_url": "",
+        "generator_url": "",
+        "group_key": "{}:{alertname=\"KubePodCrashLoopFault\"}",
+        "labels": {
+          "alertname": "KubePodCrashLoopFault",
+          "container": "app",
+          "namespace": "faults",
+          "pod": "crashloop-bad-command-866ff84ffb-kfnd5",
+          "severity": "warning"
+        },
+        "receiver": "webhook",
+        "starts_at": "2026-12-20T08:53:36.535644634Z",
+        "status": "firing"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "event_id": "45dfb90d-4943-5ac0-8fb3-cc4a7b45aae1",
+      "source": "alertmanager",
+      "type": "pod_pending",
+      "severity": "warning",
+      "fingerprint": "alertname=KubePodPendingFault;container=app;namespace=faults;pod=crashloop-bad-command-866ff84ffb-kfnd5;severity=warning",
+      "occurred_at": "2026-12-20T08:53:39.434Z",
+      "trace_id": "45dfb90d-4943-5ac0-8fb3-cc4a7b45aae1",
+      "payload": {
+        "alertname": "KubePodPendingFault",
+        "annotations": {
+          "description": "namespace=faults pod=crashloop-bad-command-866ff84ffb-kfnd5",
+          "summary": "Pod crashloop-bad-command-866ff84ffb-kfnd5 is Pending"
+        },
+        "external_url": "",
+        "generator_url": "",
+        "group_key": "{}:{alertname=\"KubePodPendingFault\"}",
+        "labels": {
+          "alertname": "KubePodPendingFault",
+          "container": "app",
+          "namespace": "faults",
+          "pod": "crashloop-bad-command-866ff84ffb-kfnd5",
+          "severity": "warning"
+        },
+        "receiver": "webhook",
+        "starts_at": "2026-12-20T08:53:39.434Z",
+        "status": "firing"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "event_id": "e45aa839-39ec-50f2-a979-847941d794b1",
+      "source": "alertmanager",
+      "type": "pod_pending",
+      "severity": "warning",
+      "fingerprint": "alertname=KubePodPendingFault;container=app;namespace=faults;pod=other-app-7f9c8d6b5-abcde;severity=warning",
+      "occurred_at": "2026-12-20T08:53:41.434Z",
+      "trace_id": "e45aa839-39ec-50f2-a979-847941d794b1",
+      "payload": {
+        "alertname": "KubePodPendingFault",
+        "annotations": {
+          "description": "namespace=faults pod=other-app-7f9c8d6b5-abcde",
+          "summary": "KubePodPendingFault for other-app-7f9c8d6b5-abcde"
+        },
+        "external_url": "",
+        "generator_url": "",
+        "group_key": "{}:{alertname=\"KubePodPendingFault\"}",
+        "labels": {
+          "alertname": "KubePodPendingFault",
+          "container": "app",
+          "namespace": "faults",
+          "pod": "other-app-7f9c8d6b5-abcde",
+          "severity": "warning"
+        },
+        "receiver": "webhook",
+        "starts_at": "2026-12-20T08:53:41.434Z",
+        "status": "firing"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "event_id": "b0a80612-aedc-50e3-bd46-a4ee96de2918",
+      "source": "alertmanager",
+      "type": "oom_killed",
+      "severity": "warning",
+      "fingerprint": "alertname=KubePodOOMKilledFault;container=app;namespace=faults;pod=crashloop-bad-command-866ff84ffb-kfnd5;severity=warning",
+      "occurred_at": "2026-12-20T08:53:40.434Z",
+      "trace_id": "b0a80612-aedc-50e3-bd46-a4ee96de2918",
+      "payload": {
+        "alertname": "KubePodOOMKilledFault",
+        "annotations": {
+          "description": "namespace=faults pod=crashloop-bad-command-866ff84ffb-kfnd5",
+          "summary": "Pod crashloop-bad-command-866ff84ffb-kfnd5 was OOMKilled"
+        },
+        "external_url": "",
+        "generator_url": "",
+        "group_key": "{}:{alertname=\"KubePodOOMKilledFault\"}",
+        "labels": {
+          "alertname": "KubePodOOMKilledFault",
+          "container": "app",
+          "namespace": "faults",
+          "pod": "crashloop-bad-command-866ff84ffb-kfnd5",
+          "severity": "warning"
+        },
+        "receiver": "webhook",
+        "starts_at": "2026-12-20T08:53:40.434Z",
+        "status": "firing"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "event_id": "78ea3b0a-5129-5fbf-b221-ec249f4661fb",
+      "source": "alertmanager",
+      "type": "crashloop_backoff",
+      "severity": "warning",
+      "fingerprint": "alertname=KubePodCrashLoopFault;container=app;namespace=faults;pod=other-app-7f9c8d6b5-abcde;severity=warning",
+      "occurred_at": "2026-12-20T08:53:42.434Z",
+      "trace_id": "78ea3b0a-5129-5fbf-b221-ec249f4661fb",
+      "payload": {
+        "alertname": "KubePodCrashLoopFault",
+        "annotations": {
+          "description": "namespace=faults pod=other-app-7f9c8d6b5-abcde",
+          "summary": "KubePodCrashLoopFault for other-app-7f9c8d6b5-abcde"
+        },
+        "external_url": "",
+        "generator_url": "",
+        "group_key": "{}:{alertname=\"KubePodCrashLoopFault\"}",
+        "labels": {
+          "alertname": "KubePodCrashLoopFault",
+          "container": "app",
+          "namespace": "faults",
+          "pod": "other-app-7f9c8d6b5-abcde",
+          "severity": "warning"
+        },
+        "receiver": "webhook",
+        "starts_at": "2026-12-20T08:53:42.434Z",
+        "status": "firing"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "event_id": "8d93376c-5b76-50d0-aada-c158b7fb3f4c",
+      "source": "alertmanager",
+      "type": "consumer_lag",
+      "severity": "warning",
+      "fingerprint": "alertname=KubeKafkaConsumerLagFault;severity=warning",
+      "occurred_at": "2026-12-20T08:53:43.434Z",
+      "trace_id": "8d93376c-5b76-50d0-aada-c158b7fb3f4c",
+      "payload": {
+        "alertname": "KubeKafkaConsumerLagFault",
+        "annotations": {
+          "description": "group=aggregator topic=raw_events total lag=1234",
+          "summary": "Aggregator consumer lag is high"
+        },
+        "external_url": "",
+        "generator_url": "",
+        "group_key": "{}:{alertname=\"KubeKafkaConsumerLagFault\"}",
+        "labels": {
+          "alertname": "KubeKafkaConsumerLagFault",
+          "severity": "warning"
+        },
+        "receiver": "webhook",
+        "starts_at": "2026-12-20T08:53:43.434Z",
+        "status": "firing"
+      }
+    }
+  ],
+  "raw_event_count": 6,
+  "raw_event_mapping": {
+    "6de9d9ba-84cf-581d-973c-9a886613bbf3": "A-real",
+    "45dfb90d-4943-5ac0-8fb3-cc4a7b45aae1": "A-synth-pending",
+    "e45aa839-39ec-50f2-a979-847941d794b1": "B-synth-1",
+    "b0a80612-aedc-50e3-bd46-a4ee96de2918": "A-synth-oom",
+    "78ea3b0a-5129-5fbf-b221-ec249f4661fb": "B-synth-2",
+    "8d93376c-5b76-50d0-aada-c158b7fb3f4c": "C-synth-lag"
+  },
+  "incidents": [
+    {
+      "schema_version": "1.0",
+      "incident_id": "2c6bc00b-ee5a-50dc-a2c3-630be16693dd",
+      "type": "oom_killed",
+      "severity": "warning",
+      "fingerprint": "alertname=KubePodOOMKilledFault;container=app;namespace=faults;pod=crashloop-bad-command-866ff84ffb-kfnd5;severity=warning",
+      "source": "alertmanager",
+      "window_start": "2026-12-20T08:50:00Z",
+      "window_end": "2026-12-20T08:55:00Z",
+      "window_seconds": 300,
+      "event_count": 1,
+      "first_seen": "2026-12-20T08:53:40.434Z",
+      "last_seen": "2026-12-20T08:53:40.434Z",
+      "created_at": "2026-12-20T08:53:42.2226869Z",
+      "trace_id": "b0a80612-aedc-50e3-bd46-a4ee96de2918",
+      "event": {
+        "schema_version": "1.0",
+        "event_id": "b0a80612-aedc-50e3-bd46-a4ee96de2918",
+        "source": "alertmanager",
+        "type": "oom_killed",
+        "severity": "warning",
+        "fingerprint": "alertname=KubePodOOMKilledFault;container=app;namespace=faults;pod=crashloop-bad-command-866ff84ffb-kfnd5;severity=warning",
+        "occurred_at": "2026-12-20T08:53:40.434Z",
+        "trace_id": "b0a80612-aedc-50e3-bd46-a4ee96de2918",
+        "payload": {
+          "alertname": "KubePodOOMKilledFault",
+          "annotations": {
+            "description": "namespace=faults pod=crashloop-bad-command-866ff84ffb-kfnd5",
+            "summary": "Pod crashloop-bad-command-866ff84ffb-kfnd5 was OOMKilled"
+          },
+          "external_url": "",
+          "generator_url": "",
+          "group_key": "{}:{alertname=\"KubePodOOMKilledFault\"}",
+          "labels": {
+            "alertname": "KubePodOOMKilledFault",
+            "container": "app",
+            "namespace": "faults",
+            "pod": "crashloop-bad-command-866ff84ffb-kfnd5",
+            "severity": "warning"
+          },
+          "receiver": "webhook",
+          "starts_at": "2026-12-20T08:53:40.434Z",
+          "status": "firing"
+        }
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "incident_id": "6e452de8-4282-5234-b54f-bef667b2dd62",
+      "type": "crashloop_backoff",
+      "severity": "warning",
+      "fingerprint": "alertname=KubePodCrashLoopFault;container=app;namespace=faults;pod=other-app-7f9c8d6b5-abcde;severity=warning",
+      "source": "alertmanager",
+      "window_start": "2026-12-20T08:50:00Z",
+      "window_end": "2026-12-20T08:55:00Z",
+      "window_seconds": 300,
+      "event_count": 1,
+      "first_seen": "2026-12-20T08:53:42.434Z",
+      "last_seen": "2026-12-20T08:53:42.434Z",
+      "created_at": "2026-12-20T08:53:42.2392602Z",
+      "trace_id": "78ea3b0a-5129-5fbf-b221-ec249f4661fb",
+      "event": {
+        "schema_version": "1.0",
+        "event_id": "78ea3b0a-5129-5fbf-b221-ec249f4661fb",
+        "source": "alertmanager",
+        "type": "crashloop_backoff",
+        "severity": "warning",
+        "fingerprint": "alertname=KubePodCrashLoopFault;container=app;namespace=faults;pod=other-app-7f9c8d6b5-abcde;severity=warning",
+        "occurred_at": "2026-12-20T08:53:42.434Z",
+        "trace_id": "78ea3b0a-5129-5fbf-b221-ec249f4661fb",
+        "payload": {
+          "alertname": "KubePodCrashLoopFault",
+          "annotations": {
+            "description": "namespace=faults pod=other-app-7f9c8d6b5-abcde",
+            "summary": "KubePodCrashLoopFault for other-app-7f9c8d6b5-abcde"
+          },
+          "external_url": "",
+          "generator_url": "",
+          "group_key": "{}:{alertname=\"KubePodCrashLoopFault\"}",
+          "labels": {
+            "alertname": "KubePodCrashLoopFault",
+            "container": "app",
+            "namespace": "faults",
+            "pod": "other-app-7f9c8d6b5-abcde",
+            "severity": "warning"
+          },
+          "receiver": "webhook",
+          "starts_at": "2026-12-20T08:53:42.434Z",
+          "status": "firing"
+        }
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "incident_id": "3a7f8708-ecb4-5235-aa54-9d8accb27573",
+      "type": "consumer_lag",
+      "severity": "warning",
+      "fingerprint": "alertname=KubeKafkaConsumerLagFault;severity=warning",
+      "source": "alertmanager",
+      "window_start": "2026-12-20T08:50:00Z",
+      "window_end": "2026-12-20T08:55:00Z",
+      "window_seconds": 300,
+      "event_count": 1,
+      "first_seen": "2026-12-20T08:53:43.434Z",
+      "last_seen": "2026-12-20T08:53:43.434Z",
+      "created_at": "2026-12-20T08:53:42.2536819Z",
+      "trace_id": "8d93376c-5b76-50d0-aada-c158b7fb3f4c",
+      "event": {
+        "schema_version": "1.0",
+        "event_id": "8d93376c-5b76-50d0-aada-c158b7fb3f4c",
+        "source": "alertmanager",
+        "type": "consumer_lag",
+        "severity": "warning",
+        "fingerprint": "alertname=KubeKafkaConsumerLagFault;severity=warning",
+        "occurred_at": "2026-12-20T08:53:43.434Z",
+        "trace_id": "8d93376c-5b76-50d0-aada-c158b7fb3f4c",
+        "payload": {
+          "alertname": "KubeKafkaConsumerLagFault",
+          "annotations": {
+            "description": "group=aggregator topic=raw_events total lag=1234",
+            "summary": "Aggregator consumer lag is high"
+          },
+          "external_url": "",
+          "generator_url": "",
+          "group_key": "{}:{alertname=\"KubeKafkaConsumerLagFault\"}",
+          "labels": {
+            "alertname": "KubeKafkaConsumerLagFault",
+            "severity": "warning"
+          },
+          "receiver": "webhook",
+          "starts_at": "2026-12-20T08:53:43.434Z",
+          "status": "firing"
+        }
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "incident_id": "155c39c6-0cd2-5f3e-9909-3363407fb56c",
+      "type": "pod_pending",
+      "severity": "warning",
+      "fingerprint": "alertname=KubePodPendingFault;container=app;namespace=faults;pod=other-app-7f9c8d6b5-abcde;severity=warning",
+      "source": "alertmanager",
+      "window_start": "2026-12-20T08:50:00Z",
+      "window_end": "2026-12-20T08:55:00Z",
+      "window_seconds": 300,
+      "event_count": 1,
+      "first_seen": "2026-12-20T08:53:41.434Z",
+      "last_seen": "2026-12-20T08:53:41.434Z",
+      "created_at": "2026-12-20T08:53:42.1636557Z",
+      "trace_id": "e45aa839-39ec-50f2-a979-847941d794b1",
+      "event": {
+        "schema_version": "1.0",
+        "event_id": "e45aa839-39ec-50f2-a979-847941d794b1",
+        "source": "alertmanager",
+        "type": "pod_pending",
+        "severity": "warning",
+        "fingerprint": "alertname=KubePodPendingFault;container=app;namespace=faults;pod=other-app-7f9c8d6b5-abcde;severity=warning",
+        "occurred_at": "2026-12-20T08:53:41.434Z",
+        "trace_id": "e45aa839-39ec-50f2-a979-847941d794b1",
+        "payload": {
+          "alertname": "KubePodPendingFault",
+          "annotations": {
+            "description": "namespace=faults pod=other-app-7f9c8d6b5-abcde",
+            "summary": "KubePodPendingFault for other-app-7f9c8d6b5-abcde"
+          },
+          "external_url": "",
+          "generator_url": "",
+          "group_key": "{}:{alertname=\"KubePodPendingFault\"}",
+          "labels": {
+            "alertname": "KubePodPendingFault",
+            "container": "app",
+            "namespace": "faults",
+            "pod": "other-app-7f9c8d6b5-abcde",
+            "severity": "warning"
+          },
+          "receiver": "webhook",
+          "starts_at": "2026-12-20T08:53:41.434Z",
+          "status": "firing"
+        }
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "incident_id": "61d2ac9b-dc36-5e77-b15a-21edea51199b",
+      "type": "crashloop_backoff",
+      "severity": "warning",
+      "fingerprint": "alertname=KubePodCrashLoopFault;container=app;namespace=faults;pod=crashloop-bad-command-866ff84ffb-kfnd5;severity=warning",
+      "source": "alertmanager",
+      "window_start": "2026-12-20T08:50:00Z",
+      "window_end": "2026-12-20T08:55:00Z",
+      "window_seconds": 300,
+      "event_count": 1,
+      "first_seen": "2026-12-20T08:53:36.535644634Z",
+      "last_seen": "2026-12-20T08:53:36.535644634Z",
+      "created_at": "2026-12-20T08:53:42.1832014Z",
+      "trace_id": "6de9d9ba-84cf-581d-973c-9a886613bbf3",
+      "event": {
+        "schema_version": "1.0",
+        "event_id": "6de9d9ba-84cf-581d-973c-9a886613bbf3",
+        "source": "alertmanager",
+        "type": "crashloop_backoff",
+        "severity": "warning",
+        "fingerprint": "alertname=KubePodCrashLoopFault;container=app;namespace=faults;pod=crashloop-bad-command-866ff84ffb-kfnd5;severity=warning",
+        "occurred_at": "2026-12-20T08:53:36.535644634Z",
+        "trace_id": "6de9d9ba-84cf-581d-973c-9a886613bbf3",
+        "payload": {
+          "alertname": "KubePodCrashLoopFault",
+          "annotations": {
+            "description": "namespace=faults pod=crashloop-bad-command-866ff84ffb-kfnd5 container=app",
+            "summary": "Pod crashloop-bad-command-866ff84ffb-kfnd5 is CrashLoopBackOff"
+          },
+          "external_url": "",
+          "generator_url": "",
+          "group_key": "{}:{alertname=\"KubePodCrashLoopFault\"}",
+          "labels": {
+            "alertname": "KubePodCrashLoopFault",
+            "container": "app",
+            "namespace": "faults",
+            "pod": "crashloop-bad-command-866ff84ffb-kfnd5",
+            "severity": "warning"
+          },
+          "receiver": "webhook",
+          "starts_at": "2026-12-20T08:53:36.535644634Z",
+          "status": "firing"
+        }
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "incident_id": "e989724c-6e4f-509d-91ec-f605fa35f44a",
+      "type": "pod_pending",
+      "severity": "warning",
+      "fingerprint": "alertname=KubePodPendingFault;container=app;namespace=faults;pod=crashloop-bad-command-866ff84ffb-kfnd5;severity=warning",
+      "source": "alertmanager",
+      "window_start": "2026-12-20T08:50:00Z",
+      "window_end": "2026-12-20T08:55:00Z",
+      "window_seconds": 300,
+      "event_count": 1,
+      "first_seen": "2026-12-20T08:53:39.434Z",
+      "last_seen": "2026-12-20T08:53:39.434Z",
+      "created_at": "2026-12-20T08:53:42.1970987Z",
+      "trace_id": "45dfb90d-4943-5ac0-8fb3-cc4a7b45aae1",
+      "event": {
+        "schema_version": "1.0",
+        "event_id": "45dfb90d-4943-5ac0-8fb3-cc4a7b45aae1",
+        "source": "alertmanager",
+        "type": "pod_pending",
+        "severity": "warning",
+        "fingerprint": "alertname=KubePodPendingFault;container=app;namespace=faults;pod=crashloop-bad-command-866ff84ffb-kfnd5;severity=warning",
+        "occurred_at": "2026-12-20T08:53:39.434Z",
+        "trace_id": "45dfb90d-4943-5ac0-8fb3-cc4a7b45aae1",
+        "payload": {
+          "alertname": "KubePodPendingFault",
+          "annotations": {
+            "description": "namespace=faults pod=crashloop-bad-command-866ff84ffb-kfnd5",
+            "summary": "Pod crashloop-bad-command-866ff84ffb-kfnd5 is Pending"
+          },
+          "external_url": "",
+          "generator_url": "",
+          "group_key": "{}:{alertname=\"KubePodPendingFault\"}",
+          "labels": {
+            "alertname": "KubePodPendingFault",
+            "container": "app",
+            "namespace": "faults",
+            "pod": "crashloop-bad-command-866ff84ffb-kfnd5",
+            "severity": "warning"
+          },
+          "receiver": "webhook",
+          "starts_at": "2026-12-20T08:53:39.434Z",
+          "status": "firing"
+        }
+      }
+    }
+  ],
+  "incident_count_ungrouped": 6,
+  "alert_to_incident": {
+    "A-synth-oom": {
+      "incident_id": "2c6bc00b-ee5a-50dc-a2c3-630be16693dd",
+      "type": "oom_killed",
+      "event_count": 1,
+      "workload_key": "faults/deployment/crashloop-bad-command"
+    },
+    "B-synth-2": {
+      "incident_id": "6e452de8-4282-5234-b54f-bef667b2dd62",
+      "type": "crashloop_backoff",
+      "event_count": 1,
+      "workload_key": "faults/deployment/other-app"
+    },
+    "C-synth-lag": {
+      "incident_id": "3a7f8708-ecb4-5235-aa54-9d8accb27573",
+      "type": "consumer_lag",
+      "event_count": 1,
+      "workload_key": "unknown/alert/KubeKafkaConsumerLagFault"
+    },
+    "B-synth-1": {
+      "incident_id": "155c39c6-0cd2-5f3e-9909-3363407fb56c",
+      "type": "pod_pending",
+      "event_count": 1,
+      "workload_key": "faults/deployment/other-app"
+    },
+    "A-real": {
+      "incident_id": "61d2ac9b-dc36-5e77-b15a-21edea51199b",
+      "type": "crashloop_backoff",
+      "event_count": 1,
+      "workload_key": "faults/deployment/crashloop-bad-command"
+    },
+    "A-synth-pending": {
+      "incident_id": "e989724c-6e4f-509d-91ec-f605fa35f44a",
+      "type": "pod_pending",
+      "event_count": 1,
+      "workload_key": "faults/deployment/crashloop-bad-command"
+    }
+  },
+  "correlated_incidents": [
+    {
+      "schema_version": "1.0",
+      "incident_id": "16e47784-31ed-5b3f-8625-16d4470024f2",
+      "correlation_id": "16e47784-31ed-5b3f-8625-16d4470024f2",
+      "type": "crashloop_backoff",
+      "severity": "warning",
+      "fingerprint": "correlated:faults/deployment/crashloop-bad-command",
+      "source": "correlator",
+      "window_start": "2026-12-20T08:50:00Z",
+      "window_end": "2026-12-20T08:55:00Z",
+      "window_seconds": 120,
+      "event_count": 3,
+      "first_seen": "2026-12-20T08:53:36.535644634Z",
+      "last_seen": "2026-12-20T08:53:40.434Z",
+      "created_at": "2026-12-20T08:55:43.956Z",
+      "trace_id": "16e47784-31ed-5b3f-8625-16d4470024f2",
+      "event": {
+        "schema_version": "1.0",
+        "event_id": "1a42da91-ad23-53ed-8eb0-7233ad59720c",
+        "source": "correlator",
+        "type": "crashloop_backoff",
+        "severity": "warning",
+        "fingerprint": "correlated:faults/deployment/crashloop-bad-command",
+        "occurred_at": "2026-12-20T08:53:36.535644634Z",
+        "trace_id": "16e47784-31ed-5b3f-8625-16d4470024f2",
+        "payload": {
+          "alertname": "KubePodCrashLoopFault",
+          "alertnames": [
+            "KubePodCrashLoopFault",
+            "KubePodPendingFault",
+            "KubePodOOMKilledFault"
+          ],
+          "status": "firing",
+          "labels": {
+            "alertname": "KubePodCrashLoopFault",
+            "container": "app",
+            "namespace": "faults",
+            "pod": "crashloop-bad-command-866ff84ffb-kfnd5",
+            "severity": "warning"
+          },
+          "annotations": {
+            "summary": "3 alerts correlated for faults/deployment/crashloop-bad-command (KubePodCrashLoopFault, KubePodPendingFault, KubePodOOMKilledFault)",
+            "description": "Correlated incident 16e47784-31ed-5b3f-8625-16d4470024f2: member_incidents=3 event_count=3 types=['crashloop_backoff', 'pod_pending', 'oom_killed']"
+          },
+          "correlated_alerts": [
+            {
+              "incident_id": "61d2ac9b-dc36-5e77-b15a-21edea51199b",
+              "alertname": "KubePodCrashLoopFault",
+              "type": "crashloop_backoff",
+              "severity": "warning",
+              "event_count": 1,
+              "fingerprint": "alertname=KubePodCrashLoopFault;container=app;namespace=faults;pod=crashloop-bad-command-866ff84ffb-kfnd5;severity=warning",
+              "namespace": "faults",
+              "pod": "crashloop-bad-command-866ff84ffb-kfnd5",
+              "deployment": "crashloop-bad-command",
+              "event_id": "6de9d9ba-84cf-581d-973c-9a886613bbf3",
+              "first_seen": "2026-12-20T08:53:36.535644634Z",
+              "last_seen": "2026-12-20T08:53:36.535644634Z",
+              "annotations": {
+                "description": "namespace=faults pod=crashloop-bad-command-866ff84ffb-kfnd5 container=app",
+                "summary": "Pod crashloop-bad-command-866ff84ffb-kfnd5 is CrashLoopBackOff"
+              }
+            },
+            {
+              "incident_id": "e989724c-6e4f-509d-91ec-f605fa35f44a",
+              "alertname": "KubePodPendingFault",
+              "type": "pod_pending",
+              "severity": "warning",
+              "event_count": 1,
+              "fingerprint": "alertname=KubePodPendingFault;container=app;namespace=faults;pod=crashloop-bad-command-866ff84ffb-kfnd5;severity=warning",
+              "namespace": "faults",
+              "pod": "crashloop-bad-command-866ff84ffb-kfnd5",
+              "deployment": "crashloop-bad-command",
+              "event_id": "45dfb90d-4943-5ac0-8fb3-cc4a7b45aae1",
+              "first_seen": "2026-12-20T08:53:39.434Z",
+              "last_seen": "2026-12-20T08:53:39.434Z",
+              "annotations": {
+                "description": "namespace=faults pod=crashloop-bad-command-866ff84ffb-kfnd5",
+                "summary": "Pod crashloop-bad-command-866ff84ffb-kfnd5 is Pending"
+              }
+            },
+            {
+              "incident_id": "2c6bc00b-ee5a-50dc-a2c3-630be16693dd",
+              "alertname": "KubePodOOMKilledFault",
+              "type": "oom_killed",
+              "severity": "warning",
+              "event_count": 1,
+              "fingerprint": "alertname=KubePodOOMKilledFault;container=app;namespace=faults;pod=crashloop-bad-command-866ff84ffb-kfnd5;severity=warning",
+              "namespace": "faults",
+              "pod": "crashloop-bad-command-866ff84ffb-kfnd5",
+              "deployment": "crashloop-bad-command",
+              "event_id": "b0a80612-aedc-50e3-bd46-a4ee96de2918",
+              "first_seen": "2026-12-20T08:53:40.434Z",
+              "last_seen": "2026-12-20T08:53:40.434Z",
+              "annotations": {
+                "description": "namespace=faults pod=crashloop-bad-command-866ff84ffb-kfnd5",
+                "summary": "Pod crashloop-bad-command-866ff84ffb-kfnd5 was OOMKilled"
+              }
+            }
+          ],
+          "group_key": "faults/deployment/crashloop-bad-command",
+          "correlation_id": "16e47784-31ed-5b3f-8625-16d4470024f2",
+          "member_incident_ids": [
+            "61d2ac9b-dc36-5e77-b15a-21edea51199b",
+            "e989724c-6e4f-509d-91ec-f605fa35f44a",
+            "2c6bc00b-ee5a-50dc-a2c3-630be16693dd"
+          ],
+          "member_count": 3,
+          "event_count": 3
+        }
+      },
+      "correlation": {
+        "correlation_id": "16e47784-31ed-5b3f-8625-16d4470024f2",
+        "group_key": "faults/deployment/crashloop-bad-command",
+        "workload": {
+          "namespace": "faults",
+          "kind": "deployment",
+          "target": "crashloop-bad-command",
+          "deployment": "crashloop-bad-command",
+          "pod": "crashloop-bad-command-866ff84ffb-kfnd5",
+          "pvc": ""
+        },
+        "alertnames": [
+          "KubePodCrashLoopFault",
+          "KubePodPendingFault",
+          "KubePodOOMKilledFault"
+        ],
+        "types": [
+          "crashloop_backoff",
+          "pod_pending",
+          "oom_killed"
+        ],
+        "max_severity": "warning",
+        "event_count": 3,
+        "member_count": 3,
+        "member_incident_ids": [
+          "61d2ac9b-dc36-5e77-b15a-21edea51199b",
+          "e989724c-6e4f-509d-91ec-f605fa35f44a",
+          "2c6bc00b-ee5a-50dc-a2c3-630be16693dd"
+        ],
+        "members": [
+          {
+            "incident_id": "61d2ac9b-dc36-5e77-b15a-21edea51199b",
+            "type": "crashloop_backoff",
+            "alertname": "KubePodCrashLoopFault",
+            "fingerprint": "alertname=KubePodCrashLoopFault;container=app;namespace=faults;pod=crashloop-bad-command-866ff84ffb-kfnd5;severity=warning",
+            "severity": "warning",
+            "event_count": 1,
+            "first_seen": "2026-12-20T08:53:36.535644634Z",
+            "last_seen": "2026-12-20T08:53:36.535644634Z",
+            "event_id": "6de9d9ba-84cf-581d-973c-9a886613bbf3",
+            "trace_id": "6de9d9ba-84cf-581d-973c-9a886613bbf3",
+            "namespace": "faults",
+            "pod": "crashloop-bad-command-866ff84ffb-kfnd5",
+            "deployment": "crashloop-bad-command",
+            "annotations": {
+              "description": "namespace=faults pod=crashloop-bad-command-866ff84ffb-kfnd5 container=app",
+              "summary": "Pod crashloop-bad-command-866ff84ffb-kfnd5 is CrashLoopBackOff"
+            }
+          },
+          {
+            "incident_id": "e989724c-6e4f-509d-91ec-f605fa35f44a",
+            "type": "pod_pending",
+            "alertname": "KubePodPendingFault",
+            "fingerprint": "alertname=KubePodPendingFault;container=app;namespace=faults;pod=crashloop-bad-command-866ff84ffb-kfnd5;severity=warning",
+            "severity": "warning",
+            "event_count": 1,
+            "first_seen": "2026-12-20T08:53:39.434Z",
+            "last_seen": "2026-12-20T08:53:39.434Z",
+            "event_id": "45dfb90d-4943-5ac0-8fb3-cc4a7b45aae1",
+            "trace_id": "45dfb90d-4943-5ac0-8fb3-cc4a7b45aae1",
+            "namespace": "faults",
+            "pod": "crashloop-bad-command-866ff84ffb-kfnd5",
+            "deployment": "crashloop-bad-command",
+            "annotations": {
+              "description": "namespace=faults pod=crashloop-bad-command-866ff84ffb-kfnd5",
+              "summary": "Pod crashloop-bad-command-866ff84ffb-kfnd5 is Pending"
+            }
+          },
+          {
+            "incident_id": "2c6bc00b-ee5a-50dc-a2c3-630be16693dd",
+            "type": "oom_killed",
+            "alertname": "KubePodOOMKilledFault",
+            "fingerprint": "alertname=KubePodOOMKilledFault;container=app;namespace=faults;pod=crashloop-bad-command-866ff84ffb-kfnd5;severity=warning",
+            "severity": "warning",
+            "event_count": 1,
+            "first_seen": "2026-12-20T08:53:40.434Z",
+            "last_seen": "2026-12-20T08:53:40.434Z",
+            "event_id": "b0a80612-aedc-50e3-bd46-a4ee96de2918",
+            "trace_id": "b0a80612-aedc-50e3-bd46-a4ee96de2918",
+            "namespace": "faults",
+            "pod": "crashloop-bad-command-866ff84ffb-kfnd5",
+            "deployment": "crashloop-bad-command",
+            "annotations": {
+              "description": "namespace=faults pod=crashloop-bad-command-866ff84ffb-kfnd5",
+              "summary": "Pod crashloop-bad-command-866ff84ffb-kfnd5 was OOMKilled"
+            }
+          }
+        ],
+        "grouping": {
+          "strategy": "workload_key+first_anchor_window",
+          "window_seconds": 120,
+          "identity": "namespace+deployment|pvc, fallback namespace+alertname/type",
+          "closed_at": "2026-12-20T08:55:43.956Z"
+        }
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "incident_id": "f17bba1b-ba3d-5e3b-9c6f-5196926c4913",
+      "correlation_id": "f17bba1b-ba3d-5e3b-9c6f-5196926c4913",
+      "type": "pod_pending",
+      "severity": "warning",
+      "fingerprint": "correlated:faults/deployment/other-app",
+      "source": "correlator",
+      "window_start": "2026-12-20T08:50:00Z",
+      "window_end": "2026-12-20T08:55:00Z",
+      "window_seconds": 120,
+      "event_count": 2,
+      "first_seen": "2026-12-20T08:53:41.434Z",
+      "last_seen": "2026-12-20T08:53:42.434Z",
+      "created_at": "2026-12-20T08:55:43.956Z",
+      "trace_id": "f17bba1b-ba3d-5e3b-9c6f-5196926c4913",
+      "event": {
+        "schema_version": "1.0",
+        "event_id": "0db29516-a9a8-50d3-b38f-9ed99d1a0465",
+        "source": "correlator",
+        "type": "pod_pending",
+        "severity": "warning",
+        "fingerprint": "correlated:faults/deployment/other-app",
+        "occurred_at": "2026-12-20T08:53:41.434Z",
+        "trace_id": "f17bba1b-ba3d-5e3b-9c6f-5196926c4913",
+        "payload": {
+          "alertname": "KubePodPendingFault",
+          "alertnames": [
+            "KubePodPendingFault",
+            "KubePodCrashLoopFault"
+          ],
+          "status": "firing",
+          "labels": {
+            "alertname": "KubePodPendingFault",
+            "container": "app",
+            "namespace": "faults",
+            "pod": "other-app-7f9c8d6b5-abcde",
+            "severity": "warning"
+          },
+          "annotations": {
+            "summary": "2 alerts correlated for faults/deployment/other-app (KubePodPendingFault, KubePodCrashLoopFault)",
+            "description": "Correlated incident f17bba1b-ba3d-5e3b-9c6f-5196926c4913: member_incidents=2 event_count=2 types=['pod_pending', 'crashloop_backoff']"
+          },
+          "correlated_alerts": [
+            {
+              "incident_id": "155c39c6-0cd2-5f3e-9909-3363407fb56c",
+              "alertname": "KubePodPendingFault",
+              "type": "pod_pending",
+              "severity": "warning",
+              "event_count": 1,
+              "fingerprint": "alertname=KubePodPendingFault;container=app;namespace=faults;pod=other-app-7f9c8d6b5-abcde;severity=warning",
+              "namespace": "faults",
+              "pod": "other-app-7f9c8d6b5-abcde",
+              "deployment": "other-app",
+              "event_id": "e45aa839-39ec-50f2-a979-847941d794b1",
+              "first_seen": "2026-12-20T08:53:41.434Z",
+              "last_seen": "2026-12-20T08:53:41.434Z",
+              "annotations": {
+                "description": "namespace=faults pod=other-app-7f9c8d6b5-abcde",
+                "summary": "KubePodPendingFault for other-app-7f9c8d6b5-abcde"
+              }
+            },
+            {
+              "incident_id": "6e452de8-4282-5234-b54f-bef667b2dd62",
+              "alertname": "KubePodCrashLoopFault",
+              "type": "crashloop_backoff",
+              "severity": "warning",
+              "event_count": 1,
+              "fingerprint": "alertname=KubePodCrashLoopFault;container=app;namespace=faults;pod=other-app-7f9c8d6b5-abcde;severity=warning",
+              "namespace": "faults",
+              "pod": "other-app-7f9c8d6b5-abcde",
+              "deployment": "other-app",
+              "event_id": "78ea3b0a-5129-5fbf-b221-ec249f4661fb",
+              "first_seen": "2026-12-20T08:53:42.434Z",
+              "last_seen": "2026-12-20T08:53:42.434Z",
+              "annotations": {
+                "description": "namespace=faults pod=other-app-7f9c8d6b5-abcde",
+                "summary": "KubePodCrashLoopFault for other-app-7f9c8d6b5-abcde"
+              }
+            }
+          ],
+          "group_key": "faults/deployment/other-app",
+          "correlation_id": "f17bba1b-ba3d-5e3b-9c6f-5196926c4913",
+          "member_incident_ids": [
+            "155c39c6-0cd2-5f3e-9909-3363407fb56c",
+            "6e452de8-4282-5234-b54f-bef667b2dd62"
+          ],
+          "member_count": 2,
+          "event_count": 2
+        }
+      },
+      "correlation": {
+        "correlation_id": "f17bba1b-ba3d-5e3b-9c6f-5196926c4913",
+        "group_key": "faults/deployment/other-app",
+        "workload": {
+          "namespace": "faults",
+          "kind": "deployment",
+          "target": "other-app",
+          "deployment": "other-app",
+          "pod": "other-app-7f9c8d6b5-abcde",
+          "pvc": ""
+        },
+        "alertnames": [
+          "KubePodPendingFault",
+          "KubePodCrashLoopFault"
+        ],
+        "types": [
+          "pod_pending",
+          "crashloop_backoff"
+        ],
+        "max_severity": "warning",
+        "event_count": 2,
+        "member_count": 2,
+        "member_incident_ids": [
+          "155c39c6-0cd2-5f3e-9909-3363407fb56c",
+          "6e452de8-4282-5234-b54f-bef667b2dd62"
+        ],
+        "members": [
+          {
+            "incident_id": "155c39c6-0cd2-5f3e-9909-3363407fb56c",
+            "type": "pod_pending",
+            "alertname": "KubePodPendingFault",
+            "fingerprint": "alertname=KubePodPendingFault;container=app;namespace=faults;pod=other-app-7f9c8d6b5-abcde;severity=warning",
+            "severity": "warning",
+            "event_count": 1,
+            "first_seen": "2026-12-20T08:53:41.434Z",
+            "last_seen": "2026-12-20T08:53:41.434Z",
+            "event_id": "e45aa839-39ec-50f2-a979-847941d794b1",
+            "trace_id": "e45aa839-39ec-50f2-a979-847941d794b1",
+            "namespace": "faults",
+            "pod": "other-app-7f9c8d6b5-abcde",
+            "deployment": "other-app",
+            "annotations": {
+              "description": "namespace=faults pod=other-app-7f9c8d6b5-abcde",
+              "summary": "KubePodPendingFault for other-app-7f9c8d6b5-abcde"
+            }
+          },
+          {
+            "incident_id": "6e452de8-4282-5234-b54f-bef667b2dd62",
+            "type": "crashloop_backoff",
+            "alertname": "KubePodCrashLoopFault",
+            "fingerprint": "alertname=KubePodCrashLoopFault;container=app;namespace=faults;pod=other-app-7f9c8d6b5-abcde;severity=warning",
+            "severity": "warning",
+            "event_count": 1,
+            "first_seen": "2026-12-20T08:53:42.434Z",
+            "last_seen": "2026-12-20T08:53:42.434Z",
+            "event_id": "78ea3b0a-5129-5fbf-b221-ec249f4661fb",
+            "trace_id": "78ea3b0a-5129-5fbf-b221-ec249f4661fb",
+            "namespace": "faults",
+            "pod": "other-app-7f9c8d6b5-abcde",
+            "deployment": "other-app",
+            "annotations": {
+              "description": "namespace=faults pod=other-app-7f9c8d6b5-abcde",
+              "summary": "KubePodCrashLoopFault for other-app-7f9c8d6b5-abcde"
+            }
+          }
+        ],
+        "grouping": {
+          "strategy": "workload_key+first_anchor_window",
+          "window_seconds": 120,
+          "identity": "namespace+deployment|pvc, fallback namespace+alertname/type",
+          "closed_at": "2026-12-20T08:55:43.956Z"
+        }
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "incident_id": "55c2fb0f-7bf5-5a9b-9dff-4102f9f2b700",
+      "correlation_id": "55c2fb0f-7bf5-5a9b-9dff-4102f9f2b700",
+      "type": "consumer_lag",
+      "severity": "warning",
+      "fingerprint": "correlated:unknown/alert/KubeKafkaConsumerLagFault",
+      "source": "correlator",
+      "window_start": "2026-12-20T08:50:00Z",
+      "window_end": "2026-12-20T08:55:00Z",
+      "window_seconds": 120,
+      "event_count": 1,
+      "first_seen": "2026-12-20T08:53:43.434Z",
+      "last_seen": "2026-12-20T08:53:43.434Z",
+      "created_at": "2026-12-20T08:55:43.957Z",
+      "trace_id": "55c2fb0f-7bf5-5a9b-9dff-4102f9f2b700",
+      "event": {
+        "schema_version": "1.0",
+        "event_id": "b1c61650-eb3c-52f7-bdee-e909ef7873d9",
+        "source": "correlator",
+        "type": "consumer_lag",
+        "severity": "warning",
+        "fingerprint": "correlated:unknown/alert/KubeKafkaConsumerLagFault",
+        "occurred_at": "2026-12-20T08:53:43.434Z",
+        "trace_id": "55c2fb0f-7bf5-5a9b-9dff-4102f9f2b700",
+        "payload": {
+          "alertname": "KubeKafkaConsumerLagFault",
+          "alertnames": [
+            "KubeKafkaConsumerLagFault"
+          ],
+          "status": "firing",
+          "labels": {
+            "alertname": "KubeKafkaConsumerLagFault",
+            "severity": "warning"
+          },
+          "annotations": {
+            "summary": "1 alerts correlated for unknown/alert/KubeKafkaConsumerLagFault (KubeKafkaConsumerLagFault)",
+            "description": "Correlated incident 55c2fb0f-7bf5-5a9b-9dff-4102f9f2b700: member_incidents=1 event_count=1 types=['consumer_lag']"
+          },
+          "correlated_alerts": [
+            {
+              "incident_id": "3a7f8708-ecb4-5235-aa54-9d8accb27573",
+              "alertname": "KubeKafkaConsumerLagFault",
+              "type": "consumer_lag",
+              "severity": "warning",
+              "event_count": 1,
+              "fingerprint": "alertname=KubeKafkaConsumerLagFault;severity=warning",
+              "namespace": "unknown",
+              "pod": "",
+              "deployment": "",
+              "event_id": "8d93376c-5b76-50d0-aada-c158b7fb3f4c",
+              "first_seen": "2026-12-20T08:53:43.434Z",
+              "last_seen": "2026-12-20T08:53:43.434Z",
+              "annotations": {
+                "description": "group=aggregator topic=raw_events total lag=1234",
+                "summary": "Aggregator consumer lag is high"
+              }
+            }
+          ],
+          "group_key": "unknown/alert/KubeKafkaConsumerLagFault",
+          "correlation_id": "55c2fb0f-7bf5-5a9b-9dff-4102f9f2b700",
+          "member_incident_ids": [
+            "3a7f8708-ecb4-5235-aa54-9d8accb27573"
+          ],
+          "member_count": 1,
+          "event_count": 1
+        }
+      },
+      "correlation": {
+        "correlation_id": "55c2fb0f-7bf5-5a9b-9dff-4102f9f2b700",
+        "group_key": "unknown/alert/KubeKafkaConsumerLagFault",
+        "workload": {
+          "namespace": "unknown",
+          "kind": "fallback",
+          "target": "KubeKafkaConsumerLagFault",
+          "deployment": "",
+          "pod": "",
+          "pvc": ""
+        },
+        "alertnames": [
+          "KubeKafkaConsumerLagFault"
+        ],
+        "types": [
+          "consumer_lag"
+        ],
+        "max_severity": "warning",
+        "event_count": 1,
+        "member_count": 1,
+        "member_incident_ids": [
+          "3a7f8708-ecb4-5235-aa54-9d8accb27573"
+        ],
+        "members": [
+          {
+            "incident_id": "3a7f8708-ecb4-5235-aa54-9d8accb27573",
+            "type": "consumer_lag",
+            "alertname": "KubeKafkaConsumerLagFault",
+            "fingerprint": "alertname=KubeKafkaConsumerLagFault;severity=warning",
+            "severity": "warning",
+            "event_count": 1,
+            "first_seen": "2026-12-20T08:53:43.434Z",
+            "last_seen": "2026-12-20T08:53:43.434Z",
+            "event_id": "8d93376c-5b76-50d0-aada-c158b7fb3f4c",
+            "trace_id": "8d93376c-5b76-50d0-aada-c158b7fb3f4c",
+            "namespace": "unknown",
+            "pod": "",
+            "deployment": "",
+            "annotations": {
+              "description": "group=aggregator topic=raw_events total lag=1234",
+              "summary": "Aggregator consumer lag is high"
+            }
+          }
+        ],
+        "grouping": {
+          "strategy": "workload_key+first_anchor_window",
+          "window_seconds": 120,
+          "identity": "namespace+deployment|pvc, fallback namespace+alertname/type",
+          "closed_at": "2026-12-20T08:55:43.957Z"
+        }
+      }
+    }
+  ],
+  "correlator": {
+    "cmd": "python -m edap.correlator --max-seconds 135",
+    "input_topic": "storm_incidents_20261220T085316Z",
+    "output_topic": "storm_correlated_20261220T085316Z",
+    "window_seconds": 120,
+    "elapsed_seconds": 135.8,
+    "returncode": 0
+  },
+  "grouping": {
+    "pairwise": {
+      "true_pairs": 4,
+      "predicted_pairs": 4,
+      "true_positive_pairs": 4,
+      "false_positive_pairs": 0,
+      "false_negative_pairs": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "group_level_exact": true,
+    "expected_groups": {
+      "storm-A": [
+        "A-real",
+        "A-synth-oom",
+        "A-synth-pending"
+      ],
+      "control-B": [
+        "B-synth-1",
+        "B-synth-2"
+      ],
+      "control-C": [
+        "C-synth-lag"
+      ]
+    },
+    "predicted_groups_by_key": {
+      "faults/deployment/crashloop-bad-command": [
+        "A-real",
+        "A-synth-oom",
+        "A-synth-pending"
+      ],
+      "faults/deployment/other-app": [
+        "B-synth-1",
+        "B-synth-2"
+      ],
+      "unknown/alert/KubeKafkaConsumerLagFault": [
+        "C-synth-lag"
+      ]
+    },
+    "correlated_count": 3,
+    "alert_count": 6,
+    "storm_A": {
+      "alerts": 3,
+      "ungrouped_incidents": 3,
+      "correlated_incidents": 1,
+      "reduction_percent": 66.7
+    },
+    "overall": {
+      "alerts": 6,
+      "ungrouped_incidents": 6,
+      "correlated_incidents": 3,
+      "reduction_percent": 50.0
+    }
+  },
+  "ungrouped": {
+    "alert_count": 6,
+    "incident_count": 6,
+    "storm_A_alerts": 3,
+    "storm_A_incidents": 3,
+    "final_tuple_unreduced": "N alerts -> N incidents (storm workload 3 -> 3)"
+  },
+  "agent_consumer_attempts": [
+    {
+      "attempt": 1,
+      "actions": 3,
+      "returncode": null
+    }
+  ],
+  "storm_actions": [
+    {
+      "schema_version": "1.0",
+      "action_id": "35357982-65a6-52a8-9e69-1f3d3486442c",
+      "incident_id": "16e47784-31ed-5b3f-8625-16d4470024f2",
+      "incident_type": "crashloop_backoff",
+      "fingerprint": "correlated:faults/deployment/crashloop-bad-command",
+      "status": "proposed",
+      "requires_approval": true,
+      "diagnosis": {
+        "status": "diagnosed",
+        "root_cause": "The container 'app' in deployment faults/crashloop-bad-command is started with a command that exits immediately with exit code 1 (logs show only 'boom'), causing repeated restarts (restartCount=4, BackOff event count 5-6) and CrashLoopBackOff. The correlated Pending and OOMKilled alerts are not supported by current state: the pod is Running/Scheduled on aiops-worker, phase Pending=0, and no OOMKilled termination reason is present (last terminated reason is Error).",
+        "confidence": 0.82,
+        "severity": "P2",
+        "evidence": [
+          {
+            "source": "k8s_describe: pod faults/crashloop-bad-command-866ff84ffb-kfnd5",
+            "detail": "phase=Running; node=aiops-worker; container app state=terminated restarts=4 ready=false reason=Error last_termination=Error exit=1; condition Ready=False reason=ContainersNotReady"
+          },
+          {
+            "source": "k8s_logs: pod faults/crashloop-bad-command-866ff84ffb-kfnd5 container app",
+            "detail": "logs: \"boom\""
+          },
+          {
+            "source": "k8s_events: Pod/crashloop-bad-command-866ff84ffb-kfnd5",
+            "detail": "Warning BackOff: \"Back-off restarting failed container app in pod crashloop-bad-command-866ff84ffb-kfnd5_faults(...)\" count=6 last_timestamp=2026-12-20T08:56:06Z"
+          },
+          {
+            "source": "query_metrics: kube_pod_container_status_restarts_total{namespace=\"faults\",pod=\"crashloop-bad-command-866ff84ffb-kfnd5\"}",
+            "detail": "value 4.0 for container app"
+          },
+          {
+            "source": "query_metrics: kube_pod_container_status_last_terminated_reason{namespace=\"faults\",pod=\"crashloop-bad-command-866ff84ffb-kfnd5\"}",
+            "detail": "reason=\"Error\" value 1.0; query for reason=\"OOMKilled\" returned empty samples"
+          },
+          {
+            "source": "query_metrics: kube_pod_status_phase{namespace=\"faults\",pod=\"crashloop-bad-command-866ff84ffb-kfnd5\"}",
+            "detail": "phase=\"Running\" value 1.0; phase=\"Pending\" value 0.0"
+          },
+          {
+            "source": "k8s_describe: deployment faults/crashloop-bad-command",
+            "detail": "desired=1 current=1 ready=0 available=0; condition Available=False reason=MinimumReplicasUnavailable"
+          },
+          {
+            "source": "runbooks/kubernetes/crashloopbackoff.md#Variant A: bad command or configuration",
+            "detail": "A wrong command, missing executable, bad config file, or missing environment variable makes the container exit immediately."
+          },
+          {
+            "source": "runbooks/kubernetes/crashloopbackoff.md#Evidence checklist",
+            "detail": "A diagnosis must quote either the application error from logs or the Back-off restarting failed container event."
+          },
+          {
+            "source": "runbooks/kubernetes/crashloopbackoff.md#Resolution",
+            "detail": "Correct the command/args and the referenced configuration, then propose a rollout."
+          }
+        ],
+        "suggestion": "Fix the container command/args in the crashloop-bad-command deployment (the current command exits immediately with 'boom' and exit code 1) and roll out the corrected revision; the Pending and OOMKilled members appear to be transient/unsupported by current metrics.",
+        "actions": [
+          {
+            "action": "Roll back deployment faults/crashloop-bad-command to the last known-good revision so the container command no longer exits immediately.",
+            "target": "faults/crashloop-bad-command",
+            "reason": "Container app exits with code 1 immediately ('boom'), causing CrashLoopBackOff; runbook Variant A resolution is to correct command/args and propose a rollout.",
+            "requires_approval": true,
+            "operation": "rollback_deployment",
+            "namespace": "faults",
+            "deployment": "crashloop-bad-command",
+            "params": {}
+          },
+          {
+            "action": "After rollback or fix, verify the pod reaches Ready=True with restart count stable and no BackOff events.",
+            "target": "faults/crashloop-bad-command-866ff84ffb-kfnd5",
+            "reason": "Confirm remediation resolved the crashloop before closing the incident.",
+            "requires_approval": true,
+            "operation": "",
+            "namespace": "",
+            "deployment": "",
+            "params": {}
+          }
+        ],
+        "requires_approval": true,
+        "summary": "3 alerts were correlated for faults/deployment/crashloop-bad-command (KubePodCrashLoopFault, KubePodPendingFault, KubePodOOMKilledFault). The common workload is pod crashloop-bad-command-866ff84ffb-kfnd5, whose app container exits immediately with exit code 1 (logs: 'boom'), restarts 4 times, and triggers BackOff events; deployment has 0/1 ready replicas. Current metrics show the pod Running (Pending=0) and last termination reason Error (no OOMKilled), so the crashloop from a bad command is the supported root cause."
+      },
+      "agent": {
+        "model": "deepseek-chat",
+        "prompt_version": "2026-12-19.2",
+        "steps": 6,
+        "tool_calls": 14,
+        "tools": [
+          "k8s_describe",
+          "k8s_events",
+          "k8s_logs",
+          "query_metrics",
+          "search_runbook"
+        ],
+        "correlation": {
+          "correlated": true,
+          "group_key": "faults/deployment/crashloop-bad-command",
+          "member_count": 3,
+          "member_incident_ids": [
+            "61d2ac9b-dc36-5e77-b15a-21edea51199b",
+            "e989724c-6e4f-509d-91ec-f605fa35f44a",
+            "2c6bc00b-ee5a-50dc-a2c3-630be16693dd"
+          ],
+          "alertnames": [
+            "KubePodCrashLoopFault",
+            "KubePodPendingFault",
+            "KubePodOOMKilledFault"
+          ],
+          "max_severity": "warning",
+          "window_seconds": 120
+        }
+      },
+      "created_at": "2026-12-20T08:56:14.219271Z"
+    },
+    {
+      "schema_version": "1.0",
+      "action_id": "70956e20-1222-5483-b9a0-f15a69021802",
+      "incident_id": "f17bba1b-ba3d-5e3b-9c6f-5196926c4913",
+      "incident_type": "pod_pending",
+      "fingerprint": "correlated:faults/deployment/other-app",
+      "status": "proposed",
+      "requires_approval": true,
+      "diagnosis": {
+        "status": "insufficient_evidence",
+        "root_cause": "The correlated alert group (2 alerts: KubePodPendingFault and KubePodCrashLoopFault) targets pod other-app-7f9c8d6b5-abcde / deployment other-app in namespace faults, but that pod and deployment do not exist in the cluster and have no metric series or events, so no root cause can be established for the alerted workload.",
+        "confidence": 0.9,
+        "severity": "P3",
+        "evidence": [
+          {
+            "source": "k8s_describe: pod faults/other-app-7f9c8d6b5-abcde",
+            "detail": "Error calling tool 'k8s_describe': NOT_FOUND: get pod: not found"
+          },
+          {
+            "source": "k8s_describe: deployment faults/other-app",
+            "detail": "Error calling tool 'k8s_describe': NOT_FOUND: get deployment: not found"
+          },
+          {
+            "source": "k8s_events: kind=pod name=other-app-7f9c8d6b5-abcde namespace=faults",
+            "detail": "{\"events\":[]}"
+          },
+          {
+            "source": "query_metrics: kube_pod_status_phase{namespace=\"faults\",pod=~\"other-app.*\"}",
+            "detail": "{\"result_type\":\"vector\",\"samples\":[],\"raw_json\":\"[]\"}"
+          },
+          {
+            "source": "query_metrics: count by (pod) (kube_pod_info{namespace=\"faults\"})",
+            "detail": "pods present: scale-test-57b5f8fcf8-g6jgq, scale-test-57b5f8fcf8-nfvgv, rollback-test-654cc645b-n6b87, auth-test-7dfbb89586-b6qpj, crashloop-bad-command-866ff84ffb-kfnd5 — no other-app pod"
+          },
+          {
+            "source": "query_metrics: kube_deployment_status_replicas{namespace=\"faults\"}",
+            "detail": "deployments present: scale-test (2), auth-test (1), rollback-test (1), crashloop-bad-command (1) — no other-app deployment"
+          },
+          {
+            "source": "runbooks/kubernetes/pod-pending.md#Evidence checklist",
+            "detail": "If the pod is already gone or the events are empty, report insufficient_evidence instead of guessing."
+          },
+          {
+            "source": "runbooks/operations/incident-triage.md#Insufficient evidence",
+            "detail": "The alert points to a pod that has already disappeared, or all queries return empty. Set status=\"insufficient_evidence\" and explain what is missing."
+          }
+        ],
+        "suggestion": "Verify the alert source/labels for faults/deployment/other-app (the pod and deployment do not exist and have no metric history) and re-check whether the alert was mislabeled or the workload was already deleted before attempting remediation.",
+        "actions": [
+          {
+            "action": "Confirm with the alerting pipeline whether the correlated group faults/deployment/other-app is stale or mislabeled, since pod other-app-7f9c8d6b5-abcde and deployment other-app are absent from the cluster and from kube-state-metrics.",
+            "target": "faults/deployment/other-app",
+            "reason": "No pod, deployment, events, or metric series exist for the alerted workload, so no remediation can be safely targeted.",
+            "requires_approval": true,
+            "operation": "",
+            "namespace": "",
+            "deployment": "",
+            "params": {}
+          }
+        ],
+        "requires_approval": true,
+        "summary": "2 alerts (KubePodPendingFault and KubePodCrashLoopFault) were correlated for faults/deployment/other-app, pod other-app-7f9c8d6b5-abcde. Read-only checks show the pod and deployment do not exist (NOT_FOUND), there are no events for the pod, and no kube_pod_status_phase or kube_pod_info series for other-app; the namespace only contains scale-test, auth-test, rollback-test, and crashloop-bad-command workloads. Per the pod-pending and triage runbooks, a missing pod with empty events must be reported as insufficient_evidence rather than diagnosed."
+      },
+      "agent": {
+        "model": "deepseek-chat",
+        "prompt_version": "2026-12-19.2",
+        "steps": 6,
+        "tool_calls": 13,
+        "tools": [
+          "k8s_describe",
+          "k8s_events",
+          "query_metrics",
+          "search_runbook"
+        ],
+        "correlation": {
+          "correlated": true,
+          "group_key": "faults/deployment/other-app",
+          "member_count": 2,
+          "member_incident_ids": [
+            "155c39c6-0cd2-5f3e-9909-3363407fb56c",
+            "6e452de8-4282-5234-b54f-bef667b2dd62"
+          ],
+          "alertnames": [
+            "KubePodPendingFault",
+            "KubePodCrashLoopFault"
+          ],
+          "max_severity": "warning",
+          "window_seconds": 120
+        }
+      },
+      "created_at": "2026-12-20T08:56:23.779460Z"
+    },
+    {
+      "schema_version": "1.0",
+      "action_id": "0ef99543-f95b-5f42-8ac4-bb9ae8f069a2",
+      "incident_id": "55c2fb0f-7bf5-5a9b-9dff-4102f9f2b700",
+      "incident_type": "consumer_lag",
+      "fingerprint": "correlated:unknown/alert/KubeKafkaConsumerLagFault",
+      "status": "proposed",
+      "requires_approval": true,
+      "diagnosis": {
+        "status": "insufficient_evidence",
+        "root_cause": "Unresolved. The alert reported total lag=1234 for consumer group `aggregator` on topic `raw_events`, but every live and point-in-time query of `edap_consumer_lag{group=\"aggregator\",topic=\"raw_events\"}` returned 0 (including at the alert timestamp 2026-12-20T08:53:43Z), and the aggregator target `up{job=\"edap-go-services\",instance=\"host.docker.internal:9102\"}` is 1 (alive). The only non-zero lag observed is on a different consumer group, `aggregator-k8s` (8+19+13=40 now, 40 at alert time), which does not match the alert's reported group or value. The lag-exporter reports `edap_aggregator_lag_poll_errors_total`=2, suggesting the exporter's lag readings may be unreliable, but no logs or historical series were retrieved to confirm the source of the 1234 figure.",
+        "confidence": 0.3,
+        "severity": "P3",
+        "evidence": [
+          {
+            "source": "incident payload correlated_alerts[0].annotations",
+            "detail": "description: \"group=aggregator topic=raw_events total lag=1234\"; summary: \"Aggregator consumer lag is high\""
+          },
+          {
+            "source": "query_metrics: sum(edap_consumer_lag{group=\"aggregator\",topic=\"raw_events\"})",
+            "detail": "value 0.0 at timestamp_ms 1797756985465"
+          },
+          {
+            "source": "query_metrics: sum(edap_consumer_lag{group=\"aggregator\",topic=\"raw_events\"}) at 2026-12-20T08:53:43Z",
+            "detail": "value 0.0 at timestamp_ms 1797756823000 (alert time)"
+          },
+          {
+            "source": "query_metrics: up{job=\"edap-go-services\",instance=\"host.docker.internal:9102\"}",
+            "detail": "value 1.0 — aggregator target is up"
+          },
+          {
+            "source": "query_metrics: sum by (group,partition) (edap_consumer_lag{topic=\"raw_events\"})",
+            "detail": "aggregator-k8s partitions 0/1/2 = 8/19/13; aggregator partitions 0/1/2 = 0/0/0"
+          },
+          {
+            "source": "query_metrics: sum by (group) (edap_consumer_lag{topic=\"raw_events\"}) at 2026-12-20T08:53:43Z",
+            "detail": "aggregator-k8s = 40.0, aggregator = 0.0"
+          },
+          {
+            "source": "query_metrics: {__name__=~\"edap_.*\"}",
+            "detail": "edap_aggregator_lag_poll_errors_total = 2.0 on lag-exporter (10.244.1.13:9103 and host.docker.internal:9103)"
+          },
+          {
+            "source": "runbooks/kafka/consumer-lag.md#Symptoms and alerts",
+            "detail": "The alert `KubeKafkaConsumerLagFault` fires when `sum(edap_consumer_lag{group=\"aggregator\",topic=\"raw_events\"}) > 100` for 30 seconds. ... **Liveness first (required).** Before calling this a slow consumer, query `up{job=\"edap-go-services\",instance=\"host.docker.internal:9102\"}`"
+          },
+          {
+            "source": "runbooks/kafka/consumer-lag.md#Evidence checklist",
+            "detail": "Quote the lag value and whether the consumer is alive or absent. A diagnosis that only says \"Kafka is slow\" without a lag value or consumer-state observation is not acceptable."
+          }
+        ],
+        "suggestion": "Collect the aggregator and lag-exporter logs plus a historical lag series around 08:53Z to reconcile the reported lag=1234 with the observed 0, and verify whether the alert's group label was misattributed (the only non-zero lag is on `aggregator-k8s`).",
+        "actions": [
+          {
+            "action": "Pull aggregator and lag-exporter logs for the 08:50–08:55Z window to check for retry backoff, Redis errors, or lag-poll failures that could explain the reported 1234 lag.",
+            "target": "aggregator / edap-lag-exporter",
+            "reason": "Live lag for group `aggregator` is 0 while the alert reported 1234; logs are needed to reconcile the discrepancy.",
+            "requires_approval": true,
+            "operation": "",
+            "namespace": "",
+            "deployment": "",
+            "params": {}
+          },
+          {
+            "action": "Verify the alert rule's group label and the lag-exporter's poll health (edap_aggregator_lag_poll_errors_total=2) to confirm whether the alert was misattributed to `aggregator` instead of `aggregator-k8s`.",
+            "target": "KubeKafkaConsumerLagFault alert rule / edap-lag-exporter",
+            "reason": "The only non-zero lag observed is on consumer group `aggregator-k8s` (40), not `aggregator` (0).",
+            "requires_approval": true,
+            "operation": "",
+            "namespace": "",
+            "deployment": "",
+            "params": {}
+          }
+        ],
+        "requires_approval": true,
+        "summary": "1 alert (KubeKafkaConsumerLagFault, warning) was correlated for consumer group `aggregator` on topic `raw_events` reporting total lag=1234. However, all live and point-in-time queries of `edap_consumer_lag{group=\"aggregator\",topic=\"raw_events\"}` return 0 (including at the alert timestamp), the aggregator target is up (up=1), and the only non-zero lag is on a different group `aggregator-k8s` (40). With lag-exporter poll errors present but no logs or historical series retrieved, the evidence is insufficient to determine the root cause."
+      },
+      "agent": {
+        "model": "deepseek-chat",
+        "prompt_version": "2026-12-19.2",
+        "steps": 6,
+        "tool_calls": 14,
+        "tools": [
+          "query_metrics",
+          "search_runbook"
+        ],
+        "correlation": {
+          "correlated": true,
+          "group_key": "unknown/alert/KubeKafkaConsumerLagFault",
+          "member_count": 1,
+          "member_incident_ids": [
+            "3a7f8708-ecb4-5235-aa54-9d8accb27573"
+          ],
+          "alertnames": [
+            "KubeKafkaConsumerLagFault"
+          ],
+          "max_severity": "warning",
+          "window_seconds": 120
+        }
+      },
+      "created_at": "2026-12-20T08:56:34.093087Z"
+    }
+  ],
+  "action_count": 3,
+  "agent": {
+    "action_id": "35357982-65a6-52a8-9e69-1f3d3486442c",
+    "incident_id": "16e47784-31ed-5b3f-8625-16d4470024f2",
+    "incident_type": "crashloop_backoff",
+    "prompt_version": "2026-12-19.2",
+    "status": "diagnosed",
+    "root_cause_correct": true,
+    "root_cause": "The container 'app' in deployment faults/crashloop-bad-command is started with a command that exits immediately with exit code 1 (logs show only 'boom'), causing repeated restarts (restartCount=4, BackOff event count 5-6) and CrashLoopBackOff. The correlated Pending and OOMKilled alerts are not supported by current state: the pod is Running/Scheduled on aiops-worker, phase Pending=0, and no OOMKilled termination reason is present (last terminated reason is Error).",
+    "summary": "3 alerts were correlated for faults/deployment/crashloop-bad-command (KubePodCrashLoopFault, KubePodPendingFault, KubePodOOMKilledFault). The common workload is pod crashloop-bad-command-866ff84ffb-kfnd5, whose app container exits immediately with exit code 1 (logs: 'boom'), restarts 4 times, and triggers BackOff events; deployment has 0/1 ready replicas. Current metrics show the pod Running (Pending=0) and last termination reason Error (no OOMKilled), so the crashloop from a bad command is the supported root cause.",
+    "evidence_all": true,
+    "evidence_hit_rate": 1.0,
+    "citation_hit": true,
+    "tools": [
+      "k8s_describe",
+      "k8s_events",
+      "k8s_logs",
+      "query_metrics",
+      "search_runbook"
+    ],
+    "tool_recall": 1.0,
+    "steps": 6,
+    "tool_calls": 14,
+    "structured_actions": [
+      {
+        "operation": "rollback_deployment",
+        "namespace": "faults",
+        "deployment": "crashloop-bad-command",
+        "params": {}
+      }
+    ],
+    "actions_count": 2,
+    "requires_approval": true,
+    "correlation_meta": {
+      "correlated": true,
+      "group_key": "faults/deployment/crashloop-bad-command",
+      "member_count": 3,
+      "member_incident_ids": [
+        "61d2ac9b-dc36-5e77-b15a-21edea51199b",
+        "e989724c-6e4f-509d-91ec-f605fa35f44a",
+        "2c6bc00b-ee5a-50dc-a2c3-630be16693dd"
+      ],
+      "alertnames": [
+        "KubePodCrashLoopFault",
+        "KubePodPendingFault",
+        "KubePodOOMKilledFault"
+      ],
+      "max_severity": "warning",
+      "window_seconds": 120
+    },
+    "evidence_count": 10,
+    "evidence_sources": [
+      "k8s_describe: pod faults/crashloop-bad-command-866ff84ffb-kfnd5",
+      "k8s_logs: pod faults/crashloop-bad-command-866ff84ffb-kfnd5 container app",
+      "k8s_events: Pod/crashloop-bad-command-866ff84ffb-kfnd5",
+      "query_metrics: kube_pod_container_status_restarts_total{namespace=\"faults\",pod=\"crashloop-bad-command-866ff84ffb-kfnd5\"}",
+      "query_metrics: kube_pod_container_status_last_terminated_reason{namespace=\"faults\",pod=\"crashloop-bad-command-866ff84ffb-kfnd5\"}",
+      "query_metrics: kube_pod_status_phase{namespace=\"faults\",pod=\"crashloop-bad-command-866ff84ffb-kfnd5\"}",
+      "k8s_describe: deployment faults/crashloop-bad-command",
+      "runbooks/kubernetes/crashloopbackoff.md#Variant A: bad command or configuration",
+      "runbooks/kubernetes/crashloopbackoff.md#Evidence checklist",
+      "runbooks/kubernetes/crashloopbackoff.md#Resolution"
+    ],
+    "diagnosis": {
+      "status": "diagnosed",
+      "root_cause": "The container 'app' in deployment faults/crashloop-bad-command is started with a command that exits immediately with exit code 1 (logs show only 'boom'), causing repeated restarts (restartCount=4, BackOff event count 5-6) and CrashLoopBackOff. The correlated Pending and OOMKilled alerts are not supported by current state: the pod is Running/Scheduled on aiops-worker, phase Pending=0, and no OOMKilled termination reason is present (last terminated reason is Error).",
+      "confidence": 0.82,
+      "severity": "P2",
+      "evidence": [
+        {
+          "source": "k8s_describe: pod faults/crashloop-bad-command-866ff84ffb-kfnd5",
+          "detail": "phase=Running; node=aiops-worker; container app state=terminated restarts=4 ready=false reason=Error last_termination=Error exit=1; condition Ready=False reason=ContainersNotReady"
+        },
+        {
+          "source": "k8s_logs: pod faults/crashloop-bad-command-866ff84ffb-kfnd5 container app",
+          "detail": "logs: \"boom\""
+        },
+        {
+          "source": "k8s_events: Pod/crashloop-bad-command-866ff84ffb-kfnd5",
+          "detail": "Warning BackOff: \"Back-off restarting failed container app in pod crashloop-bad-command-866ff84ffb-kfnd5_faults(...)\" count=6 last_timestamp=2026-12-20T08:56:06Z"
+        },
+        {
+          "source": "query_metrics: kube_pod_container_status_restarts_total{namespace=\"faults\",pod=\"crashloop-bad-command-866ff84ffb-kfnd5\"}",
+          "detail": "value 4.0 for container app"
+        },
+        {
+          "source": "query_metrics: kube_pod_container_status_last_terminated_reason{namespace=\"faults\",pod=\"crashloop-bad-command-866ff84ffb-kfnd5\"}",
+          "detail": "reason=\"Error\" value 1.0; query for reason=\"OOMKilled\" returned empty samples"
+        },
+        {
+          "source": "query_metrics: kube_pod_status_phase{namespace=\"faults\",pod=\"crashloop-bad-command-866ff84ffb-kfnd5\"}",
+          "detail": "phase=\"Running\" value 1.0; phase=\"Pending\" value 0.0"
+        },
+        {
+          "source": "k8s_describe: deployment faults/crashloop-bad-command",
+          "detail": "desired=1 current=1 ready=0 available=0; condition Available=False reason=MinimumReplicasUnavailable"
+        },
+        {
+          "source": "runbooks/kubernetes/crashloopbackoff.md#Variant A: bad command or configuration",
+          "detail": "A wrong command, missing executable, bad config file, or missing environment variable makes the container exit immediately."
+        },
+        {
+          "source": "runbooks/kubernetes/crashloopbackoff.md#Evidence checklist",
+          "detail": "A diagnosis must quote either the application error from logs or the Back-off restarting failed container event."
+        },
+        {
+          "source": "runbooks/kubernetes/crashloopbackoff.md#Resolution",
+          "detail": "Correct the command/args and the referenced configuration, then propose a rollout."
+        }
+      ],
+      "suggestion": "Fix the container command/args in the crashloop-bad-command deployment (the current command exits immediately with 'boom' and exit code 1) and roll out the corrected revision; the Pending and OOMKilled members appear to be transient/unsupported by current metrics.",
+      "actions": [
+        {
+          "action": "Roll back deployment faults/crashloop-bad-command to the last known-good revision so the container command no longer exits immediately.",
+          "target": "faults/crashloop-bad-command",
+          "reason": "Container app exits with code 1 immediately ('boom'), causing CrashLoopBackOff; runbook Variant A resolution is to correct command/args and propose a rollout.",
+          "requires_approval": true,
+          "operation": "rollback_deployment",
+          "namespace": "faults",
+          "deployment": "crashloop-bad-command",
+          "params": {}
+        },
+        {
+          "action": "After rollback or fix, verify the pod reaches Ready=True with restart count stable and no BackOff events.",
+          "target": "faults/crashloop-bad-command-866ff84ffb-kfnd5",
+          "reason": "Confirm remediation resolved the crashloop before closing the incident.",
+          "requires_approval": true,
+          "operation": "",
+          "namespace": "",
+          "deployment": "",
+          "params": {}
+        }
+      ],
+      "requires_approval": true,
+      "summary": "3 alerts were correlated for faults/deployment/crashloop-bad-command (KubePodCrashLoopFault, KubePodPendingFault, KubePodOOMKilledFault). The common workload is pod crashloop-bad-command-866ff84ffb-kfnd5, whose app container exits immediately with exit code 1 (logs: 'boom'), restarts 4 times, and triggers BackOff events; deployment has 0/1 ready replicas. Current metrics show the pod Running (Pending=0) and last termination reason Error (no OOMKilled), so the crashloop from a bad command is the supported root cause."
+    }
+  },
+  "agent_consumer": {
+    "cmd": "CORRELATE=true python -m edap.consumer",
+    "group": "memory-storm-agent-20261220T085316Z",
+    "input_topic": "storm_correlated_20261220T085316Z",
+    "actions_topic": "storm_actions_20261220T085316Z",
+    "memory_enabled": false
+  },
+  "live_consumer_side_effect": {
+    "note": "the live old-prompt agent consumer also processed the real crashloop alert; its action stays on the live `actions` topic (live simulated executor, pending approval) and is separate from the storm chain",
+    "action_id": "c50359c7-7eca-541b-937d-dc6201e622d2",
+    "incident_id": "e0e70c8c-c34a-5736-bc89-4303d4acfc8a",
+    "state": "pending_approval",
+    "prompt_version": "2026-12-18.4",
+    "created_at": "2026-12-20T08:53:46.213914Z"
+  },
+  "cleanup": {
+    "fault_deleted": true,
+    "topics": [
+      {
+        "topic": "storm_raw_20261220T085316Z",
+        "returncode": 0,
+        "stderr": ""
+      },
+      {
+        "topic": "storm_incidents_20261220T085316Z",
+        "returncode": 0,
+        "stderr": ""
+      },
+      {
+        "topic": "storm_correlated_20261220T085316Z",
+        "returncode": 0,
+        "stderr": ""
+      },
+      {
+        "topic": "storm_actions_20261220T085316Z",
+        "returncode": 0,
+        "stderr": ""
+      },
+      {
+        "topic": "storm_dlq_20261220T085316Z",
+        "returncode": 0,
+        "stderr": ""
+      }
+    ],
+    "redis_keys_deleted": [
+      "edap-storm-20261220T085316Z:window:alertname=KubePodOOMKilledFault;container=app;namespace=faults;pod=crashloop-bad-command-866ff84ffb-kfnd5;severity=warning:1797756600",
+      "edap-storm-20261220T085316Z:processed:78ea3b0a-5129-5fbf-b221-ec249f4661fb",
+      "edap-storm-20261220T085316Z:processed:8d93376c-5b76-50d0-aada-c158b7fb3f4c",
+      "edap-storm-20261220T085316Z:window:alertname=KubePodCrashLoopFault;container=app;namespace=faults;pod=crashloop-bad-command-866ff84ffb-kfnd5;severity=warning:1797756600",
+      "edap-storm-20261220T085316Z:window:alertname=KubePodCrashLoopFault;container=app;namespace=faults;pod=other-app-7f9c8d6b5-abcde;severity=warning:1797756600",
+      "edap-storm-20261220T085316Z:processed:6de9d9ba-84cf-581d-973c-9a886613bbf3",
+      "edap-storm-20261220T085316Z:processed:45dfb90d-4943-5ac0-8fb3-cc4a7b45aae1",
+      "edap-storm-20261220T085316Z:processed:e45aa839-39ec-50f2-a979-847941d794b1",
+      "edap-storm-20261220T085316Z:window:alertname=KubeKafkaConsumerLagFault;severity=warning:1797756600",
+      "edap-storm-20261220T085316Z:window:alertname=KubePodPendingFault;container=app;namespace=faults;pod=other-app-7f9c8d6b5-abcde;severity=warning:1797756600",
+      "edap-storm-20261220T085316Z:window:alertname=KubePodPendingFault;container=app;namespace=faults;pod=crashloop-bad-command-866ff84ffb-kfnd5;severity=warning:1797756600",
+      "edap-storm-20261220T085316Z:processed:b0a80612-aedc-50e3-bd46-a4ee96de2918"
+    ]
+  },
+  "completed_at": "2026-12-20T08:56:47.234Z"
+}

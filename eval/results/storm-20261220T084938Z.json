@@ -1,0 +1,219 @@
+{
+  "kind": "synthetic-but-real-gateway storm over a real fault (crashloop-01)",
+  "label": "synthetic alert mix (1 real alert payload + 5 synthetic) through a dedicated real gateway + real aggregator; real crashloop fault active during agent diagnosis",
+  "generated_at": "2026-12-20T08:49:38.851Z",
+  "stamp": "20261220T084938Z",
+  "model": "deepseek-chat",
+  "prompt_version": "2026-12-19.2",
+  "scenario": "crashloop-01",
+  "window_seconds": 120,
+  "topics": {
+    "raw": "storm_raw_20261220T084938Z",
+    "incidents": "storm_incidents_20261220T084938Z",
+    "correlated": "storm_correlated_20261220T084938Z",
+    "actions": "storm_actions_20261220T084938Z",
+    "dlq": "storm_dlq_20261220T084938Z",
+    "redis_prefix": "edap-storm-20261220T084938Z"
+  },
+  "ports": {
+    "storm_gateway_http": 18001,
+    "storm_gateway_metrics": 19101,
+    "storm_aggregator_metrics": 19102
+  },
+  "errors": [
+    "RuntimeError: gateway rejected alerts: [{'alert_id': 'A-real', 'http_status': 503, 'response': '{\"accepted\":0,\"error\":\"failed to publish event\"}\\n'}, {'alert_id': 'A-synth-pending', 'http_status': 503, 'response': '{\"accepted\":0,\"error\":\"failed to publish event\"}\\n'}, {'alert_id': 'A-synth-oom', 'http_status': 503, 'response': '{\"accepted\":0,\"error\":\"failed to publish event\"}\\n'}, {'alert_id': 'B-synth-1', 'http_status': 503, 'response': '{\"accepted\":0,\"error\":\"failed to publish event\"}\\n'}, {'alert_id': 'B-synth-2', 'http_status': 503, 'response': '{\"accepted\":0,\"error\":\"failed to publish event\"}\\n'}, {'alert_id': 'C-synth-lag', 'http_status': 503, 'response': '{\"accepted\":0,\"error\":\"failed to publish event\"}\\n'}]"
+  ],
+  "fault": {
+    "scenario": "crashloop-01",
+    "manifest": "faults/03-crashloop-bad-command.yaml",
+    "triggered_at": "2026-12-20T08:49:38.851Z"
+  },
+  "real_alert": {
+    "labels": {
+      "alertname": "KubePodCrashLoopFault",
+      "container": "app",
+      "namespace": "faults",
+      "pod": "crashloop-bad-command-866ff84ffb-d8854",
+      "severity": "warning"
+    },
+    "annotations": {
+      "description": "namespace=faults pod=crashloop-bad-command-866ff84ffb-d8854 container=app",
+      "summary": "Pod crashloop-bad-command-866ff84ffb-d8854 is CrashLoopBackOff"
+    },
+    "state": "firing",
+    "activeAt": "2026-12-20T08:50:16.535644634Z",
+    "live_gateway_event_id": "873c0df4-b3ec-571e-bc33-9cf427f849c5",
+    "live_gateway_fingerprint": "alertname=KubePodCrashLoopFault;container=app;namespace=faults;pod=crashloop-bad-command-866ff84ffb-d8854;prometheus=monitoring/monitoring-kube-prometheus-prometheus;severity=warning"
+  },
+  "alerts": [
+    {
+      "alert_id": "A-real",
+      "expected_group": "storm-A",
+      "provenance": "real (Prometheus KubePodCrashLoopFault -> Alertmanager; payload copied to the storm gateway)",
+      "alertname": "KubePodCrashLoopFault",
+      "labels": {
+        "alertname": "KubePodCrashLoopFault",
+        "container": "app",
+        "namespace": "faults",
+        "pod": "crashloop-bad-command-866ff84ffb-d8854",
+        "severity": "warning"
+      },
+      "annotations": {
+        "description": "namespace=faults pod=crashloop-bad-command-866ff84ffb-d8854 container=app",
+        "summary": "Pod crashloop-bad-command-866ff84ffb-d8854 is CrashLoopBackOff"
+      },
+      "starts_at": "2026-12-20T08:50:16.535644634Z"
+    },
+    {
+      "alert_id": "A-synth-pending",
+      "expected_group": "storm-A",
+      "provenance": "synthetic (same pod/workload labels, alertname KubePodPendingFault)",
+      "alertname": "KubePodPendingFault",
+      "labels": {
+        "alertname": "KubePodPendingFault",
+        "container": "app",
+        "namespace": "faults",
+        "pod": "crashloop-bad-command-866ff84ffb-d8854",
+        "severity": "warning"
+      },
+      "annotations": {
+        "summary": "Pod crashloop-bad-command-866ff84ffb-d8854 is Pending",
+        "description": "namespace=faults pod=crashloop-bad-command-866ff84ffb-d8854"
+      },
+      "starts_at": "2026-12-20T08:50:16.899Z"
+    },
+    {
+      "alert_id": "A-synth-oom",
+      "expected_group": "storm-A",
+      "provenance": "synthetic (same pod/workload labels, alertname KubePodOOMKilledFault)",
+      "alertname": "KubePodOOMKilledFault",
+      "labels": {
+        "alertname": "KubePodOOMKilledFault",
+        "container": "app",
+        "namespace": "faults",
+        "pod": "crashloop-bad-command-866ff84ffb-d8854",
+        "severity": "warning"
+      },
+      "annotations": {
+        "summary": "Pod crashloop-bad-command-866ff84ffb-d8854 was OOMKilled",
+        "description": "namespace=faults pod=crashloop-bad-command-866ff84ffb-d8854"
+      },
+      "starts_at": "2026-12-20T08:50:17.899Z"
+    },
+    {
+      "alert_id": "B-synth-1",
+      "expected_group": "control-B",
+      "provenance": "synthetic control workload (KubePodPendingFault, pod other-app-7f9c8d6b5-abcde)",
+      "alertname": "KubePodPendingFault",
+      "labels": {
+        "alertname": "KubePodPendingFault",
+        "namespace": "faults",
+        "pod": "other-app-7f9c8d6b5-abcde",
+        "container": "app",
+        "severity": "warning"
+      },
+      "annotations": {
+        "summary": "KubePodPendingFault for other-app-7f9c8d6b5-abcde",
+        "description": "namespace=faults pod=other-app-7f9c8d6b5-abcde"
+      },
+      "starts_at": "2026-12-20T08:50:18.899Z"
+    },
+    {
+      "alert_id": "B-synth-2",
+      "expected_group": "control-B",
+      "provenance": "synthetic control workload (KubePodCrashLoopFault, pod other-app-7f9c8d6b5-abcde)",
+      "alertname": "KubePodCrashLoopFault",
+      "labels": {
+        "alertname": "KubePodCrashLoopFault",
+        "namespace": "faults",
+        "pod": "other-app-7f9c8d6b5-abcde",
+        "container": "app",
+        "severity": "warning"
+      },
+      "annotations": {
+        "summary": "KubePodCrashLoopFault for other-app-7f9c8d6b5-abcde",
+        "description": "namespace=faults pod=other-app-7f9c8d6b5-abcde"
+      },
+      "starts_at": "2026-12-20T08:50:19.899Z"
+    },
+    {
+      "alert_id": "C-synth-lag",
+      "expected_group": "control-C",
+      "provenance": "synthetic control (no workload labels; fallback namespace+alertname)",
+      "alertname": "KubeKafkaConsumerLagFault",
+      "labels": {
+        "alertname": "KubeKafkaConsumerLagFault",
+        "severity": "warning"
+      },
+      "annotations": {
+        "summary": "Aggregator consumer lag is high",
+        "description": "group=aggregator topic=raw_events total lag=1234"
+      },
+      "starts_at": "2026-12-20T08:50:20.899Z"
+    }
+  ],
+  "gateway_posts": [
+    {
+      "alert_id": "A-real",
+      "http_status": 503,
+      "response": "{\"accepted\":0,\"error\":\"failed to publish event\"}\n"
+    },
+    {
+      "alert_id": "A-synth-pending",
+      "http_status": 503,
+      "response": "{\"accepted\":0,\"error\":\"failed to publish event\"}\n"
+    },
+    {
+      "alert_id": "A-synth-oom",
+      "http_status": 503,
+      "response": "{\"accepted\":0,\"error\":\"failed to publish event\"}\n"
+    },
+    {
+      "alert_id": "B-synth-1",
+      "http_status": 503,
+      "response": "{\"accepted\":0,\"error\":\"failed to publish event\"}\n"
+    },
+    {
+      "alert_id": "B-synth-2",
+      "http_status": 503,
+      "response": "{\"accepted\":0,\"error\":\"failed to publish event\"}\n"
+    },
+    {
+      "alert_id": "C-synth-lag",
+      "http_status": 503,
+      "response": "{\"accepted\":0,\"error\":\"failed to publish event\"}\n"
+    }
+  ],
+  "cleanup": {
+    "fault_deleted": true,
+    "topics": [
+      {
+        "topic": "storm_raw_20261220T084938Z",
+        "returncode": 1,
+        "stderr": "opicCommand.java:113)\n\tat org.apache.kafka.tools.TopicCommand.mainNoExit(TopicCommand.java:90)\n\tat org.apache.kafka.tools.TopicCommand.main(TopicCommand.java:85)\n (org.apache.kafka.tools.TopicCommand)"
+      },
+      {
+        "topic": "storm_incidents_20261220T084938Z",
+        "returncode": 1,
+        "stderr": "opicCommand.java:113)\n\tat org.apache.kafka.tools.TopicCommand.mainNoExit(TopicCommand.java:90)\n\tat org.apache.kafka.tools.TopicCommand.main(TopicCommand.java:85)\n (org.apache.kafka.tools.TopicCommand)"
+      },
+      {
+        "topic": "storm_correlated_20261220T084938Z",
+        "returncode": 1,
+        "stderr": "opicCommand.java:113)\n\tat org.apache.kafka.tools.TopicCommand.mainNoExit(TopicCommand.java:90)\n\tat org.apache.kafka.tools.TopicCommand.main(TopicCommand.java:85)\n (org.apache.kafka.tools.TopicCommand)"
+      },
+      {
+        "topic": "storm_actions_20261220T084938Z",
+        "returncode": 1,
+        "stderr": "opicCommand.java:113)\n\tat org.apache.kafka.tools.TopicCommand.mainNoExit(TopicCommand.java:90)\n\tat org.apache.kafka.tools.TopicCommand.main(TopicCommand.java:85)\n (org.apache.kafka.tools.TopicCommand)"
+      },
+      {
+        "topic": "storm_dlq_20261220T084938Z",
+        "returncode": 1,
+        "stderr": "opicCommand.java:113)\n\tat org.apache.kafka.tools.TopicCommand.mainNoExit(TopicCommand.java:90)\n\tat org.apache.kafka.tools.TopicCommand.main(TopicCommand.java:85)\n (org.apache.kafka.tools.TopicCommand)"
+      }
+    ],
+    "redis_keys_deleted": []
+  },
+  "completed_at": "2026-12-20T08:50:35.378Z"
+}

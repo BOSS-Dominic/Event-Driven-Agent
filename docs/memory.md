@@ -2,8 +2,9 @@
 
 Status: **implemented and live-verified for retrieval, feedback persistence, real-agent
 pending-cpu remediation, and a small live A/B** (2026-12-19, prompt `2026-12-19.2`).
-The full live storm evaluation is tracked in `docs/correlation.md`; the session was paused
-before that one long run (see "Gaps / next steps").
+The full live storm evaluation was completed on 2026-12-20: 6 alerts → 3 correlated
+incidents, storm A 3→1, precision/recall 1.0, correlated agent root cause correct —
+see `docs/correlation.md` and `eval/results/storm-20261220T085316Z.{json,md}`.
 
 ## What this adds
 
@@ -250,5 +251,7 @@ prompt injection when enabled and absence when disabled; memory error resilience
   safe in the common single-consumer case, not a distributed lock.
 - Memory A/B `on` arm went through the API while `off` ran in-process; API agent init was
   warmed up, but the two paths are not byte-identical (latency difference ~0.3 s).
-- The full live storm evaluation (correlated-incident agent diagnosis) was not run before
-  the session pause; see `docs/correlation.md` for exact state and command.
+- The full live storm evaluation (correlated-incident agent diagnosis) was completed on
+  2026-12-20: 6→3 correlated, storm A 3→1, precision/recall 1.0, agent root cause
+  correct; see `docs/correlation.md`. It used a synthetic alert mix over a real
+  crashloop fault, so it is not a second independent real-fault study.

@@ -485,6 +485,50 @@ def score_action(
 # ---------------------------------------------------------------------------
 # cleanup helpers
 # ---------------------------------------------------------------------------
+def create_topics(specs: list[tuple[str, int]]) -> list[dict[str, Any]]:
+    """Create the dedicated storm topics before any producer writes to them.
+
+    Kafka auto-topic creation is disabled on the Compose broker; without this
+    the dedicated gateway returns 503 "failed to publish event" on the first
+    alert. Mirrors the topic bootstrap used by `kafka-init`/`eval.capture`.
+    """
+    results = []
+    for topic, partitions in specs:
+        try:
+            proc = subprocess.run(
+                [
+                    "docker",
+                    "exec",
+                    "edap-kafka",
+                    "/opt/kafka/bin/kafka-topics.sh",
+                    "--bootstrap-server",
+                    "localhost:9092",
+                    "--create",
+                    "--if-not-exists",
+                    "--topic",
+                    topic,
+                    "--partitions",
+                    str(partitions),
+                    "--replication-factor",
+                    "1",
+                ],
+                capture_output=True,
+                text=True,
+                timeout=30,
+            )
+            results.append(
+                {
+                    "topic": topic,
+                    "partitions": partitions,
+                    "returncode": proc.returncode,
+                    "stderr": proc.stderr.strip()[-200:],
+                }
+            )
+        except Exception as exc:  # noqa: BLE001
+            results.append({"topic": topic, "error": f"{type(exc).__name__}: {exc}"})
+    return results
+
+
 def delete_topics(topics: list[str]) -> list[dict[str, Any]]:
     results = []
     for topic in topics:
@@ -594,6 +638,17 @@ def main() -> None:
     started_at = c.now_utc()
 
     try:
+        # Dedicated topics must exist before the storm gateway produces; the
+        # Compose broker does not auto-create topics.
+        result["topic_creation"] = create_topics(
+            [
+                (raw_topic, 3),
+                (incidents_topic, 3),
+                (correlated_topic, 3),
+                (actions_topic, 3),
+                (dlq_topic, 1),
+            ]
+        )
         c.kubectl("apply", "-f", "faults/namespace.yaml", check=True)
         c.kubectl("delete", "-f", scenario["manifest"], "--ignore-not-found", "--wait=true")
         c.kubectl("apply", "-f", scenario["manifest"], check=True)
