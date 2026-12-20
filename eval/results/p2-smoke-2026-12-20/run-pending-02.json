@@ -1,0 +1,208 @@
+{
+  "round": 1,
+  "scenario_id": "pending-02",
+  "arm": "agg_on_rag_on",
+  "aggregation": "on",
+  "rag": true,
+  "incident_count": 1,
+  "llm_calls": 7,
+  "elapsed_seconds": 8.61,
+  "incidents": [
+    {
+      "incident_id": "c73474c8-bb90-5931-bfd6-18f3413c13ab",
+      "event_count": 1,
+      "window_start": "2026-12-20T09:45:00Z",
+      "window_seconds": 300,
+      "elapsed_seconds": 8.61,
+      "llm_calls": 7,
+      "diagnosis": {
+        "status": "diagnosed",
+        "root_cause": "The pod pending-selector-b96c7ddc6-l6zjg (owned by Deployment faults/pending-selector) is unschedulable because its nodeSelector/affinity matches no node: the scheduler reports 1 node didn't match the pod's node affinity/selector and the other node (aiops-control-plane) has an untolerated control-plane taint. Both nodes are Ready with ample capacity (24 CPU, ~16Gi memory), so this is a nodeSelector/taint mismatch (runbook Variant B), not resource exhaustion.",
+        "confidence": 0.9,
+        "severity": "P2",
+        "evidence": [
+          {
+            "source": "k8s_describe: pod faults/pending-selector-b96c7ddc6-l6zjg",
+            "detail": "phase=Pending; condition PodScheduled=False reason=Unschedulable message=0/2 nodes are available: 1 node(s) didn't match Pod's node affinity/selector, 1 node(s) had untolerated taint(s). preemption: 0/2 nodes are available: 2 Preemption is not helpful for scheduling."
+          },
+          {
+            "source": "k8s_events: Pod/pending-selector-b96c7ddc6-l6zjg namespace=faults",
+            "detail": "Warning FailedScheduling: 0/2 nodes are available: 1 node(s) didn't match Pod's node affinity/selector, 1 node(s) had untolerated taint(s)."
+          },
+          {
+            "source": "k8s_describe: deployment faults/pending-selector",
+            "detail": "desired=1 current=1 ready=0 available=0 updated=1; condition Available=False reason=MinimumReplicasUnavailable message=Deployment does not have minimum availability."
+          },
+          {
+            "source": "k8s_describe: node aiops-control-plane",
+            "detail": "ready=True unschedulable=false capacity_cpu=24 capacity_memory=16226468Ki; taints=[\"node-role.kubernetes.io/control-plane=:NoSchedule\"]"
+          },
+          {
+            "source": "k8s_describe: node aiops-worker",
+            "detail": "ready=True unschedulable=false capacity_cpu=24 capacity_memory=16226468Ki (no taints reported)"
+          },
+          {
+            "source": "query_metrics: kube_pod_status_phase{namespace=\"faults\",phase=\"Pending\"} == 1",
+            "detail": "sample pod=pending-selector-b96c7ddc6-l6zjg phase=Pending value=1"
+          },
+          {
+            "source": "query_metrics: kube_pod_status_scheduled{namespace=\"faults\",condition=\"false\"} == 1",
+            "detail": "sample pod=pending-selector-b96c7ddc6-l6zjg condition=false value=1"
+          },
+          {
+            "source": "runbooks/kubernetes/pod-pending.md#Variant B: nodeSelector / taint mismatch",
+            "detail": "The pod requests a node label or toleration that no node provides. Scheduler events contain phrases such as `node selector` or `untolerated taint` instead of `Insufficient cpu`. The pod remains `Pending` with `PodScheduled=False`."
+          },
+          {
+            "source": "runbooks/kubernetes/pod-pending.md#Resolution",
+            "detail": "Fix the `nodeSelector` to match an existing node label, add the label/taint tolerance to the node pool, or remove the selector. Propose the change and route through approval; do not label production nodes directly from the agent."
+          }
+        ],
+        "suggestion": "Correct the pending-selector Deployment's nodeSelector (or add the matching node label/toleration) so the pod can schedule on an existing node, routing the change through human approval.",
+        "actions": [
+          {
+            "action": "Update the pending-selector Deployment's pod spec to remove or correct the nodeSelector so it matches an existing node label (or add the required toleration for the control-plane taint), then let the ReplicaSet reschedule the pod.",
+            "target": "deployment/faults/pending-selector",
+            "reason": "Scheduler reports the pod's node affinity/selector matches no node and the only other node has an untolerated control-plane taint; fixing the selector/toleration is the runbook Variant B resolution.",
+            "requires_approval": true,
+            "operation": "",
+            "namespace": "",
+            "deployment": "",
+            "params": {}
+          },
+          {
+            "action": "If the intended target is the control-plane node, add the matching toleration to the pod spec rather than labeling production nodes directly from the agent.",
+            "target": "deployment/faults/pending-selector",
+            "reason": "aiops-control-plane carries taint node-role.kubernetes.io/control-plane=:NoSchedule; runbook advises proposing the change through approval instead of labeling nodes directly.",
+            "requires_approval": true,
+            "operation": "",
+            "namespace": "",
+            "deployment": "",
+            "params": {}
+          }
+        ],
+        "requires_approval": true,
+        "summary": "Single alert KubePodPendingFault for pod pending-selector-b96c7ddc6-l6zjg in namespace faults. The pod is Pending with PodScheduled=False/Unschedulable; the scheduler reports 0/2 nodes available (1 node didn't match the pod's node affinity/selector, 1 node had an untolerated taint). Both nodes are Ready with ample CPU/memory, and aiops-control-plane has the control-plane NoSchedule taint, confirming a nodeSelector/taint mismatch (runbook Variant B) rather than insufficient resources. Deployment pending-selector has 0/1 ready replicas."
+      },
+      "tool_log": [
+        {
+          "step": 1,
+          "tool": "search_runbook",
+          "args": {
+            "query": "Pod Pending FailedScheduling node selector unschedulable",
+            "category": "kubernetes",
+            "incident_id": "c73474c8-bb90-5931-bfd6-18f3413c13ab"
+          },
+          "ok": true,
+          "result_chars": 4066
+        },
+        {
+          "step": 1,
+          "tool": "k8s_describe",
+          "args": {
+            "kind": "pod",
+            "namespace": "faults",
+            "name": "pending-selector-b96c7ddc6-l6zjg"
+          },
+          "ok": true,
+          "result_chars": 1258
+        },
+        {
+          "step": 2,
+          "tool": "k8s_describe",
+          "args": {
+            "kind": "deployment",
+            "namespace": "faults",
+            "name": "pending-selector"
+          },
+          "ok": true,
+          "result_chars": 1200
+        },
+        {
+          "step": 2,
+          "tool": "k8s_events",
+          "args": {
+            "namespace": "faults",
+            "kind": "Pod",
+            "name": "pending-selector-b96c7ddc6-l6zjg",
+            "limit": 20
+          },
+          "ok": true,
+          "result_chars": 373
+        },
+        {
+          "step": 2,
+          "tool": "query_metrics",
+          "args": {
+            "query": "kube_pod_status_phase{namespace=\"faults\",phase=\"Pending\"} == 1"
+          },
+          "ok": true,
+          "result_chars": 811
+        },
+        {
+          "step": 3,
+          "tool": "k8s_describe",
+          "args": {
+            "kind": "node",
+            "namespace": "",
+            "name": ""
+          },
+          "ok": true,
+          "result_chars": 69
+        },
+        {
+          "step": 3,
+          "tool": "query_metrics",
+          "args": {
+            "query": "kube_node_labels"
+          },
+          "ok": true,
+          "result_chars": 53
+        },
+        {
+          "step": 4,
+          "tool": "query_metrics",
+          "args": {
+            "query": "kube_node_info"
+          },
+          "ok": true,
+          "result_chars": 2963
+        },
+        {
+          "step": 4,
+          "tool": "query_metrics",
+          "args": {
+            "query": "kube_pod_status_scheduled{namespace=\"faults\",condition=\"false\"} == 1"
+          },
+          "ok": true,
+          "result_chars": 823
+        },
+        {
+          "step": 5,
+          "tool": "k8s_describe",
+          "args": {
+            "kind": "node",
+            "namespace": "",
+            "name": "aiops-worker"
+          },
+          "ok": true,
+          "result_chars": 2741
+        },
+        {
+          "step": 5,
+          "tool": "k8s_describe",
+          "args": {
+            "kind": "node",
+            "namespace": "",
+            "name": "aiops-control-plane"
+          },
+          "ok": true,
+          "result_chars": 2923
+        }
+      ],
+      "step_count": 6,
+      "error": null
+    }
+  ],
+  "completed_at": "2026-12-20T09:48:48.979135Z"
+}

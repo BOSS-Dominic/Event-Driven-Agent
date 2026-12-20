@@ -1,0 +1,182 @@
+{
+  "round": 1,
+  "scenario_id": "crashloop-01",
+  "arm": "agg_on_rag_on",
+  "aggregation": "on",
+  "rag": true,
+  "incident_count": 1,
+  "llm_calls": 6,
+  "elapsed_seconds": 10.67,
+  "incidents": [
+    {
+      "incident_id": "8163747e-d7cc-5479-b6ff-a861ed02c34a",
+      "event_count": 1,
+      "window_start": "2026-12-20T09:45:00Z",
+      "window_seconds": 300,
+      "elapsed_seconds": 10.67,
+      "llm_calls": 6,
+      "diagnosis": {
+        "status": "diagnosed",
+        "root_cause": "Deployment faults/crashloop-bad-command (ReplicaSet 866ff84ffb, created 09:48:59Z) runs a busybox:1.36 container whose command exits immediately with status 1 after printing \"boom\", so the kubelet enters CrashLoopBackOff and restarts the container (restart_count=3). This is Variant A (bad command/configuration), not a dependency failure: logs contain only \"boom\" with no connection/DNS errors, and the image was pulled successfully.",
+        "confidence": 0.9,
+        "severity": "P2",
+        "evidence": [
+          {
+            "source": "k8s_describe: pod faults/crashloop-bad-command-866ff84ffb-jwzlw",
+            "detail": "container app state=terminated restarts=3 ready=false reason=Error last_termination=Error exit=1; condition Ready=False reason=ContainersNotReady message=containers with unready status: [app]"
+          },
+          {
+            "source": "k8s_describe: pod faults/crashloop-bad-command-866ff84ffb-jwzlw events",
+            "detail": "Warning BackOff: \"Back-off restarting failed container app in pod crashloop-bad-command-866ff84ffb-jwzlw_faults(...)\" count=3 last_timestamp=2026-12-20T09:49:39Z; Normal Pulled \"Container image \\\"busybox:1.36\\\" already present on machine\" count=4"
+          },
+          {
+            "source": "k8s_logs: namespace=faults pod=crashloop-bad-command-866ff84ffb-jwzlw container=app tail_lines=100",
+            "detail": "logs: \"boom\\n\""
+          },
+          {
+            "source": "query_metrics: kube_pod_container_status_restarts_total{namespace=\"faults\",pod=\"crashloop-bad-command-866ff84ffb-jwzlw\"}",
+            "detail": "value 3.0 for container app (rising restart count)"
+          },
+          {
+            "source": "k8s_describe: deployment faults/crashloop-bad-command",
+            "detail": "desired=1 current=1 ready=0 available=0 updated=1; condition Available=False reason=MinimumReplicasUnavailable message=Deployment does not have minimum availability.; event ScalingReplicaSet \"Scaled up replica set crashloop-bad-command-866ff84ffb from 0 to 1\" at 2026-12-20T09:48:59Z"
+          },
+          {
+            "source": "runbooks/kubernetes/crashloopbackoff.md#Symptoms and alerts",
+            "detail": "The alert KubePodCrashLoopFault fires when kube_pod_container_status_waiting_reason{reason=\"CrashLoopBackOff\"} == 1. Evidence typically includes the waiting reason CrashLoopBackOff, the event Back-off restarting failed container, and a rising restart count."
+          },
+          {
+            "source": "runbooks/kubernetes/crashloopbackoff.md#Evidence checklist",
+            "detail": "A diagnosis must quote either the application error from logs or the Back-off restarting failed container event."
+          },
+          {
+            "source": "runbooks/kubernetes/crashloopbackoff.md#Variant A: bad command or configuration > Resolution",
+            "detail": "Correct the command/args and the referenced configuration, then propose a rollout. Never edit production workloads directly or delete pods to clear the symptom; the executor's approval flow handles the change."
+          }
+        ],
+        "suggestion": "Roll back faults/crashloop-bad-command to the previous revision (or correct the container command/args that exit 1 after printing \"boom\") and re-roll out, with human approval.",
+        "actions": [
+          {
+            "action": "Roll back deployment faults/crashloop-bad-command to the previous revision to restore a working container command.",
+            "target": "deployment/crashloop-bad-command in namespace faults",
+            "reason": "The failure began with the new ReplicaSet 866ff84ffb (scaled up 09:48:59Z); the container exits 1 immediately after printing \"boom\", leaving 0/1 replicas available. Runbook Variant A resolution is to correct the command/args and propose a rollout rather than editing the workload directly.",
+            "requires_approval": true,
+            "operation": "rollback_deployment",
+            "namespace": "faults",
+            "deployment": "crashloop-bad-command",
+            "params": {}
+          },
+          {
+            "action": "Fix the container command/args in the Deployment manifest so the app does not exit with status 1, then re-roll out; do not delete pods to clear the symptom.",
+            "target": "deployment/crashloop-bad-command in namespace faults",
+            "reason": "Logs show only \"boom\" and exit code 1, indicating the configured command terminates immediately; the runbook requires correcting the command/args and proposing a rollout.",
+            "requires_approval": true,
+            "operation": "",
+            "namespace": "",
+            "deployment": "",
+            "params": {}
+          }
+        ],
+        "requires_approval": true,
+        "summary": "Single alert KubePodCrashLoopFault for pod crashloop-bad-command-866ff84ffb-jwzlw (container app, namespace faults). The pod's busybox:1.36 container terminates with exit code 1 after printing \"boom\", has restarted 3 times, and the pod is not ready; the deployment has 0/1 available replicas. Events confirm \"Back-off restarting failed container\" and successful image pull, ruling out image-pull or scheduling issues, and logs show no dependency errors. Root cause is a bad container command/configuration introduced with ReplicaSet 866ff84ffb. Proposed remediation is a human-approved rollback of the deployment, followed by correcting the command/args."
+      },
+      "tool_log": [
+        {
+          "step": 1,
+          "tool": "search_runbook",
+          "args": {
+            "query": "Pod CrashLoopBackOff bad command container restarting",
+            "category": "kubernetes",
+            "incident_id": "8163747e-d7cc-5479-b6ff-a861ed02c34a"
+          },
+          "ok": true,
+          "result_chars": 4129
+        },
+        {
+          "step": 1,
+          "tool": "k8s_describe",
+          "args": {
+            "kind": "pod",
+            "namespace": "faults",
+            "name": "crashloop-bad-command-866ff84ffb-jwzlw"
+          },
+          "ok": true,
+          "result_chars": 2684
+        },
+        {
+          "step": 2,
+          "tool": "k8s_logs",
+          "args": {
+            "namespace": "faults",
+            "pod": "crashloop-bad-command-866ff84ffb-jwzlw",
+            "container": "app",
+            "tail_lines": 100
+          },
+          "ok": true,
+          "result_chars": 17
+        },
+        {
+          "step": 2,
+          "tool": "query_metrics",
+          "args": {
+            "query": "kube_pod_container_status_restarts_total{namespace=\"faults\",pod=\"crashloop-bad-command-866ff84ffb-jwzlw\"}"
+          },
+          "ok": true,
+          "result_chars": 791
+        },
+        {
+          "step": 3,
+          "tool": "k8s_describe",
+          "args": {
+            "kind": "deployment",
+            "namespace": "faults",
+            "name": "crashloop-bad-command"
+          },
+          "ok": true,
+          "result_chars": 1274
+        },
+        {
+          "step": 3,
+          "tool": "query_metrics",
+          "args": {
+            "query": "kube_pod_container_status_waiting_reason{namespace=\"faults\",pod=\"crashloop-bad-command-866ff84ffb-jwzlw\"}"
+          },
+          "ok": true,
+          "result_chars": 53
+        },
+        {
+          "step": 4,
+          "tool": "query_metrics",
+          "args": {
+            "query": "max_over_time(kube_pod_container_status_waiting_reason{namespace=\"faults\",pod=\"crashloop-bad-command-866ff84ffb-jwzlw\",reason=\"CrashLoopBackOff\"}[10m])"
+          },
+          "ok": true,
+          "result_chars": 53
+        },
+        {
+          "step": 4,
+          "tool": "validate_runbook_citations",
+          "args": {
+            "citations": [
+              "runbooks/kubernetes/crashloopbackoff.md#Symptoms and alerts",
+              "runbooks/kubernetes/crashloopbackoff.md#Evidence checklist",
+              "runbooks/kubernetes/crashloopbackoff.md#Variant A: bad command or configuration > Diagnosis steps",
+              "runbooks/kubernetes/crashloopbackoff.md#Variant A: bad command or configuration > Resolution"
+            ],
+            "quotes": [
+              "The alert KubePodCrashLoopFault fires when kube_pod_container_status_waiting_reason{reason=\"CrashLoopBackOff\"} == 1. Evidence typically includes the waiting reason CrashLoopBackOff, the event Back-off restarting failed container, and a rising restart count.",
+              "A diagnosis must quote either the application error from logs or the Back-off restarting failed container event.",
+              "k8s_describe(kind=\"pod\", namespace=\"faults\", name=\"<pod>\") — check waiting.reason=CrashLoopBackOff, restartCount, last terminated reason and exit code. k8s_logs(namespace=\"faults\", pod=\"<pod>\", container=\"app\", tail_lines=100) — read the application error and the command being run.",
+              "Correct the command/args and the referenced configuration, then propose a rollout. Never edit production workloads directly or delete pods to clear the symptom; the executor's approval flow handles the change."
+            ]
+          },
+          "ok": true,
+          "result_chars": 2349
+        }
+      ],
+      "step_count": 5,
+      "error": null
+    }
+  ],
+  "completed_at": "2026-12-20T09:50:20.541728Z"
+}

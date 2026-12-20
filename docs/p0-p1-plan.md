@@ -29,6 +29,18 @@ Completed today after restoring Docker/kind/Compose/host services (C: ~32 GB fre
   1.30.0 + langchain adapter; 68 new tests / 204 passed + 45 skipped; ruff clean.
   `docs/mcp-hardening.md`; shared API/host consumer verified; OAuth 2.1/TLS/
   per-tool policy remain future.
+- **Prompt-19.2 smoke (review A1)**: `eval.p2_smoke` ran 16 live scenarios ×
+  1 round × RAG-on/agg-on on 2026-12-20 09:47–10:12Z: 16/16 diagnosed, 100% root
+  cause, 100% evidence/citation, tool-exact 75% (12/16), mean tool recall 92.7%,
+  106 LLM calls, 0 errors; 4/16 structured remediation actions. E2 (prompt
+  `2026-12-19.1`) is unchanged and remains the official 192-task result. See
+  [eval-results-p2.md](eval-results-p2.md).
+- **Review A2/A3/A4 fixes**: stale RAG numbers (214/121/n=12) corrected in
+  README/architecture/resume; "no commit" wording corrected in cloud/security/
+  mcp/logs/grafana/tier3; P0-A real-machine evidence committed under
+  `eval/results/remediation-2026-12-19/` + UI screenshot; storm first-failed run
+  documented in `correlation.md`; `scripts/check_doc_numbers.py` + `make docs-check`
+  + CI step added.
 - **RAG**: `docs/architecture.md` P0/P1 edits pushed corpus to 291; stale
   detector flagged it; reindexed at 09:11Z to **291 chunks/22 sources live**
   (backup `chroma-287chunks-20261220T091124Z`, auth-aware probe passed);
@@ -51,8 +63,8 @@ Completed today after restoring Docker/kind/Compose/host services (C: ~32 GB fre
   empty; C: ~32 GB free.
 - **Remaining**: narrated 90-second recording (manual); user action to resume the
   paused goal in the goal tool (`/goal resume`); optional follow-ups (Qdrant 291,
-  ArgoCD dry sync, OAuth 2.1, live real-mode executor in kind, 192-task re-eval
-  on prompt 19.2).
+  ArgoCD dry sync, OAuth 2.1, live real-mode executor in kind, full 192-task
+  re-eval / RAG-off+agg-off arms on prompt 19.2).
 
 ## Pause snapshot (2026-12-19) — historical
 

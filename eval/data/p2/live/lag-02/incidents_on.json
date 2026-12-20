@@ -1,0 +1,50 @@
+{
+  "scenario_id": "lag-02",
+  "raw_event_count": 3,
+  "incidents": [
+    {
+      "schema_version": "1.0",
+      "incident_id": "bfa28047-d648-57d9-b4ee-0a9b303fd2f6",
+      "type": "consumer_lag",
+      "severity": "warning",
+      "fingerprint": "alertname=KubeKafkaConsumerLagFault;prometheus=monitoring/monitoring-kube-prometheus-prometheus;severity=warning",
+      "source": "alertmanager",
+      "window_start": "2026-12-20T10:00:00Z",
+      "window_end": "2026-12-20T10:05:00Z",
+      "window_seconds": 300,
+      "event_count": 1,
+      "first_seen": "2026-12-20T10:01:36.535Z",
+      "last_seen": "2026-12-20T10:01:36.535Z",
+      "created_at": "2026-12-20T10:01:46.5404266Z",
+      "trace_id": "5de05017-9fa2-5607-ac13-9d095fb1e8a8",
+      "event": {
+        "schema_version": "1.0",
+        "event_id": "5de05017-9fa2-5607-ac13-9d095fb1e8a8",
+        "source": "alertmanager",
+        "type": "consumer_lag",
+        "severity": "warning",
+        "fingerprint": "alertname=KubeKafkaConsumerLagFault;prometheus=monitoring/monitoring-kube-prometheus-prometheus;severity=warning",
+        "occurred_at": "2026-12-20T10:01:36.535Z",
+        "trace_id": "5de05017-9fa2-5607-ac13-9d095fb1e8a8",
+        "payload": {
+          "alertname": "KubeKafkaConsumerLagFault",
+          "annotations": {
+            "description": "group=aggregator topic=raw_events total lag=101",
+            "summary": "Aggregator consumer lag is high"
+          },
+          "external_url": "http://monitoring-kube-prometheus-alertmanager.monitoring:9093",
+          "generator_url": "http://monitoring-kube-prometheus-prometheus.monitoring:9090/graph?g0.expr=sum%28edap_consumer_lag%7Bgroup%3D%22aggregator%22%2Ctopic%3D%22raw_events%22%7D%29+%3E+100&g0.tab=1",
+          "group_key": "{}/{alertname=~\"KubePodPendingFault|KubePodCrashLoopFault|KubePodImagePullFault|KubePodOOMKilledFault|KubePVCPendingFault|KubeKafkaConsumerLagFault|KubeHTTP5xxFault|VLLMTTFTDegradation\"}:{alertname=\"KubeKafkaConsumerLagFault\"}",
+          "labels": {
+            "alertname": "KubeKafkaConsumerLagFault",
+            "prometheus": "monitoring/monitoring-kube-prometheus-prometheus",
+            "severity": "warning"
+          },
+          "receiver": "webhook",
+          "starts_at": "2026-12-20T10:01:36.535Z",
+          "status": "firing"
+        }
+      }
+    }
+  ]
+}

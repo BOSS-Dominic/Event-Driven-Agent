@@ -72,6 +72,8 @@ REQUIRED_FILES = [
     "eval/results/mcp-smoke-20261220T090648Z.json",
     "eval/results/mcp-diagnose-20261220T090800Z.json",
     "eval/results/cloud-task15-followups.json",
+    "eval/results/p2-smoke-2026-12-20/summary.json",
+    "docs/eval-results-p2.md",
     "infra/terraform/aws/.terraform.lock.hcl",
     "docs/cloud.md",
     "docs/mcp-hardening.md",
@@ -80,7 +82,7 @@ REQUIRED_FILES = [
 ]
 
 REQUIRED_TEXT = {
-    "README.md": ["291", "n=24", "0.8237", "0.8333", "remediation"],
+    "README.md": ["291", "n=24", "0.8237", "0.8333", "remediation", "eval-results-p2"],
     "docs/architecture.md": ["291", "n=24", "0.8237", "0.8333"],
     "docs/resume.md": ["291", "n=24", "0.8237", "0.8333"],
     "docs/correlation.md": ["084938", "20261220T085316Z"],

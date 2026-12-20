@@ -1,0 +1,159 @@
+{
+  "round": 1,
+  "scenario_id": "imagepull-01",
+  "arm": "agg_on_rag_on",
+  "aggregation": "on",
+  "rag": true,
+  "incident_count": 1,
+  "llm_calls": 6,
+  "elapsed_seconds": 9.05,
+  "incidents": [
+    {
+      "incident_id": "ea5ac486-c776-5269-9a2a-c9d753cf0287",
+      "event_count": 1,
+      "window_start": "2026-12-20T09:55:00Z",
+      "window_seconds": 300,
+      "elapsed_seconds": 9.05,
+      "llm_calls": 6,
+      "diagnosis": {
+        "status": "diagnosed",
+        "root_cause": "Deployment faults/imagepull-bad-tag references a non-existent image tag (nginx:this-tag-does-not-exist-20261218). The pod was scheduled onto aiops-worker (PodScheduled=True) but the kubelet cannot pull the image: the registry returns 'not found', cycling ErrImagePull -> ImagePullBackOff. This matches Variant A (tag does not exist) of the ImagePullBackOff runbook.",
+        "confidence": 0.95,
+        "severity": "P2",
+        "evidence": [
+          {
+            "source": "k8s_describe: pod faults/imagepull-bad-tag-b489fb48b-mjf4j",
+            "detail": "phase=Pending; node=aiops-worker; container app state=waiting reason=ErrImagePull; image \"nginx:this-tag-does-not-exist-20261218\"; message \"failed to resolve reference \\\"docker.io/library/nginx:this-tag-does-not-exist-20261218\\\": ... not found\"; PodScheduled=True"
+          },
+          {
+            "source": "k8s_describe: pod faults/imagepull-bad-tag-b489fb48b-mjf4j events",
+            "detail": "Warning Failed: \"Failed to pull image \\\"nginx:this-tag-does-not-exist-20261218\\\": rpc error: code = NotFound ... not found\"; Warning Failed: \"Error: ImagePullBackOff\"; Normal BackOff: \"Back-off pulling image \\\"nginx:this-tag-does-not-exist-20261218\\\"\""
+          },
+          {
+            "source": "k8s_describe: deployment faults/imagepull-bad-tag",
+            "detail": "desired=1 current=1 ready=0 available=0 updated=1; condition Available=False reason=MinimumReplicasUnavailable message=\"Deployment does not have minimum availability.\""
+          },
+          {
+            "source": "query_metrics: kube_pod_container_status_waiting_reason{namespace=\"faults\",reason=\"ImagePullBackOff\"} @ 2026-12-20T09:55:36Z",
+            "detail": "sample value 1.0 for pod imagepull-bad-tag-b489fb48b-mjf4j, container app, reason ImagePullBackOff (matches alert fingerprint)"
+          },
+          {
+            "source": "query_metrics: kube_pod_container_status_waiting_reason{namespace=\"faults\",pod=\"imagepull-bad-tag-b489fb48b-mjf4j\"}",
+            "detail": "sample value 1.0 with reason ErrImagePull for container app"
+          },
+          {
+            "source": "runbooks/kubernetes/imagepullbackoff.md#Variant A: tag does not exist",
+            "detail": "The image reference uses a tag that is not present in the registry. Events say `manifest unknown`, `not found`, or `Failed to pull image \"<image>\"`. The node can reach the registry, but the requested tag is wrong."
+          },
+          {
+            "source": "runbooks/kubernetes/imagepullbackoff.md#Evidence checklist",
+            "detail": "Quote the exact `Failed to pull image` event and its reason."
+          },
+          {
+            "source": "runbooks/kubernetes/imagepullbackoff.md#Resolution",
+            "detail": "Use an existing image tag or push the intended image, then propose a rollout. Do not bypass the image policy or edit the node's container runtime. Approval is required for the rollout."
+          }
+        ],
+        "suggestion": "Update the Deployment faults/imagepull-bad-tag to reference an existing image tag (or push the intended image) and roll out the fix after human approval.",
+        "actions": [
+          {
+            "action": "Update the container image in Deployment faults/imagepull-bad-tag to an existing tag (or push the intended image to the registry), then roll out the corrected Deployment.",
+            "target": "deployment/faults/imagepull-bad-tag",
+            "reason": "The configured tag nginx:this-tag-does-not-exist-20261218 does not exist in the registry (not found), causing ErrImagePull/ImagePullBackOff and 0 ready replicas. No supported structured executor operation applies to an image manifest change.",
+            "requires_approval": true,
+            "operation": "",
+            "namespace": "",
+            "deployment": "",
+            "params": {}
+          }
+        ],
+        "requires_approval": true,
+        "summary": "Single alert KubePodImagePullFault for pod faults/imagepull-bad-tag-b489fb48b-mjf4j (container app). The pod is scheduled on aiops-worker but cannot pull image nginx:this-tag-does-not-exist-20261218: the registry returns 'not found', producing ErrImagePull and ImagePullBackOff, with the Deployment at 0/1 ready (MinimumReplicasUnavailable). This is Variant A (tag does not exist) per the ImagePullBackOff runbook; remediation is to use an existing image tag or push the intended image and roll out, pending human approval."
+      },
+      "tool_log": [
+        {
+          "step": 1,
+          "tool": "search_runbook",
+          "args": {
+            "query": "Pod ImagePullBackOff ErrImagePull image pull failing bad tag",
+            "category": "kubernetes",
+            "incident_id": "ea5ac486-c776-5269-9a2a-c9d753cf0287"
+          },
+          "ok": true,
+          "result_chars": 4181
+        },
+        {
+          "step": 1,
+          "tool": "k8s_describe",
+          "args": {
+            "kind": "pod",
+            "namespace": "faults",
+            "name": "imagepull-bad-tag-b489fb48b-mjf4j"
+          },
+          "ok": true,
+          "result_chars": 3273
+        },
+        {
+          "step": 2,
+          "tool": "k8s_describe",
+          "args": {
+            "kind": "deployment",
+            "namespace": "faults",
+            "name": "imagepull-bad-tag"
+          },
+          "ok": true,
+          "result_chars": 1207
+        },
+        {
+          "step": 2,
+          "tool": "query_metrics",
+          "args": {
+            "query": "kube_pod_container_status_waiting_reason{namespace=\"faults\",reason=\"ImagePullBackOff\"}"
+          },
+          "ok": true,
+          "result_chars": 53
+        },
+        {
+          "step": 3,
+          "tool": "query_metrics",
+          "args": {
+            "query": "kube_pod_container_status_waiting_reason{namespace=\"faults\",reason=\"ImagePullBackOff\"}",
+            "time": "2026-12-20T09:55:36Z"
+          },
+          "ok": true,
+          "result_chars": 837
+        },
+        {
+          "step": 3,
+          "tool": "query_metrics",
+          "args": {
+            "query": "kube_pod_container_status_waiting_reason{namespace=\"faults\",pod=\"imagepull-bad-tag-b489fb48b-mjf4j\"}"
+          },
+          "ok": true,
+          "result_chars": 833
+        },
+        {
+          "step": 4,
+          "tool": "validate_runbook_citations",
+          "args": {
+            "citations": [
+              "runbooks/kubernetes/imagepullbackoff.md#Variant A: tag does not exist",
+              "runbooks/kubernetes/imagepullbackoff.md#Evidence checklist",
+              "runbooks/kubernetes/imagepullbackoff.md#Resolution"
+            ],
+            "quotes": [
+              "The image reference uses a tag that is not present in the registry. Events say manifest unknown, not found, or Failed to pull image",
+              "Quote the exact Failed to pull image event and its reason",
+              "Use an existing image tag or push the intended image, then propose a rollout. Approval is required for the rollout."
+            ]
+          },
+          "ok": true,
+          "result_chars": 1651
+        }
+      ],
+      "step_count": 5,
+      "error": null
+    }
+  ],
+  "completed_at": "2026-12-20T09:55:57.773919Z"
+}

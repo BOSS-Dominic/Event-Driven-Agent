@@ -1,0 +1,186 @@
+{
+  "round": 1,
+  "scenario_id": "lag-02",
+  "arm": "agg_on_rag_on",
+  "aggregation": "on",
+  "rag": true,
+  "incident_count": 1,
+  "llm_calls": 7,
+  "elapsed_seconds": 9.53,
+  "incidents": [
+    {
+      "incident_id": "bfa28047-d648-57d9-b4ee-0a9b303fd2f6",
+      "event_count": 1,
+      "window_start": "2026-12-20T10:00:00Z",
+      "window_seconds": 300,
+      "elapsed_seconds": 9.53,
+      "llm_calls": 7,
+      "diagnosis": {
+        "status": "diagnosed",
+        "root_cause": "The aggregator consumer process for group=aggregator on topic=raw_events is down (Variant B: consumer down). The runbook's required liveness check shows the aggregator target up{job=\"edap-go-services\",instance=\"host.docker.internal:9102\"} = 0, while the independent lag-exporter (:9103) still reports lag, so lag accumulated on partition 1 (101) because no active consumer is committing offsets. The lag trend (0 at 09:50Z → 364 at 10:00Z → 101 at ~10:01Z) is consistent with a stopped consumer rather than a slow one.",
+        "confidence": 0.82,
+        "severity": "P2",
+        "evidence": [
+          {
+            "source": "query_metrics: sum by (group, topic) (edap_consumer_lag)",
+            "detail": "{\"labels\":{\"topic\":\"raw_events\",\"group\":\"aggregator\"},\"value\":101.0} (and group=aggregator-k8s value 1.0)"
+          },
+          {
+            "source": "query_metrics: up{job=\"edap-go-services\",instance=\"host.docker.internal:9102\"}",
+            "detail": "{\"labels\":{\"__name__\":\"up\",\"instance\":\"host.docker.internal:9102\",\"job\":\"edap-go-services\"},\"value\":0.0}"
+          },
+          {
+            "source": "query_metrics: up{job=\"edap-go-services\"}",
+            "detail": "instance host.docker.internal:9102 value 0.0; all other edap-go-services targets (9101, 9103, 9104, 9105, 18080) value 1.0"
+          },
+          {
+            "source": "query_metrics: edap_consumer_lag{group=\"aggregator\",topic=\"raw_events\"}",
+            "detail": "partition 0 = 0.0, partition 1 = 101.0, partition 2 = 0.0 (instance host.docker.internal:9103, the lag-exporter)"
+          },
+          {
+            "source": "query_metrics: sum(edap_consumer_lag{group=\"aggregator\",topic=\"raw_events\"}) at 2026-12-20T09:50:00Z and 2026-12-20T10:00:00Z",
+            "detail": "09:50:00Z value 0.0; 10:00:00Z value 364.0; current value 101.0"
+          },
+          {
+            "source": "runbooks/kafka/consumer-lag.md#Symptoms and alerts",
+            "detail": "Before calling this a slow consumer, query `up{job=\"edap-go-services\",instance=\"host.docker.internal:9102\"}` (the aggregator target). `0` means the consumer process is down -> Variant B. `1` means it is running -> check whether it is keeping up (Variant A)."
+          },
+          {
+            "source": "runbooks/kafka/consumer-lag.md#Variant B: consumer down",
+            "detail": "The aggregator is stopped/crashed or its consumer group has no active members. Lag keeps growing because the lag-exporter continues to report committed offsets while new events accumulate."
+          },
+          {
+            "source": "runbooks/kafka/consumer-lag.md#Evidence checklist",
+            "detail": "Quote the lag value and whether the consumer is alive or absent."
+          }
+        ],
+        "suggestion": "Restart the aggregator consumer process (host.docker.internal:9102) and verify up returns to 1 and lag on partition 1 drains; note that the k8s namespace edap was not readable, so confirm whether the host-run process or the edap-aggregator deployment is the intended consumer.",
+        "actions": [
+          {
+            "action": "Restart the aggregator consumer process on host.docker.internal:9102 (host-run, not a readable k8s namespace) and confirm up{job=\"edap-go-services\",instance=\"host.docker.internal:9102\"} returns to 1 and partition-1 lag drains.",
+            "target": "aggregator consumer (host.docker.internal:9102)",
+            "reason": "up=0 for the aggregator target indicates the consumer process is down (Variant B), so lag accumulates on raw_events partition 1.",
+            "requires_approval": true,
+            "operation": "",
+            "namespace": "",
+            "deployment": "",
+            "params": {}
+          },
+          {
+            "action": "Verify whether the edap-aggregator deployment in namespace edap is the intended consumer and, if so, inspect its pod state (read access to namespace edap was denied to the read-only tools).",
+            "target": "namespace edap / deployment edap-aggregator",
+            "reason": "A k8s deployment edap-aggregator exists in namespace edap, but k8s_describe was PERMISSION_DENIED, so its state could not be confirmed.",
+            "requires_approval": true,
+            "operation": "",
+            "namespace": "",
+            "deployment": "",
+            "params": {}
+          }
+        ],
+        "requires_approval": true,
+        "summary": "Single alert KubeKafkaConsumerLagFault (group=aggregator, topic=raw_events, total lag=101) is caused by the aggregator consumer being down: the runbook-required liveness check up{job=\"edap-go-services\",instance=\"host.docker.internal:9102\"} = 0 while the independent lag-exporter (:9103) still reports lag, with partition 1 at 101 and lag having risen from 0 at 09:50Z to 364 at 10:00Z. This matches runbook Variant B (consumer down), not a slow consumer. Namespace edap was not readable, so the k8s deployment state could not be verified."
+      },
+      "tool_log": [
+        {
+          "step": 1,
+          "tool": "search_runbook",
+          "args": {
+            "query": "Kafka consumer lag high aggregator group topic consumer stopped liveness",
+            "category": "kafka",
+            "incident_id": "bfa28047-d648-57d9-b4ee-0a9b303fd2f6"
+          },
+          "ok": true,
+          "result_chars": 4390
+        },
+        {
+          "step": 1,
+          "tool": "query_metrics",
+          "args": {
+            "query": "sum by (group, topic) (edap_consumer_lag)"
+          },
+          "ok": true,
+          "result_chars": 451
+        },
+        {
+          "step": 2,
+          "tool": "query_metrics",
+          "args": {
+            "query": "up{job=\"edap-go-services\",instance=\"host.docker.internal:9102\"}"
+          },
+          "ok": true,
+          "result_chars": 325
+        },
+        {
+          "step": 2,
+          "tool": "query_metrics",
+          "args": {
+            "query": "edap_consumer_lag{group=\"aggregator\",topic=\"raw_events\"}"
+          },
+          "ok": true,
+          "result_chars": 1351
+        },
+        {
+          "step": 3,
+          "tool": "query_metrics",
+          "args": {
+            "query": "up{job=\"edap-go-services\"}"
+          },
+          "ok": true,
+          "result_chars": 1697
+        },
+        {
+          "step": 3,
+          "tool": "query_metrics",
+          "args": {
+            "query": "rate(edap_aggregator_events_processed_total[5m])"
+          },
+          "ok": true,
+          "result_chars": 3477
+        },
+        {
+          "step": 4,
+          "tool": "query_metrics",
+          "args": {
+            "query": "edap_consumer_lag{group=\"aggregator\",topic=\"raw_events\",partition=\"1\"}[30m]"
+          },
+          "ok": true,
+          "result_chars": 117
+        },
+        {
+          "step": 4,
+          "tool": "k8s_describe",
+          "args": {
+            "kind": "deployment",
+            "namespace": "edap",
+            "name": "edap-aggregator"
+          },
+          "ok": true,
+          "result_chars": 105
+        },
+        {
+          "step": 5,
+          "tool": "query_metrics",
+          "args": {
+            "query": "sum(edap_consumer_lag{group=\"aggregator\",topic=\"raw_events\"})",
+            "time": "2026-12-20T09:50:00Z"
+          },
+          "ok": true,
+          "result_chars": 151
+        },
+        {
+          "step": 5,
+          "tool": "query_metrics",
+          "args": {
+            "query": "sum(edap_consumer_lag{group=\"aggregator\",topic=\"raw_events\"})",
+            "time": "2026-12-20T10:00:00Z"
+          },
+          "ok": true,
+          "result_chars": 155
+        }
+      ],
+      "step_count": 6,
+      "error": null
+    }
+  ],
+  "completed_at": "2026-12-20T10:01:56.599221Z"
+}

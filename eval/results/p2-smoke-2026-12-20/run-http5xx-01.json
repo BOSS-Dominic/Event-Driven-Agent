@@ -1,0 +1,221 @@
+{
+  "round": 1,
+  "scenario_id": "http5xx-01",
+  "arm": "agg_on_rag_on",
+  "aggregation": "on",
+  "rag": true,
+  "incident_count": 1,
+  "llm_calls": 7,
+  "elapsed_seconds": 12.55,
+  "incidents": [
+    {
+      "incident_id": "b559db4f-890a-5b39-a894-3e3cf40897db",
+      "event_count": 1,
+      "window_start": "2026-12-20T10:05:00Z",
+      "window_seconds": 300,
+      "elapsed_seconds": 12.55,
+      "llm_calls": 7,
+      "diagnosis": {
+        "status": "diagnosed",
+        "root_cause": "The /api route is failing with 504 Gateway Timeout responses because the upstream backend is slow or stalled and the gateway's per-attempt timeout expires. The 5xx ratio is 100% on /api, dominated by 504 (rate ~5.36/s, 500/502 at 0), while upstream retries are 0/s, ruling out a gateway retry storm (Variant B). This matches Variant A (backend timeout) in the HTTP 5xx runbook.",
+        "confidence": 0.82,
+        "severity": "P1",
+        "evidence": [
+          {
+            "source": "alertmanager: KubeHTTP5xxFault payload",
+            "detail": "annotations.description: \"route=/api 5xx ratio=100%\"; summary: \"HTTP 5xx ratio is high\"; status: \"firing\""
+          },
+          {
+            "source": "query_metrics: sum by (code, route) (rate(edap_http_requests_total[5m]))",
+            "detail": "route=/api code=504 value=0.5454289122807018; route=/api code=500 value=0; route=/api code=502 value=0; route=/api code=200 value=0"
+          },
+          {
+            "source": "query_metrics: sum by (code) (rate(edap_http_requests_total[1m]))",
+            "detail": "code=504 value=5.361546666666667; code=500 value=0; code=502 value=0; code=200 value=0"
+          },
+          {
+            "source": "query_metrics: sum by (route) (rate(edap_http_upstream_retries_total[1m]))",
+            "detail": "route=/api value=0 — retries are at baseline, ruling out Variant B retry storm"
+          },
+          {
+            "source": "query_metrics: histogram_quantile(0.95, sum by (le, route) (rate(edap_http_request_duration_seconds_bucket[5m])))",
+            "detail": "route=/api value=0.4875; route=/backend value=0.4669565217391304"
+          },
+          {
+            "source": "query_metrics: sum by (route) (rate(edap_http_request_duration_seconds_sum[1m])) / sum by (route) (rate(edap_http_request_duration_seconds_count[1m]))",
+            "detail": "route=/api value=0.2507107434210526; route=/backend value=0.24990284046052635"
+          },
+          {
+            "source": "query_metrics: up{job=~\".*9105.*\"} or up{instance=~\".*9105.*\"}",
+            "detail": "up=1 for instance host.docker.internal:9105 (job edap-go-services) and for pod edap-fault-http-6d5ff45d6c-rb9pv in namespace edap (job edap-fault-http)"
+          },
+          {
+            "source": "runbooks/kubernetes/http-5xx.md#Variant A: backend timeout",
+            "detail": "The upstream backend is slow or stalled, so the gateway's per-attempt timeout expires and requests fail with 5xx (often 504). The error rate rises while the retry counter stays near the baseline... Latency buckets shift high before the errors appear."
+          },
+          {
+            "source": "runbooks/kubernetes/http-5xx.md#Resolution",
+            "detail": "Reduce upstream load, fix the slow dependency, roll back the last change, or raise the timeout only after checking the upstream can handle it. All changes require human approval."
+          }
+        ],
+        "suggestion": "Investigate the slow upstream backend behind /api (logs for the edap-fault-http pod were not readable due to namespace permissions), then reduce upstream load, fix the slow dependency, or roll back the last change; only raise the gateway timeout after confirming the upstream can handle it.",
+        "actions": [
+          {
+            "action": "Investigate the slow upstream backend serving /api (e.g., inspect edap-fault-http pod logs/describe in namespace edap with elevated read access) to identify the stalled dependency before changing anything.",
+            "target": "namespace edap / pod edap-fault-http-6d5ff45d6c-rb9pv",
+            "reason": "k8s_logs and k8s_describe were PERMISSION_DENIED for namespace edap, so the specific slow dependency is not yet identified; 504s with zero retries point to a backend timeout.",
+            "requires_approval": true,
+            "operation": "",
+            "namespace": "",
+            "deployment": "",
+            "params": {}
+          },
+          {
+            "action": "Reduce upstream load or roll back the most recent change to the /api backend, or raise the gateway timeout only after verifying the upstream can handle it.",
+            "target": "/api backend / gateway",
+            "reason": "Runbook Variant A resolution: reduce upstream load, fix the slow dependency, roll back the last change, or raise the timeout only after checking the upstream can handle it. All changes require human approval.",
+            "requires_approval": true,
+            "operation": "",
+            "namespace": "",
+            "deployment": "",
+            "params": {}
+          }
+        ],
+        "requires_approval": true,
+        "summary": "Single KubeHTTP5xxFault alert (1 event, no correlated group) for route=/api with a 100% 5xx ratio. Metrics show /api failures are entirely 504 (rate ~5.36/s; 500/502 = 0) with upstream retries at 0/s and p95 latency ~0.49s, matching the runbook's Variant A backend timeout rather than a Variant B retry storm. The fault HTTP service is up in namespace edap, but pod logs/describe were permission-denied, so the specific slow dependency still needs human investigation."
+      },
+      "tool_log": [
+        {
+          "step": 1,
+          "tool": "search_runbook",
+          "args": {
+            "query": "HTTP 5xx ratio high route /api edap_http_requests_total",
+            "incident_id": "b559db4f-890a-5b39-a894-3e3cf40897db"
+          },
+          "ok": true,
+          "result_chars": 5489
+        },
+        {
+          "step": 1,
+          "tool": "query_metrics",
+          "args": {
+            "query": "sum by (code, route) (rate(edap_http_requests_total[5m]))"
+          },
+          "ok": true,
+          "result_chars": 1301
+        },
+        {
+          "step": 2,
+          "tool": "query_metrics",
+          "args": {
+            "query": "sum by (route) (rate(edap_http_upstream_retries_total[1m]))"
+          },
+          "ok": true,
+          "result_chars": 187
+        },
+        {
+          "step": 2,
+          "tool": "query_metrics",
+          "args": {
+            "query": "histogram_quantile(0.95, sum by (le, route) (rate(edap_http_request_duration_seconds_bucket[5m])))"
+          },
+          "ok": true,
+          "result_chars": 371
+        },
+        {
+          "step": 2,
+          "tool": "search_runbook",
+          "args": {
+            "query": "HTTP 5xx backend timeout upstream latency 504 remediation",
+            "incident_id": "b559db4f-890a-5b39-a894-3e3cf40897db"
+          },
+          "ok": true,
+          "result_chars": 3450
+        },
+        {
+          "step": 3,
+          "tool": "query_metrics",
+          "args": {
+            "query": "sum by (code) (rate(edap_http_requests_total[1m]))"
+          },
+          "ok": true,
+          "result_chars": 771
+        },
+        {
+          "step": 3,
+          "tool": "query_metrics",
+          "args": {
+            "query": "sum by (route) (rate(edap_http_requests_total[1m]))"
+          },
+          "ok": true,
+          "result_chars": 391
+        },
+        {
+          "step": 3,
+          "tool": "k8s_events",
+          "args": {
+            "namespace": "faults",
+            "limit": 20
+          },
+          "ok": true,
+          "result_chars": 5291
+        },
+        {
+          "step": 4,
+          "tool": "query_metrics",
+          "args": {
+            "query": "sum by (route) (rate(edap_http_request_duration_seconds_sum[1m])) / sum by (route) (rate(edap_http_request_duration_seconds_count[1m]))"
+          },
+          "ok": true,
+          "result_chars": 397
+        },
+        {
+          "step": 4,
+          "tool": "query_metrics",
+          "args": {
+            "query": "up{job=~\".*9105.*\"} or up{instance=~\".*9105.*\"}"
+          },
+          "ok": true,
+          "result_chars": 867
+        },
+        {
+          "step": 4,
+          "tool": "k8s_events",
+          "args": {
+            "namespace": "faults",
+            "kind": "deployment",
+            "limit": 10
+          },
+          "ok": true,
+          "result_chars": 13
+        },
+        {
+          "step": 5,
+          "tool": "k8s_logs",
+          "args": {
+            "namespace": "edap",
+            "pod": "edap-fault-http-6d5ff45d6c-rb9pv",
+            "container": "fault-http",
+            "tail_lines": 60
+          },
+          "ok": true,
+          "result_chars": 101
+        },
+        {
+          "step": 5,
+          "tool": "k8s_describe",
+          "args": {
+            "kind": "pod",
+            "namespace": "edap",
+            "name": "edap-fault-http-6d5ff45d6c-rb9pv"
+          },
+          "ok": true,
+          "result_chars": 105
+        }
+      ],
+      "step_count": 6,
+      "error": null
+    }
+  ],
+  "completed_at": "2026-12-20T10:08:17.957061Z"
+}

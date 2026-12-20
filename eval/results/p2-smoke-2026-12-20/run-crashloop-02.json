@@ -1,0 +1,204 @@
+{
+  "round": 1,
+  "scenario_id": "crashloop-02",
+  "arm": "agg_on_rag_on",
+  "aggregation": "on",
+  "rag": true,
+  "incident_count": 1,
+  "llm_calls": 7,
+  "elapsed_seconds": 9.2,
+  "incidents": [
+    {
+      "incident_id": "61a55cb8-9605-5364-9236-3b2b7126e5c7",
+      "event_count": 1,
+      "window_start": "2026-12-20T09:50:00Z",
+      "window_seconds": 300,
+      "elapsed_seconds": 9.2,
+      "llm_calls": 7,
+      "diagnosis": {
+        "status": "diagnosed",
+        "root_cause": "The container app in pod faults/crashloop-dependency-6dfb5b9c68-sk4fx starts and then exits with code 1 because its dependency at 127.0.0.1:6399 is unreachable (\"dependency unavailable: connection refused\"). No Service exists in the faults namespace and the pod is the only pod there, so the dependency endpoint is missing; the kubelet therefore backs off restarting the failed container (restarts=2, BackOff event count=3).",
+        "confidence": 0.86,
+        "severity": "P2",
+        "evidence": [
+          {
+            "source": "k8s_logs: namespace=faults pod=crashloop-dependency-6dfb5b9c68-sk4fx container=app tail_lines=100",
+            "detail": "connecting to dependency 127.0.0.1:6399\ndependency unavailable: connection refused"
+          },
+          {
+            "source": "k8s_describe: pod faults/crashloop-dependency-6dfb5b9c68-sk4fx",
+            "detail": "container app state=terminated restarts=2 ready=false reason=Error last_termination=Error exit=1; condition Ready=False reason=ContainersNotReady message=containers with unready status: [app]"
+          },
+          {
+            "source": "k8s_events: namespace=faults kind=Pod name=crashloop-dependency-6dfb5b9c68-sk4fx",
+            "detail": "Warning BackOff: Back-off restarting failed container app in pod crashloop-dependency-6dfb5b9c68-sk4fx_faults(367c21ff-97d2-4dd6-bfda-60a9392c584d), count=3, last_timestamp=2026-12-20T09:51:26Z"
+          },
+          {
+            "source": "query_metrics: kube_pod_container_status_restarts_total{namespace=\"faults\",pod=\"crashloop-dependency-6dfb5b9c68-sk4fx\"}",
+            "detail": "value 2.0 for container app"
+          },
+          {
+            "source": "k8s_describe: deployment faults/crashloop-dependency",
+            "detail": "desired=1 current=1 ready=0 available=0 updated=1; condition Available=False reason=MinimumReplicasUnavailable message=Deployment does not have minimum availability."
+          },
+          {
+            "source": "query_metrics: count by (service) (kube_service_info{namespace=\"faults\"})",
+            "detail": "empty result (no Service objects in namespace faults)"
+          },
+          {
+            "source": "query_metrics: count by (pod) (kube_pod_info{namespace=\"faults\"})",
+            "detail": "only pod crashloop-dependency-6dfb5b9c68-sk4fx with value 1.0"
+          },
+          {
+            "source": "runbooks/kubernetes/crashloopbackoff.md#Variant B: dependency unavailable",
+            "detail": "The app starts but exits because a dependency (database, cache, upstream HTTP service) cannot be reached: connection refused, DNS failure, or a timeout."
+          },
+          {
+            "source": "runbooks/kubernetes/crashloopbackoff.md#Variant B: dependency unavailable > Resolution",
+            "detail": "Restore the dependency first, or point the service at the correct address. If the dependency is intentionally down, pause the deployment rather than letting it crash-loop."
+          },
+          {
+            "source": "runbooks/kubernetes/crashloopbackoff.md#Evidence checklist",
+            "detail": "A diagnosis must quote either the application error from logs or the Back-off restarting failed container event."
+          }
+        ],
+        "suggestion": "Restore or deploy the dependency that should listen on 127.0.0.1:6399 (or correct the dependency address in the deployment configuration) before restarting the workload, since a restart alone will not fix a missing dependency.",
+        "actions": [
+          {
+            "action": "Restore the missing dependency endpoint (127.0.0.1:6399) or correct the dependency address configured for deployment faults/crashloop-dependency, then let the rollout proceed.",
+            "target": "faults/crashloop-dependency",
+            "reason": "Logs show 'dependency unavailable: connection refused' to 127.0.0.1:6399 and no Service exists in the faults namespace; the runbook states a restart alone does not fix a missing dependency.",
+            "requires_approval": true,
+            "operation": "",
+            "namespace": "",
+            "deployment": "",
+            "params": {}
+          },
+          {
+            "action": "If the dependency is intentionally down, pause the faults/crashloop-dependency deployment instead of letting it crash-loop.",
+            "target": "faults/crashloop-dependency",
+            "reason": "Runbook Variant B resolution: if the dependency is intentionally down, pause the deployment rather than letting it crash-loop.",
+            "requires_approval": true,
+            "operation": "",
+            "namespace": "",
+            "deployment": "",
+            "params": {}
+          }
+        ],
+        "requires_approval": true,
+        "summary": "Single alert KubePodCrashLoopFault for pod faults/crashloop-dependency-6dfb5b9c68-sk4fx (container app). The pod is Running on aiops-worker but the app container has restarted twice and exited with code 1; logs show 'dependency unavailable: connection refused' to 127.0.0.1:6399, and no Service or other pod exists in the faults namespace to provide that dependency. This matches runbook Variant B (dependency unavailable), causing BackOff restarting failed container and deployment Available=False. Severity P2: one replica of a single deployment is unavailable, no broader outage observed."
+      },
+      "tool_log": [
+        {
+          "step": 1,
+          "tool": "search_runbook",
+          "args": {
+            "query": "Pod CrashLoopBackOff container restarting KubePodCrashLoopFault",
+            "top_k": 5,
+            "category": "kubernetes",
+            "incident_id": "61a55cb8-9605-5364-9236-3b2b7126e5c7"
+          },
+          "ok": true,
+          "result_chars": 4538
+        },
+        {
+          "step": 1,
+          "tool": "k8s_describe",
+          "args": {
+            "kind": "pod",
+            "namespace": "faults",
+            "name": "crashloop-dependency-6dfb5b9c68-sk4fx"
+          },
+          "ok": true,
+          "result_chars": 2674
+        },
+        {
+          "step": 2,
+          "tool": "k8s_logs",
+          "args": {
+            "namespace": "faults",
+            "pod": "crashloop-dependency-6dfb5b9c68-sk4fx",
+            "container": "app",
+            "tail_lines": 100
+          },
+          "ok": true,
+          "result_chars": 96
+        },
+        {
+          "step": 2,
+          "tool": "k8s_describe",
+          "args": {
+            "kind": "deployment",
+            "namespace": "faults",
+            "name": "crashloop-dependency"
+          },
+          "ok": true,
+          "result_chars": 1267
+        },
+        {
+          "step": 3,
+          "tool": "search_runbook",
+          "args": {
+            "query": "CrashLoopBackOff Variant B dependency unavailable connection refused diagnosis steps remediation",
+            "top_k": 5,
+            "category": "kubernetes",
+            "incident_id": "61a55cb8-9605-5364-9236-3b2b7126e5c7"
+          },
+          "ok": true,
+          "result_chars": 4554
+        },
+        {
+          "step": 3,
+          "tool": "query_metrics",
+          "args": {
+            "query": "kube_pod_container_status_restarts_total{namespace=\"faults\",pod=\"crashloop-dependency-6dfb5b9c68-sk4fx\"}"
+          },
+          "ok": true,
+          "result_chars": 789
+        },
+        {
+          "step": 4,
+          "tool": "k8s_events",
+          "args": {
+            "namespace": "faults",
+            "kind": "Pod",
+            "name": "crashloop-dependency-6dfb5b9c68-sk4fx",
+            "limit": 20
+          },
+          "ok": true,
+          "result_chars": 1160
+        },
+        {
+          "step": 4,
+          "tool": "query_metrics",
+          "args": {
+            "query": "sum by (phase) (kube_pod_status_phase{namespace=\"faults\"})"
+          },
+          "ok": true,
+          "result_chars": 763
+        },
+        {
+          "step": 5,
+          "tool": "query_metrics",
+          "args": {
+            "query": "count by (pod) (kube_pod_info{namespace=\"faults\"})"
+          },
+          "ok": true,
+          "result_chars": 249
+        },
+        {
+          "step": 5,
+          "tool": "query_metrics",
+          "args": {
+            "query": "count by (service) (kube_service_info{namespace=\"faults\"})"
+          },
+          "ok": true,
+          "result_chars": 53
+        }
+      ],
+      "step_count": 6,
+      "error": null
+    }
+  ],
+  "completed_at": "2026-12-20T09:51:42.645816Z"
+}

@@ -1,0 +1,228 @@
+{
+  "round": 1,
+  "scenario_id": "ttft-02",
+  "arm": "agg_on_rag_on",
+  "aggregation": "on",
+  "rag": true,
+  "incident_count": 1,
+  "llm_calls": 7,
+  "elapsed_seconds": 10.05,
+  "incidents": [
+    {
+      "incident_id": "6e490613-b7d3-5e5a-9d5e-e7dc88d3f11c",
+      "event_count": 1,
+      "window_start": "2026-12-20T10:05:00Z",
+      "window_seconds": 300,
+      "elapsed_seconds": 10.05,
+      "llm_calls": 7,
+      "diagnosis": {
+        "status": "diagnosed",
+        "root_cause": "Concurrency queueing (Variant A) on the vLLM server: TTFT P95 is ~5.9s while 15 requests are queued entirely for reason 'capacity' (0 deferred) against 30 running requests, with KV-cache usage at 0.87 (high but not saturated) and zero preemptions. The bottleneck is request concurrency/throughput rather than KV-cache exhaustion.",
+        "confidence": 0.78,
+        "severity": "P2",
+        "evidence": [
+          {
+            "source": "query_metrics: histogram_quantile(0.95, sum by (le) (rate(vllm:time_to_first_token_seconds_bucket[1m])))",
+            "detail": "value 5.9140625 (TTFT P95 ≈ 5.9s), consistent with the alert annotation 'vLLM TTFT P95=6.5s over 1m'"
+          },
+          {
+            "source": "query_metrics: sum(vllm:num_requests_waiting)",
+            "detail": "value 15.0 requests waiting"
+          },
+          {
+            "source": "query_metrics: sum(vllm:num_requests_running)",
+            "detail": "value 30.0 requests running"
+          },
+          {
+            "source": "query_metrics: sum by (reason) (vllm:num_requests_waiting_by_reason)",
+            "detail": "reason=capacity value 15.0; reason=deferred value 0.0 — queue is entirely capacity-driven"
+          },
+          {
+            "source": "query_metrics: max(vllm:kv_cache_usage_perc)",
+            "detail": "value 0.8684290489213005 — high but not saturated"
+          },
+          {
+            "source": "query_metrics: sum(rate(vllm:num_preemptions_total[5m]))",
+            "detail": "value 0.0 — no preemptions, arguing against KV-cache pressure (Variant B)"
+          },
+          {
+            "source": "query_metrics: sum(rate(vllm:request_success_total[5m]))",
+            "detail": "value 5.302152070175439 requests/s completed"
+          },
+          {
+            "source": "runbooks/vllm/ttft-degradation.md#Diagnosis steps",
+            "detail": "Variant A steps: confirm TTFT P95 above threshold, check num_requests_running/num_requests_waiting for queueing, and check kv_cache_usage_perc to distinguish Variant B"
+          },
+          {
+            "source": "runbooks/vllm/ttft-degradation.md#Resolution",
+            "detail": "Reduce concurrency or add replicas. Use calculate_capacity with measured QPS, tokens per request and per-replica throughput from the benchmark report; include headroom. Proposed scaling needs human approval."
+          },
+          {
+            "source": "runbooks/operations/capacity-planning.md#Diagnosis and evidence rules",
+            "detail": "Do not present a replica count without the formula inputs; a number without assumptions is not evidence. Treat a scaling recommendation as a proposal."
+          }
+        ],
+        "suggestion": "Reduce concurrency or add vLLM replicas sized via calculate_capacity with measured QPS, tokens/request and per-replica throughput (including headroom), and verify TTFT at the target concurrency before applying.",
+        "actions": [
+          {
+            "action": "Run calculate_capacity with measured QPS, tokens/request and per-replica throughput from the benchmark report to derive a replica count with headroom, then propose scaling the vLLM serving deployment (requires human approval).",
+            "target": "vLLM serving deployment (namespace/deployment not identifiable from kube-state-metrics; vLLM appears host-run/external)",
+            "reason": "Queue is 15 requests waiting for 'capacity' with 30 running and TTFT P95 ~5.9s; runbook Variant A resolution is to reduce concurrency or add replicas, sized with capacity formula inputs.",
+            "requires_approval": true,
+            "operation": "",
+            "namespace": "",
+            "deployment": "",
+            "params": {}
+          },
+          {
+            "action": "Temporarily reduce client-side concurrency / request rate to the vLLM endpoint until capacity is increased.",
+            "target": "vLLM gateway / clients",
+            "reason": "All 15 waiting requests are queued for 'capacity'; lowering concurrency directly reduces queueing delay and TTFT.",
+            "requires_approval": true,
+            "operation": "",
+            "namespace": "",
+            "deployment": "",
+            "params": {}
+          }
+        ],
+        "requires_approval": true,
+        "summary": "Single VLLMTTFTDegradation alert (1 event, warning) at 2026-12-20T10:05:36Z: TTFT P95 ≈ 5.9s (alert annotation 6.5s over 1m). Live metrics show 30 requests running, 15 waiting all for reason 'capacity' (0 deferred), KV-cache usage 0.87 and 0 preemptions — matching runbook Variant A (concurrency queueing) rather than Variant B (KV-cache pressure). No vLLM deployment is visible in kube-state-metrics, so the serving workload appears host-run/external and no structured scale target could be confirmed; remediation is a capacity-sized scaling proposal plus concurrency reduction, both requiring human approval."
+      },
+      "tool_log": [
+        {
+          "step": 1,
+          "tool": "search_runbook",
+          "args": {
+            "query": "vLLM TTFT degradation P95 time to first token high",
+            "top_k": 5,
+            "incident_id": "6e490613-b7d3-5e5a-9d5e-e7dc88d3f11c"
+          },
+          "ok": true,
+          "result_chars": 4715
+        },
+        {
+          "step": 1,
+          "tool": "query_metrics",
+          "args": {
+            "query": "histogram_quantile(0.95, sum by (le) (rate(vllm:time_to_first_token_seconds_bucket[1m])))"
+          },
+          "ok": true,
+          "result_chars": 169
+        },
+        {
+          "step": 2,
+          "tool": "query_metrics",
+          "args": {
+            "query": "max(vllm:kv_cache_usage_perc)"
+          },
+          "ok": true,
+          "result_chars": 187
+        },
+        {
+          "step": 2,
+          "tool": "query_metrics",
+          "args": {
+            "query": "sum(vllm:num_requests_waiting)"
+          },
+          "ok": true,
+          "result_chars": 157
+        },
+        {
+          "step": 2,
+          "tool": "query_metrics",
+          "args": {
+            "query": "sum(vllm:num_requests_running)"
+          },
+          "ok": true,
+          "result_chars": 157
+        },
+        {
+          "step": 2,
+          "tool": "query_metrics",
+          "args": {
+            "query": "sum(rate(vllm:num_preemptions_total[5m]))"
+          },
+          "ok": true,
+          "result_chars": 155
+        },
+        {
+          "step": 3,
+          "tool": "query_metrics",
+          "args": {
+            "query": "sum by (reason) (vllm:num_requests_waiting_by_reason)"
+          },
+          "ok": true,
+          "result_chars": 345
+        },
+        {
+          "step": 3,
+          "tool": "query_metrics",
+          "args": {
+            "query": "sum(rate(vllm:request_success_total[5m]))"
+          },
+          "ok": true,
+          "result_chars": 185
+        },
+        {
+          "step": 3,
+          "tool": "search_runbook",
+          "args": {
+            "query": "Variant A concurrency queueing num_requests_waiting capacity deferred diagnosis steps",
+            "top_k": 5,
+            "incident_id": "6e490613-b7d3-5e5a-9d5e-e7dc88d3f11c"
+          },
+          "ok": true,
+          "result_chars": 5119
+        },
+        {
+          "step": 4,
+          "tool": "query_metrics",
+          "args": {
+            "query": "kube_deployment_spec_replicas{namespace=\"faults\"}"
+          },
+          "ok": true,
+          "result_chars": 53
+        },
+        {
+          "step": 4,
+          "tool": "query_metrics",
+          "args": {
+            "query": "kube_deployment_status_replicas_available{namespace=\"faults\"}"
+          },
+          "ok": true,
+          "result_chars": 53
+        },
+        {
+          "step": 4,
+          "tool": "query_metrics",
+          "args": {
+            "query": "sum by (pod) (vllm:num_requests_running)"
+          },
+          "ok": true,
+          "result_chars": 157
+        },
+        {
+          "step": 5,
+          "tool": "query_metrics",
+          "args": {
+            "query": "kube_deployment_spec_replicas"
+          },
+          "ok": true,
+          "result_chars": 12645
+        },
+        {
+          "step": 5,
+          "tool": "query_metrics",
+          "args": {
+            "query": "count by (namespace, pod) (vllm:num_requests_running)"
+          },
+          "ok": true,
+          "result_chars": 155
+        }
+      ],
+      "step_count": 6,
+      "error": null
+    }
+  ],
+  "completed_at": "2026-12-20T10:06:00.148685Z"
+}

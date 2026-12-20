@@ -1,0 +1,114 @@
+{
+  "scenario_id": "lag-02",
+  "alertname": "KubeKafkaConsumerLagFault",
+  "fingerprint": "alertname=KubeKafkaConsumerLagFault;prometheus=monitoring/monitoring-kube-prometheus-prometheus;severity=warning",
+  "alert": {
+    "labels": {
+      "alertname": "KubeKafkaConsumerLagFault",
+      "severity": "warning"
+    },
+    "annotations": {
+      "description": "group=aggregator topic=raw_events total lag=101",
+      "summary": "Aggregator consumer lag is high"
+    },
+    "state": "firing",
+    "value": "1.01e+02",
+    "activeAt": "2026-12-20T10:01:06.535644634Z"
+  },
+  "duplicate_webhook_statuses": [
+    202,
+    202
+  ],
+  "event_ids": [
+    "5de05017-9fa2-5607-ac13-9d095fb1e8a8",
+    "7206e53d-634b-5f54-9348-d5463577939e",
+    "118c0e61-dc31-5f21-bf24-1ea7623c2b32"
+  ],
+  "raw_events": [
+    {
+      "schema_version": "1.0",
+      "event_id": "5de05017-9fa2-5607-ac13-9d095fb1e8a8",
+      "source": "alertmanager",
+      "type": "consumer_lag",
+      "severity": "warning",
+      "fingerprint": "alertname=KubeKafkaConsumerLagFault;prometheus=monitoring/monitoring-kube-prometheus-prometheus;severity=warning",
+      "occurred_at": "2026-12-20T10:01:36.535Z",
+      "trace_id": "5de05017-9fa2-5607-ac13-9d095fb1e8a8",
+      "payload": {
+        "alertname": "KubeKafkaConsumerLagFault",
+        "annotations": {
+          "description": "group=aggregator topic=raw_events total lag=101",
+          "summary": "Aggregator consumer lag is high"
+        },
+        "external_url": "http://monitoring-kube-prometheus-alertmanager.monitoring:9093",
+        "generator_url": "http://monitoring-kube-prometheus-prometheus.monitoring:9090/graph?g0.expr=sum%28edap_consumer_lag%7Bgroup%3D%22aggregator%22%2Ctopic%3D%22raw_events%22%7D%29+%3E+100&g0.tab=1",
+        "group_key": "{}/{alertname=~\"KubePodPendingFault|KubePodCrashLoopFault|KubePodImagePullFault|KubePodOOMKilledFault|KubePVCPendingFault|KubeKafkaConsumerLagFault|KubeHTTP5xxFault|VLLMTTFTDegradation\"}:{alertname=\"KubeKafkaConsumerLagFault\"}",
+        "labels": {
+          "alertname": "KubeKafkaConsumerLagFault",
+          "prometheus": "monitoring/monitoring-kube-prometheus-prometheus",
+          "severity": "warning"
+        },
+        "receiver": "webhook",
+        "starts_at": "2026-12-20T10:01:36.535Z",
+        "status": "firing"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "event_id": "7206e53d-634b-5f54-9348-d5463577939e",
+      "source": "alertmanager",
+      "type": "consumer_lag",
+      "severity": "warning",
+      "fingerprint": "alertname=KubeKafkaConsumerLagFault;prometheus=monitoring/monitoring-kube-prometheus-prometheus;severity=warning",
+      "occurred_at": "2026-12-20T10:01:37.535Z",
+      "trace_id": "7206e53d-634b-5f54-9348-d5463577939e",
+      "payload": {
+        "alertname": "KubeKafkaConsumerLagFault",
+        "annotations": {
+          "description": "group=aggregator topic=raw_events total lag=101",
+          "summary": "Aggregator consumer lag is high"
+        },
+        "external_url": "http://monitoring-kube-prometheus-alertmanager.monitoring:9093",
+        "generator_url": "http://monitoring-kube-prometheus-prometheus.monitoring:9090/graph?g0.expr=sum%28edap_consumer_lag%7Bgroup%3D%22aggregator%22%2Ctopic%3D%22raw_events%22%7D%29+%3E+100&g0.tab=1",
+        "group_key": "{}/{alertname=~\"KubePodPendingFault|KubePodCrashLoopFault|KubePodImagePullFault|KubePodOOMKilledFault|KubePVCPendingFault|KubeKafkaConsumerLagFault|KubeHTTP5xxFault|VLLMTTFTDegradation\"}:{alertname=\"KubeKafkaConsumerLagFault\"}",
+        "labels": {
+          "alertname": "KubeKafkaConsumerLagFault",
+          "prometheus": "monitoring/monitoring-kube-prometheus-prometheus",
+          "severity": "warning"
+        },
+        "receiver": "webhook",
+        "starts_at": "2026-12-20T10:01:37.535Z",
+        "status": "firing"
+      }
+    },
+    {
+      "schema_version": "1.0",
+      "event_id": "118c0e61-dc31-5f21-bf24-1ea7623c2b32",
+      "source": "alertmanager",
+      "type": "consumer_lag",
+      "severity": "warning",
+      "fingerprint": "alertname=KubeKafkaConsumerLagFault;prometheus=monitoring/monitoring-kube-prometheus-prometheus;severity=warning",
+      "occurred_at": "2026-12-20T10:01:38.535Z",
+      "trace_id": "118c0e61-dc31-5f21-bf24-1ea7623c2b32",
+      "payload": {
+        "alertname": "KubeKafkaConsumerLagFault",
+        "annotations": {
+          "description": "group=aggregator topic=raw_events total lag=101",
+          "summary": "Aggregator consumer lag is high"
+        },
+        "external_url": "http://monitoring-kube-prometheus-alertmanager.monitoring:9093",
+        "generator_url": "http://monitoring-kube-prometheus-prometheus.monitoring:9090/graph?g0.expr=sum%28edap_consumer_lag%7Bgroup%3D%22aggregator%22%2Ctopic%3D%22raw_events%22%7D%29+%3E+100&g0.tab=1",
+        "group_key": "{}/{alertname=~\"KubePodPendingFault|KubePodCrashLoopFault|KubePodImagePullFault|KubePodOOMKilledFault|KubePVCPendingFault|KubeKafkaConsumerLagFault|KubeHTTP5xxFault|VLLMTTFTDegradation\"}:{alertname=\"KubeKafkaConsumerLagFault\"}",
+        "labels": {
+          "alertname": "KubeKafkaConsumerLagFault",
+          "prometheus": "monitoring/monitoring-kube-prometheus-prometheus",
+          "severity": "warning"
+        },
+        "receiver": "webhook",
+        "starts_at": "2026-12-20T10:01:38.535Z",
+        "status": "firing"
+      }
+    }
+  ],
+  "captured_at": "2026-12-20T10:01:42.387Z"
+}

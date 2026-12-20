@@ -233,9 +233,12 @@ remediation, memory/correlation, SLO/logs, security, cloud and MCP docs.
 - [ ] Narrated 90-second demo recording (tested script + shot list ready).
 
 Post-freeze caveats: the 192-task E2 evaluation was **not** rerun on prompt
-`2026-12-19.2`; memory/correlation/security used focused evaluations. Real K8s
-execution is opt-in and host-run; cloud/ArgoCD remain static-validated; new
-P0/P1 features are additive and do not change the 16-scenario/192-task result.
+`2026-12-19.2`; instead a **16-scenario × 1-round × RAG-on/agg-on smoke** on
+`.2` diagnosed 16/16 correctly on 2026-12-20 (100% root cause/evidence/citation,
+tool-exact 75%, mean recall 92.7%, 0 errors; [eval-results-p2.md](eval-results-p2.md)).
+Memory/correlation/security used focused evaluations. Real K8s execution is
+opt-in and host-run; cloud/ArgoCD remain static-validated; new P0/P1 features
+are additive and do not change the official 16-scenario/192-task result.
 
 ## Tier 4 — future candidates (not scheduled)
 

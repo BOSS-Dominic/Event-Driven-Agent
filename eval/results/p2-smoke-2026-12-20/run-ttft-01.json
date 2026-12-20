@@ -1,0 +1,237 @@
+{
+  "round": 1,
+  "scenario_id": "ttft-01",
+  "arm": "agg_on_rag_on",
+  "aggregation": "on",
+  "rag": true,
+  "incident_count": 1,
+  "llm_calls": 7,
+  "elapsed_seconds": 11.19,
+  "incidents": [
+    {
+      "incident_id": "820ab5f3-823d-54f9-82a5-fa5cc3a6def4",
+      "event_count": 1,
+      "window_start": "2026-12-20T10:00:00Z",
+      "window_seconds": 300,
+      "elapsed_seconds": 11.19,
+      "llm_calls": 7,
+      "diagnosis": {
+        "status": "diagnosed",
+        "root_cause": "Concurrency queueing (runbook Variant A): the single host-run vLLM replica (model qwen-1.5b, instance host.docker.internal:18080) is saturated at 32 running requests with 32 additional requests queued, all for reason \"capacity\" (0 deferred). Queue wait time inflates TTFT P95 to ~2.42s, while KV cache usage is only ~6% and preemptions are 0, ruling out KV-cache pressure (Variant B).",
+        "confidence": 0.9,
+        "severity": "P2",
+        "evidence": [
+          {
+            "source": "query_metrics: histogram_quantile(0.95, sum by (le) (rate(vllm:time_to_first_token_seconds_bucket[1m])))",
+            "detail": "value 2.420321931589537 (TTFT P95 ≈ 2.42s), consistent with the alert annotation \"vLLM TTFT P95=2.417s over 1m\""
+          },
+          {
+            "source": "query_metrics: sum(vllm:num_requests_waiting)",
+            "detail": "value 32.0"
+          },
+          {
+            "source": "query_metrics: sum(vllm:num_requests_running)",
+            "detail": "value 32.0"
+          },
+          {
+            "source": "query_metrics: sum by (reason) (vllm:num_requests_waiting_by_reason)",
+            "detail": "reason=capacity value 32.0; reason=deferred value 0.0"
+          },
+          {
+            "source": "query_metrics: max(vllm:kv_cache_usage_perc)",
+            "detail": "value 0.05955636584624735 (≈6% KV cache usage, not saturated)"
+          },
+          {
+            "source": "query_metrics: sum(rate(vllm:num_preemptions_total[5m]))",
+            "detail": "value 0.0 (no preemptions)"
+          },
+          {
+            "source": "query_metrics: vllm:num_requests_running",
+            "detail": "labels engine=0, model_name=qwen-1.5b, instance=host.docker.internal:18080, job=edap-go-services, value 32.0"
+          },
+          {
+            "source": "query_metrics: count by (namespace, pod) (vllm:num_requests_running)",
+            "detail": "value 1.0 with no namespace/pod labels — a single vLLM serving instance"
+          },
+          {
+            "source": "query_metrics: kube_deployment_spec_replicas",
+            "detail": "no vLLM deployment present in kube-state-metrics output (deployments listed are keda, edap, monitoring, kube-system, local-path-storage) — vLLM is host-run, not a Kubernetes deployment"
+          },
+          {
+            "source": "query_metrics: sum(rate(vllm:request_success_total[5m]))",
+            "detail": "value 3.496918081871345 requests/s"
+          },
+          {
+            "source": "runbooks/vllm/ttft-degradation.md#Variant A: concurrency queueing",
+            "detail": "A traffic burst pushes concurrency above what the replica can schedule. Running requests are at capacity and vllm:num_requests_waiting rises; TTFT grows with queue wait time while GPU cache usage may still be moderate."
+          },
+          {
+            "source": "runbooks/vllm/ttft-degradation.md#Evidence checklist",
+            "detail": "Cite the TTFT quantile value and at least one supporting metric (waiting requests or KV-cache usage)."
+          },
+          {
+            "source": "runbooks/vllm/ttft-degradation.md#Resolution",
+            "detail": "Reduce concurrency or add replicas. Use calculate_capacity with measured QPS, tokens per request and per-replica throughput from the benchmark report; include headroom. Proposed scaling needs human approval."
+          },
+          {
+            "source": "reports/vllm/rtx5070ti-qwen1.5b-2026-10-29.md#Capacity-planning inputs derived from this run",
+            "detail": "A single replica sustained 46.1 QPS at concurrency 32, with 14,427.8 total tokens/s (prompt + output; output 2,302.8 tok/s)."
+          }
+        ],
+        "suggestion": "Add a second vLLM replica (or reduce concurrency) for the host-run qwen-1.5b serving instance, since the single replica is queueing 32 capacity-limited requests and driving TTFT P95 to ~2.42s.",
+        "actions": [
+          {
+            "action": "Add a second vLLM replica for the host-run qwen-1.5b serving instance (host.docker.internal:18080) or reduce client concurrency, after confirming capacity with calculate_capacity using measured QPS, tokens/request and per-replica throughput.",
+            "target": "vLLM serving instance host.docker.internal:18080 (model qwen-1.5b)",
+            "reason": "Single replica is at 32 running / 32 waiting (reason=capacity) with TTFT P95 ≈ 2.42s; runbook Variant A resolution is to reduce concurrency or add replicas. vLLM is not a Kubernetes deployment, so no structured scale operation applies.",
+            "requires_approval": true,
+            "operation": "",
+            "namespace": "",
+            "deployment": "",
+            "params": {}
+          }
+        ],
+        "requires_approval": true,
+        "summary": "Single alert VLLMTTFTDegradation (TTFT P95 ≈ 2.42s) on the host-run vLLM qwen-1.5b instance. Metrics show 32 running and 32 waiting requests, all waiting for reason \"capacity\", with KV cache usage only ~6% and zero preemptions — concurrency queueing (Variant A), not KV-cache pressure. Remediation is to add a replica or reduce concurrency; human approval required."
+      },
+      "tool_log": [
+        {
+          "step": 1,
+          "tool": "search_runbook",
+          "args": {
+            "query": "vLLM TTFT degradation P95 time to first token high",
+            "top_k": 5,
+            "incident_id": "820ab5f3-823d-54f9-82a5-fa5cc3a6def4"
+          },
+          "ok": true,
+          "result_chars": 4717
+        },
+        {
+          "step": 1,
+          "tool": "query_metrics",
+          "args": {
+            "query": "histogram_quantile(0.95, sum by (le) (rate(vllm:time_to_first_token_seconds_bucket[1m])))"
+          },
+          "ok": true,
+          "result_chars": 185
+        },
+        {
+          "step": 2,
+          "tool": "query_metrics",
+          "args": {
+            "query": "max(vllm:kv_cache_usage_perc)"
+          },
+          "ok": true,
+          "result_chars": 189
+        },
+        {
+          "step": 2,
+          "tool": "query_metrics",
+          "args": {
+            "query": "sum(vllm:num_requests_waiting)"
+          },
+          "ok": true,
+          "result_chars": 157
+        },
+        {
+          "step": 2,
+          "tool": "query_metrics",
+          "args": {
+            "query": "sum(vllm:num_requests_running)"
+          },
+          "ok": true,
+          "result_chars": 157
+        },
+        {
+          "step": 2,
+          "tool": "query_metrics",
+          "args": {
+            "query": "sum(rate(vllm:num_preemptions_total[5m]))"
+          },
+          "ok": true,
+          "result_chars": 155
+        },
+        {
+          "step": 3,
+          "tool": "query_metrics",
+          "args": {
+            "query": "sum by (reason) (vllm:num_requests_waiting_by_reason)"
+          },
+          "ok": true,
+          "result_chars": 345
+        },
+        {
+          "step": 3,
+          "tool": "query_metrics",
+          "args": {
+            "query": "kube_deployment_spec_replicas{namespace=\"faults\"}"
+          },
+          "ok": true,
+          "result_chars": 53
+        },
+        {
+          "step": 3,
+          "tool": "search_runbook",
+          "args": {
+            "query": "TTFT degradation concurrency queueing num_requests_waiting capacity variant A",
+            "top_k": 5,
+            "incident_id": "820ab5f3-823d-54f9-82a5-fa5cc3a6def4"
+          },
+          "ok": true,
+          "result_chars": 5113
+        },
+        {
+          "step": 4,
+          "tool": "query_metrics",
+          "args": {
+            "query": "kube_deployment_spec_replicas"
+          },
+          "ok": true,
+          "result_chars": 12645
+        },
+        {
+          "step": 4,
+          "tool": "query_metrics",
+          "args": {
+            "query": "count by (namespace, pod) (vllm:num_requests_running)"
+          },
+          "ok": true,
+          "result_chars": 155
+        },
+        {
+          "step": 5,
+          "tool": "query_metrics",
+          "args": {
+            "query": "vllm:num_requests_running"
+          },
+          "ok": true,
+          "result_chars": 459
+        },
+        {
+          "step": 5,
+          "tool": "query_metrics",
+          "args": {
+            "query": "sum(rate(vllm:request_success_total[5m]))"
+          },
+          "ok": true,
+          "result_chars": 185
+        },
+        {
+          "step": 5,
+          "tool": "search_runbook",
+          "args": {
+            "query": "vLLM benchmark report QPS TTFT concurrency RTX 5070 Ti Qwen2.5-1.5B per-replica throughput",
+            "top_k": 5,
+            "category": "reports",
+            "incident_id": "820ab5f3-823d-54f9-82a5-fa5cc3a6def4"
+          },
+          "ok": true,
+          "result_chars": 5878
+        }
+      ],
+      "step_count": 6,
+      "error": null
+    }
+  ],
+  "completed_at": "2026-12-20T10:03:37.140481Z"
+}

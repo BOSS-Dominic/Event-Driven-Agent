@@ -1,0 +1,223 @@
+{
+  "round": 1,
+  "scenario_id": "pending-01",
+  "arm": "agg_on_rag_on",
+  "aggregation": "on",
+  "rag": true,
+  "incident_count": 1,
+  "llm_calls": 7,
+  "elapsed_seconds": 11.53,
+  "incidents": [
+    {
+      "incident_id": "6a8eb1a4-6715-500b-b3ef-2cd3aa6ffd40",
+      "event_count": 1,
+      "window_start": "2026-12-20T09:45:00Z",
+      "window_seconds": 300,
+      "elapsed_seconds": 11.53,
+      "llm_calls": 7,
+      "diagnosis": {
+        "status": "diagnosed",
+        "root_cause": "Deployment faults/pending-cpu requests 100 CPU cores (request = limit = 100, container app, QoS Guaranteed), which exceeds the allocatable CPU of every node in the cluster (both aiops-worker and aiops-control-plane report 24 cores allocatable), so the scheduler cannot place the pod and it remains Pending with FailedScheduling/Insufficient cpu.",
+        "confidence": 0.95,
+        "severity": "P2",
+        "evidence": [
+          {
+            "source": "query_metrics: kube_pod_status_phase{namespace=\"faults\",phase=\"Pending\"} == 1",
+            "detail": "pod=pending-cpu-dbb65f567-m5t8k phase=Pending value=1.0"
+          },
+          {
+            "source": "k8s_describe: pod faults/pending-cpu-dbb65f567-m5t8k",
+            "detail": "phase=Pending; condition PodScheduled=False reason=Unschedulable message=0/2 nodes are available: 1 Insufficient cpu, 1 node(s) had untolerated taint(s). preemption: 0/2 nodes are available: 2 Preemption is not helpful for scheduling."
+          },
+          {
+            "source": "k8s_events: Pod faults/pending-cpu-dbb65f567-m5t8k",
+            "detail": "Warning FailedScheduling: 0/2 nodes are available: 1 Insufficient cpu, 1 node(s) had untolerated taint(s). preemption: 0/2 nodes are available: 2 Preemption is not helpful for scheduling. (count=1, last_timestamp=2026-12-20T09:47:31Z)"
+          },
+          {
+            "source": "query_metrics: kube_pod_container_resource_requests{namespace=\"faults\",pod=\"pending-cpu-dbb65f567-m5t8k\",resource=\"cpu\"}",
+            "detail": "container=app resource=cpu value=100.0 (unit=core)"
+          },
+          {
+            "source": "query_metrics: kube_pod_container_resource_limits{namespace=\"faults\",pod=\"pending-cpu-dbb65f567-m5t8k\",resource=\"cpu\"}",
+            "detail": "container=app resource=cpu value=100.0 (unit=core)"
+          },
+          {
+            "source": "query_metrics: kube_node_status_allocatable{resource=\"cpu\"}",
+            "detail": "node=aiops-worker value=24.0; node=aiops-control-plane value=24.0 (unit=core)"
+          },
+          {
+            "source": "query_metrics: sum by (phase) (kube_pod_status_phase{namespace=\"faults\"})",
+            "detail": "Pending=1.0, Running=0.0, Succeeded=0.0, Failed=0.0, Unknown=0.0"
+          },
+          {
+            "source": "k8s_describe: deployment faults/pending-cpu",
+            "detail": "desired_replicas=1 replicas=1 ready_replicas=0 available_replicas=0; condition Available=False reason=MinimumReplicasUnavailable; event ScalingReplicaSet scaled up replica set pending-cpu-dbb65f567 from 0 to 1 at 2026-12-20T09:47:31Z"
+          },
+          {
+            "source": "runbooks/kubernetes/pod-pending.md#Variant A: Insufficient CPU",
+            "detail": "The most common cause is a container request larger than any node's allocatable CPU (for example a 100-core request on a two-node kind cluster). The scheduler reports FailedScheduling with a message such as: 0/2 nodes are available: 1 Insufficient cpu, 1 node(s) had untolerated taint(s)."
+          },
+          {
+            "source": "runbooks/kubernetes/pod-pending.md#Evidence checklist",
+            "detail": "A diagnosis of pod_pending should cite at least one scheduler event containing FailedScheduling together with the specific reason (Insufficient cpu, node selector, untolerated taint, or unbound immediate PersistentVolumeClaims)."
+          },
+          {
+            "source": "runbooks/kubernetes/pod-pending.md#Resolution",
+            "detail": "The usual fixes are to lower the pod's CPU request to a realistic value, add a node or larger node pool, or remove the competing workload. This runbook is read-only: propose the change, do not execute it."
+          }
+        ],
+        "suggestion": "Lower the CPU request/limit of container app in deployment faults/pending-cpu to a schedulable value (e.g. 2 cores) so the pod can be placed on the 24-core nodes.",
+        "actions": [
+          {
+            "action": "Patch the CPU request and limit of container app in deployment faults/pending-cpu to a schedulable value (e.g. cpu_request=2, cpu_limit=2), keeping the Guaranteed QoS class consistent.",
+            "target": "deployment/faults/pending-cpu",
+            "reason": "The pod requests 100 CPU cores while each node only has 24 cores allocatable, causing FailedScheduling/Insufficient cpu; lowering the request is the runbook's first-listed fix.",
+            "requires_approval": true,
+            "operation": "patch_resources",
+            "namespace": "faults",
+            "deployment": "pending-cpu",
+            "params": {
+              "cpu_request": "2",
+              "cpu_limit": "2",
+              "container": "app"
+            }
+          },
+          {
+            "action": "If 2 cores is not the intended size, right-size the workload's CPU request based on measured usage, or add a larger node pool to accommodate the required capacity.",
+            "target": "deployment/faults/pending-cpu",
+            "reason": "Runbook resolution lists adding a node or larger node pool as an alternative when the request reflects genuine capacity needs.",
+            "requires_approval": true,
+            "operation": "",
+            "namespace": "",
+            "deployment": "",
+            "params": {}
+          }
+        ],
+        "requires_approval": true,
+        "summary": "Pod faults/pending-cpu-dbb65f567-m5t8k is Pending because its container app requests 100 CPU cores (request = limit = 100, QoS Guaranteed), exceeding the 24-core allocatable capacity of both cluster nodes (aiops-worker and aiops-control-plane). The scheduler reports PodScheduled=False/Unschedulable with '0/2 nodes are available: 1 Insufficient cpu, 1 node(s) had untolerated taint(s)', and a Warning FailedScheduling event confirms it. Deployment faults/pending-cpu has desired=1, ready=0, Available=False (MinimumReplicasUnavailable) after a fresh ReplicaSet scale-up at 09:47:31Z; it is the only Pending pod in the namespace (0 Running), so this is an over-sized request rather than a cluster-wide capacity shortage. Proposed fix (human approval required, not executed): patch_resources on faults/pending-cpu container app to cpu_request=2, cpu_limit=2, or alternatively right-size the request / add a larger node pool."
+      },
+      "tool_log": [
+        {
+          "step": 1,
+          "tool": "query_metrics",
+          "args": {
+            "query": "kube_pod_status_phase{namespace=\"faults\",phase=\"Pending\"} == 1"
+          },
+          "ok": true,
+          "result_chars": 801
+        },
+        {
+          "step": 1,
+          "tool": "search_runbook",
+          "args": {
+            "query": "Pod Pending FailedScheduling Insufficient cpu",
+            "category": "kubernetes",
+            "incident_id": "6a8eb1a4-6715-500b-b3ef-2cd3aa6ffd40"
+          },
+          "ok": true,
+          "result_chars": 4241
+        },
+        {
+          "step": 2,
+          "tool": "k8s_describe",
+          "args": {
+            "kind": "pod",
+            "namespace": "faults",
+            "name": "pending-cpu-dbb65f567-m5t8k"
+          },
+          "ok": true,
+          "result_chars": 1139
+        },
+        {
+          "step": 2,
+          "tool": "k8s_events",
+          "args": {
+            "namespace": "faults",
+            "kind": "Pod",
+            "name": "pending-cpu-dbb65f567-m5t8k",
+            "limit": 20
+          },
+          "ok": true,
+          "result_chars": 335
+        },
+        {
+          "step": 3,
+          "tool": "query_metrics",
+          "args": {
+            "query": "sum by (pod) (kube_pod_container_resource_requests{namespace=\"faults\",resource=\"cpu\"})"
+          },
+          "ok": true,
+          "result_chars": 233
+        },
+        {
+          "step": 3,
+          "tool": "query_metrics",
+          "args": {
+            "query": "sum by (phase) (kube_pod_status_phase{namespace=\"faults\"})"
+          },
+          "ok": true,
+          "result_chars": 763
+        },
+        {
+          "step": 3,
+          "tool": "query_metrics",
+          "args": {
+            "query": "kube_node_status_allocatable{resource=\"cpu\"}"
+          },
+          "ok": true,
+          "result_chars": 1653
+        },
+        {
+          "step": 3,
+          "tool": "k8s_describe",
+          "args": {
+            "kind": "deployment",
+            "namespace": "faults",
+            "name": "pending-cpu"
+          },
+          "ok": true,
+          "result_chars": 1165
+        },
+        {
+          "step": 4,
+          "tool": "query_metrics",
+          "args": {
+            "query": "kube_pod_container_resource_requests{namespace=\"faults\",pod=\"pending-cpu-dbb65f567-m5t8k\",resource=\"cpu\"}"
+          },
+          "ok": true,
+          "result_chars": 835
+        },
+        {
+          "step": 4,
+          "tool": "query_metrics",
+          "args": {
+            "query": "kube_pod_container_resource_limits{namespace=\"faults\",pod=\"pending-cpu-dbb65f567-m5t8k\",resource=\"cpu\"}"
+          },
+          "ok": true,
+          "result_chars": 831
+        },
+        {
+          "step": 5,
+          "tool": "validate_runbook_citations",
+          "args": {
+            "citations": [
+              "runbooks/kubernetes/pod-pending.md#Variant A: Insufficient CPU",
+              "runbooks/kubernetes/pod-pending.md#Evidence checklist",
+              "runbooks/kubernetes/pod-pending.md#Resolution"
+            ],
+            "quotes": [
+              "The most common cause is a container request larger than any node's allocatable CPU (for example a 100-core request on a two-node kind cluster). The scheduler reports FailedScheduling with a message such as: 0/2 nodes are available: 1 Insufficient cpu, 1 node(s) had untolerated taint(s).",
+              "A diagnosis of pod_pending should cite at least one scheduler event containing FailedScheduling together with the specific reason (Insufficient cpu, node selector, untolerated taint, or unbound immediate PersistentVolumeClaims).",
+              "The usual fixes are to lower the pod's CPU request to a realistic value, add a node or larger node pool, or remove the competing workload. This runbook is read-only: propose the change, do not execute it."
+            ]
+          },
+          "ok": true,
+          "result_chars": 1579
+        }
+      ],
+      "step_count": 6,
+      "error": null
+    }
+  ],
+  "completed_at": "2026-12-20T09:47:58.405027Z"
+}

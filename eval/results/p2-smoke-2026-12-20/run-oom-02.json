@@ -1,0 +1,271 @@
+{
+  "round": 1,
+  "scenario_id": "oom-02",
+  "arm": "agg_on_rag_on",
+  "aggregation": "on",
+  "rag": true,
+  "incident_count": 1,
+  "llm_calls": 7,
+  "elapsed_seconds": 11.2,
+  "incidents": [
+    {
+      "incident_id": "f9e55883-cabe-58f6-8065-fb7563ec7cd7",
+      "event_count": 1,
+      "window_start": "2026-12-20T09:50:00Z",
+      "window_seconds": 300,
+      "elapsed_seconds": 11.2,
+      "llm_calls": 7,
+      "diagnosis": {
+        "status": "diagnosed",
+        "root_cause": "The container `app` in pod `faults/oom-memory-growth-7d7d69dd47-h8nhh` was killed by the kernel OOM killer (last termination reason OOMKilled, exit code 137) after its memory usage exceeded the container's 64Mi (67108864 bytes) memory limit; the pod has restarted twice and is currently running with a low working set (~7.98 MB) because it just restarted.",
+        "confidence": 0.82,
+        "severity": "P2",
+        "evidence": [
+          {
+            "source": "k8s_describe: pod faults/oom-memory-growth-7d7d69dd47-h8nhh",
+            "detail": "container app state=running restarts=2 ready=true last_termination=OOMKilled exit=137"
+          },
+          {
+            "source": "k8s_describe: pod faults/oom-memory-growth-7d7d69dd47-h8nhh",
+            "detail": "Warning BackOff: Back-off restarting failed container app in pod oom-memory-growth-7d7d69dd47-h8nhh_faults (last_timestamp 2026-12-20T09:54:36Z)"
+          },
+          {
+            "source": "query_metrics: kube_pod_container_status_last_terminated_reason{namespace=\"faults\",pod=~\"oom-memory-growth.*\"}",
+            "detail": "reason=OOMKilled value=1.0 for container app"
+          },
+          {
+            "source": "query_metrics: kube_pod_container_status_restarts_total{namespace=\"faults\",pod=~\"oom-memory-growth.*\"}",
+            "detail": "container app restarts_total value=2.0"
+          },
+          {
+            "source": "query_metrics: kube_pod_container_resource_limits{namespace=\"faults\",resource=\"memory\",pod=~\"oom-memory-growth.*\"}",
+            "detail": "container app memory limit value=67108864.0 (64Mi)"
+          },
+          {
+            "source": "query_metrics: kube_pod_container_resource_requests{namespace=\"faults\",resource=\"memory\",pod=~\"oom-memory-growth.*\"}",
+            "detail": "container app memory request value=16777216.0 (16Mi)"
+          },
+          {
+            "source": "query_metrics: max by (pod) (container_memory_working_set_bytes{namespace=\"faults\",pod=~\"oom-memory-growth.*\"})",
+            "detail": "current working set value=7979008.0 (~7.98 MB) after restart"
+          },
+          {
+            "source": "k8s_logs: pod faults/oom-memory-growth-7d7d69dd47-h8nhh container app",
+            "detail": "logs empty (no application log output captured)"
+          },
+          {
+            "source": "runbooks/kubernetes/oomkilled.md#Symptoms and alerts",
+            "detail": "Typical evidence: reason=OOMKilled, exit code 137, restartCount rising, and a container memory limit that is close to or below the observed working set."
+          },
+          {
+            "source": "runbooks/kubernetes/oomkilled.md#Evidence checklist",
+            "detail": "Quote the OOMKilled / exit code 137 observation from pod state or events, and include the memory working-set value or limit."
+          }
+        ],
+        "suggestion": "Raise the container memory limit for deployment oom-memory-growth (e.g. from 64Mi to 128Mi) after confirming node capacity, and investigate the memory-growth workload for a leak or unbounded allocation.",
+        "actions": [
+          {
+            "action": "Increase the memory limit of container app in deployment oom-memory-growth from 64Mi to 128Mi (and optionally raise the request) to stop the OOMKill loop.",
+            "target": "deployment/oom-memory-growth in namespace faults",
+            "reason": "Container app is being OOMKilled (exit 137) against a 64Mi limit with 2 restarts; runbook Variant A/B resolution allows a right-sized limit after checking node capacity.",
+            "requires_approval": true,
+            "operation": "patch_resources",
+            "namespace": "faults",
+            "deployment": "oom-memory-growth",
+            "params": {
+              "memory_request": "32Mi",
+              "memory_limit": "128Mi",
+              "container": "app"
+            }
+          },
+          {
+            "action": "Verify node aiops-worker has sufficient allocatable memory before applying the limit increase, and monitor the working-set trend after the change.",
+            "target": "node/aiops-worker",
+            "reason": "Runbook warns not to simply keep raising the limit without checking node capacity, as that moves the failure to the node.",
+            "requires_approval": true,
+            "operation": "",
+            "namespace": "",
+            "deployment": "",
+            "params": {}
+          },
+          {
+            "action": "Investigate the oom-memory-growth workload for unbounded memory growth or a leak (logs were empty; add logging/metrics) and apply a short-term guard such as lower concurrency or a cache bound.",
+            "target": "deployment/oom-memory-growth",
+            "reason": "Pod name and runbook Variant B indicate memory growth under load; a real fix (leak fix or bounded allocation) is needed beyond raising the limit.",
+            "requires_approval": true,
+            "operation": "",
+            "namespace": "",
+            "deployment": "",
+            "params": {}
+          }
+        ],
+        "requires_approval": true,
+        "summary": "Single alert KubePodOOMKilledFault for pod faults/oom-memory-growth-7d7d69dd47-h8nhh (container app). Pod state confirms last termination reason OOMKilled with exit code 137 and 2 restarts, with a BackOff restart event at 09:54:36Z. The container memory limit is 64Mi (67108864 bytes) with a 16Mi request; current working set is ~7.98 MB because the container just restarted. Logs are empty. The OOMKill is consistent with the container exceeding its 64Mi limit (memory growth workload), causing repeated restarts; severity P2 (degraded, pod currently running/ready)."
+      },
+      "tool_log": [
+        {
+          "step": 1,
+          "tool": "search_runbook",
+          "args": {
+            "query": "Pod OOMKilled container memory limit exceeded restart",
+            "category": "kubernetes",
+            "incident_id": "f9e55883-cabe-58f6-8065-fb7563ec7cd7"
+          },
+          "ok": true,
+          "result_chars": 4576
+        },
+        {
+          "step": 1,
+          "tool": "k8s_describe",
+          "args": {
+            "kind": "pod",
+            "namespace": "faults",
+            "name": "oom-memory-growth-7d7d69dd47-h8nhh"
+          },
+          "ok": true,
+          "result_chars": 2242
+        },
+        {
+          "step": 2,
+          "tool": "query_metrics",
+          "args": {
+            "query": "max by (pod) (container_memory_working_set_bytes{namespace=\"faults\",pod=~\"oom-memory-growth.*\"})"
+          },
+          "ok": true,
+          "result_chars": 255
+        },
+        {
+          "step": 2,
+          "tool": "query_metrics",
+          "args": {
+            "query": "max by (pod,container) (kube_pod_container_resource_limits{namespace=\"faults\",resource=\"memory\",pod=~\"oom-memory-growth.*\"})"
+          },
+          "ok": true,
+          "result_chars": 297
+        },
+        {
+          "step": 2,
+          "tool": "k8s_logs",
+          "args": {
+            "namespace": "faults",
+            "pod": "oom-memory-growth-7d7d69dd47-h8nhh",
+            "container": "app",
+            "tail_lines": 100
+          },
+          "ok": true,
+          "result_chars": 11
+        },
+        {
+          "step": 2,
+          "tool": "k8s_describe",
+          "args": {
+            "kind": "deployment",
+            "namespace": "faults",
+            "name": "oom-memory-growth"
+          },
+          "ok": true,
+          "result_chars": 1220
+        },
+        {
+          "step": 3,
+          "tool": "query_metrics",
+          "args": {
+            "query": "max_over_time(container_memory_working_set_bytes{namespace=\"faults\",pod=~\"oom-memory-growth.*\"}[10m])"
+          },
+          "ok": true,
+          "result_chars": 6467
+        },
+        {
+          "step": 3,
+          "tool": "query_metrics",
+          "args": {
+            "query": "max by (pod,container) (kube_pod_container_resource_requests{namespace=\"faults\",resource=\"memory\",pod=~\"oom-memory-growth.*\"})"
+          },
+          "ok": true,
+          "result_chars": 297
+        },
+        {
+          "step": 3,
+          "tool": "query_metrics",
+          "args": {
+            "query": "kube_pod_container_status_restarts_total{namespace=\"faults\",pod=~\"oom-memory-growth.*\"}"
+          },
+          "ok": true,
+          "result_chars": 783
+        },
+        {
+          "step": 3,
+          "tool": "query_metrics",
+          "args": {
+            "query": "kube_pod_container_status_last_terminated_reason{namespace=\"faults\",pod=~\"oom-memory-growth.*\"}"
+          },
+          "ok": true,
+          "result_chars": 845
+        },
+        {
+          "step": 4,
+          "tool": "query_metrics",
+          "args": {
+            "query": "max_over_time(container_memory_working_set_bytes{namespace=\"faults\",container=\"app\",pod=~\"oom-memory-growth.*\"}[30m])"
+          },
+          "ok": true,
+          "result_chars": 4199
+        },
+        {
+          "step": 4,
+          "tool": "query_metrics",
+          "args": {
+            "query": "max_over_time(container_memory_working_set_bytes{namespace=\"faults\",container=\"app\",pod=~\"oom-memory-growth.*\"}[30m]) / 67108864"
+          },
+          "ok": true,
+          "result_chars": 4241
+        },
+        {
+          "step": 4,
+          "tool": "search_runbook",
+          "args": {
+            "query": "OOMKilled memory growth under load working set remediation memory limit",
+            "category": "kubernetes",
+            "incident_id": "f9e55883-cabe-58f6-8065-fb7563ec7cd7",
+            "top_k": 8
+          },
+          "ok": true,
+          "result_chars": 6431
+        },
+        {
+          "step": 5,
+          "tool": "query_metrics",
+          "args": {
+            "query": "max_over_time(container_memory_working_set_bytes{namespace=\"faults\",container=\"app\",pod=~\"oom-memory-growth.*\"}[30m])",
+            "time": "2026-12-20T09:54:30Z"
+          },
+          "ok": true,
+          "result_chars": 2809
+        },
+        {
+          "step": 5,
+          "tool": "query_metrics",
+          "args": {
+            "query": "max_over_time(container_memory_working_set_bytes{namespace=\"faults\",container=\"app\",pod=~\"oom-memory-growth.*\"}[5m])",
+            "time": "2026-12-20T09:54:30Z"
+          },
+          "ok": true,
+          "result_chars": 2809
+        },
+        {
+          "step": 5,
+          "tool": "query_metrics",
+          "args": {
+            "query": "container_memory_working_set_bytes{namespace=\"faults\",container=\"app\",pod=~\"oom-memory-growth.*\"}",
+            "time": "2026-12-20T09:53:00Z"
+          },
+          "ok": true,
+          "result_chars": 53
+        }
+      ],
+      "step_count": 6,
+      "error": null
+    }
+  ],
+  "completed_at": "2026-12-20T09:55:01.368632Z"
+}

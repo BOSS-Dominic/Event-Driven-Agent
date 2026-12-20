@@ -1,0 +1,193 @@
+{
+  "round": 1,
+  "scenario_id": "imagepull-02",
+  "arm": "agg_on_rag_on",
+  "aggregation": "on",
+  "rag": true,
+  "incident_count": 1,
+  "llm_calls": 7,
+  "elapsed_seconds": 11.16,
+  "incidents": [
+    {
+      "incident_id": "b948253c-23e6-5d63-be87-7e2e5a87afd4",
+      "event_count": 1,
+      "window_start": "2026-12-20T09:55:00Z",
+      "window_seconds": 300,
+      "elapsed_seconds": 11.16,
+      "llm_calls": 7,
+      "diagnosis": {
+        "status": "diagnosed",
+        "root_cause": "Pod faults/imagepull-registry-5b7fdfc565-vnhd5 cannot pull image registry.invalid/edap/demo:1.0 because the registry hostname does not resolve from node aiops-worker (DNS lookup returns 'no such host'), leaving container app in ImagePullBackOff/ErrImagePull and the Deployment at 0 ready replicas. This is a registry-reachability/DNS failure (runbook Variant B), not a missing image tag.",
+        "confidence": 0.93,
+        "severity": "P2",
+        "evidence": [
+          {
+            "source": "k8s_describe: pod faults/imagepull-registry-5b7fdfc565-vnhd5",
+            "detail": "phase=Pending; node=aiops-worker; container app state=waiting restarts=0 ready=false reason=ImagePullBackOff; PodScheduled=True; message: Back-off pulling image \"registry.invalid/edap/demo:1.0\": ErrImagePull: failed to resolve reference ... dial tcp: lookup registry.invalid on 192.168.65.254:53: no such host"
+          },
+          {
+            "source": "k8s_events: Pod faults/imagepull-registry-5b7fdfc565-vnhd5",
+            "detail": "Warning Failed (count 3): Failed to pull image \"registry.invalid/edap/demo:1.0\": ... Head \"https://registry.invalid/v2/edap/demo/manifests/1.0\": dial tcp: lookup registry.invalid on 192.168.65.254:53: no such host; Warning Failed: Error: ErrImagePull; Warning Failed: Error: ImagePullBackOff"
+          },
+          {
+            "source": "query_metrics: kube_pod_container_status_waiting_reason{namespace=\"faults\",pod=\"imagepull-registry-5b7fdfc565-vnhd5\"}",
+            "detail": "sample value 1.0 with reason=\"ErrImagePull\" at timestamp 1797760620000 (2026-12-20T09:57:00Z)"
+          },
+          {
+            "source": "k8s_describe: deployment faults/imagepull-registry",
+            "detail": "desired=1 current=1 ready=0 available=0 updated=1; condition Available=False reason=MinimumReplicasUnavailable message=Deployment does not have minimum availability."
+          },
+          {
+            "source": "k8s_describe: node aiops-worker",
+            "detail": "ready=True unschedulable=false; conditions MemoryPressure=False, DiskPressure=False, PIDPressure=False, Ready=True reason=KubeletReady"
+          },
+          {
+            "source": "runbooks/kubernetes/imagepullbackoff.md#Variant B: registry unreachable or authentication failure",
+            "detail": "Events contain `dial tcp ... i/o timeout`, `no such host`, `connection refused`, or `unauthorized` / `authentication required`. This is a network or credential problem, not a bad tag."
+          },
+          {
+            "source": "runbooks/kubernetes/imagepullbackoff.md#Variant B: registry unreachable or authentication failure > Resolution",
+            "detail": "Fix node egress/DNS, restore the registry, or repair the image pull secret. If the registry is intentionally unavailable, roll back to a cached image tag. Propose the change and require human approval; never print or exfiltrate pull secret contents."
+          },
+          {
+            "source": "runbooks/kubernetes/imagepullbackoff.md#Symptoms and alerts",
+            "detail": "The alert `KubePodImagePullFault` fires when `kube_pod_container_status_waiting_reason{reason=\"ImagePullBackOff\"} == 1`. Events contain `Failed to pull image`, `ErrImagePull`, or `ImagePullBackOff`."
+          }
+        ],
+        "suggestion": "Restore DNS resolution/egress from node aiops-worker to the registry host (or point the Deployment at a reachable/cached image tag) and then let the pod retry the pull.",
+        "actions": [
+          {
+            "action": "Fix node egress/DNS so that registry.invalid resolves from aiops-worker (or restore the registry endpoint), then allow the kubelet to retry the image pull.",
+            "target": "node/aiops-worker (DNS/egress) and registry.invalid",
+            "reason": "Events show 'lookup registry.invalid on 192.168.65.254:53: no such host', which is a DNS/registry-reachability failure per runbook Variant B.",
+            "requires_approval": true,
+            "operation": "",
+            "namespace": "",
+            "deployment": "",
+            "params": {}
+          },
+          {
+            "action": "If the registry is intentionally unavailable, update the Deployment faults/imagepull-registry to use a reachable or cached image tag and roll out the change.",
+            "target": "deployment faults/imagepull-registry",
+            "reason": "Runbook Variant B resolution allows rolling back to a cached image tag when the registry cannot be restored; the current image registry.invalid/edap/demo:1.0 is unresolvable.",
+            "requires_approval": true,
+            "operation": "",
+            "namespace": "",
+            "deployment": "",
+            "params": {}
+          }
+        ],
+        "requires_approval": true,
+        "summary": "Single alert KubePodImagePullFault for pod faults/imagepull-registry-5b7fdfc565-vnhd5 (container app). The pod is Pending with PodScheduled=True and container app waiting in ImagePullBackOff/ErrImagePull because the kubelet on aiops-worker cannot resolve registry.invalid (DNS 'no such host'), so Deployment faults/imagepull-registry has 0/1 ready replicas. Node aiops-worker is Ready with no pressure, ruling out a node failure, and the error is DNS resolution rather than 'manifest unknown', ruling out a bad tag (runbook Variant B). Remediation requires human approval and is a DNS/registry or image-tag change, so no structured executor operation is proposed."
+      },
+      "tool_log": [
+        {
+          "step": 1,
+          "tool": "query_metrics",
+          "args": {
+            "query": "kube_pod_container_status_waiting_reason{namespace=\"faults\",reason=\"ImagePullBackOff\"}"
+          },
+          "ok": true,
+          "result_chars": 53
+        },
+        {
+          "step": 1,
+          "tool": "search_runbook",
+          "args": {
+            "query": "Pod ImagePullBackOff ErrImagePull image pull failing registry"
+          },
+          "ok": true,
+          "result_chars": 4618
+        },
+        {
+          "step": 2,
+          "tool": "k8s_describe",
+          "args": {
+            "kind": "pod",
+            "namespace": "faults",
+            "name": "imagepull-registry-5b7fdfc565-vnhd5"
+          },
+          "ok": true,
+          "result_chars": 3339
+        },
+        {
+          "step": 2,
+          "tool": "k8s_events",
+          "args": {
+            "namespace": "faults",
+            "kind": "Pod",
+            "name": "imagepull-registry-5b7fdfc565-vnhd5",
+            "limit": 30
+          },
+          "ok": true,
+          "result_chars": 1542
+        },
+        {
+          "step": 3,
+          "tool": "k8s_describe",
+          "args": {
+            "kind": "deployment",
+            "namespace": "faults",
+            "name": "imagepull-registry"
+          },
+          "ok": true,
+          "result_chars": 1217
+        },
+        {
+          "step": 3,
+          "tool": "k8s_describe",
+          "args": {
+            "kind": "node",
+            "namespace": "",
+            "name": "aiops-worker"
+          },
+          "ok": true,
+          "result_chars": 1197
+        },
+        {
+          "step": 4,
+          "tool": "search_runbook",
+          "args": {
+            "query": "ImagePullBackOff registry unreachable authentication failure imagePullSecrets DNS no such host variant",
+            "top_k": 6
+          },
+          "ok": true,
+          "result_chars": 5081
+        },
+        {
+          "step": 4,
+          "tool": "query_metrics",
+          "args": {
+            "query": "kube_pod_container_status_waiting_reason{namespace=\"faults\",pod=\"imagepull-registry-5b7fdfc565-vnhd5\"}",
+            "time": "2026-12-20T09:57:00Z"
+          },
+          "ok": true,
+          "result_chars": 833
+        },
+        {
+          "step": 5,
+          "tool": "validate_runbook_citations",
+          "args": {
+            "citations": [
+              "runbooks/kubernetes/imagepullbackoff.md#Variant B: registry unreachable or authentication failure",
+              "runbooks/kubernetes/imagepullbackoff.md#Variant B: registry unreachable or authentication failure > Diagnosis steps",
+              "runbooks/kubernetes/imagepullbackoff.md#Variant B: registry unreachable or authentication failure > Resolution",
+              "runbooks/kubernetes/imagepullbackoff.md#Symptoms and alerts"
+            ],
+            "quotes": [
+              "Events contain dial tcp i/o timeout, no such host, connection refused, or unauthorized / authentication required. This is a network or credential problem, not a bad tag.",
+              "k8s_events capture the registry error; distinguish DNS/timeout/refused from manifest unknown. k8s_describe pod check imagePullSecrets and the image registry host. k8s_describe node confirm the node is healthy and ready.",
+              "Fix node egress/DNS, restore the registry, or repair the image pull secret. If the registry is intentionally unavailable, roll back to a cached image tag. Propose the change and require human approval.",
+              "The alert KubePodImagePullFault fires when kube_pod_container_status_waiting_reason{reason=\"ImagePullBackOff\"} == 1. Events contain Failed to pull image, ErrImagePull, or ImagePullBackOff."
+            ]
+          },
+          "ok": true,
+          "result_chars": 2649
+        }
+      ],
+      "step_count": 6,
+      "error": null
+    }
+  ],
+  "completed_at": "2026-12-20T09:56:48.906229Z"
+}

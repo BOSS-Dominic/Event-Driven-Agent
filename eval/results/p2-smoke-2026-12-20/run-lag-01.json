@@ -1,0 +1,200 @@
+{
+  "round": 1,
+  "scenario_id": "lag-01",
+  "arm": "agg_on_rag_on",
+  "aggregation": "on",
+  "rag": true,
+  "incident_count": 1,
+  "llm_calls": 7,
+  "elapsed_seconds": 10.16,
+  "incidents": [
+    {
+      "incident_id": "a5e40ccf-1a3e-5290-8198-2ea4c237c509",
+      "event_count": 1,
+      "window_start": "2026-12-20T09:55:00Z",
+      "window_seconds": 300,
+      "elapsed_seconds": 10.16,
+      "llm_calls": 7,
+      "diagnosis": {
+        "status": "diagnosed",
+        "root_cause": "The aggregator consumer group is alive (target up=1) but is a slow consumer on topic raw_events: total lag is 493 and growing at ~4.93/s while the aggregator processes only ~2.0 events/s, with lag spread evenly across all 3 partitions (117/105/142) and zero retries or dead letters, indicating a throughput deficit rather than a dead consumer, hot key, or downstream failure backoff.",
+        "confidence": 0.78,
+        "severity": "P2",
+        "evidence": [
+          {
+            "source": "query_metrics: sum(edap_consumer_lag{group=\"aggregator\",topic=\"raw_events\"})",
+            "detail": "value 493.0 (threshold is >100 per runbook)"
+          },
+          {
+            "source": "query_metrics: up{job=\"edap-go-services\",instance=\"host.docker.internal:9102\"}",
+            "detail": "value 1.0 — aggregator target is up, so this is not Variant B (consumer down)"
+          },
+          {
+            "source": "query_metrics: sum by (partition) (edap_consumer_lag{group=\"aggregator\",topic=\"raw_events\"})",
+            "detail": "partition 0=117, partition 1=105, partition 2=142 — lag spread across all partitions, not a single hot key"
+          },
+          {
+            "source": "query_metrics: sum(rate(edap_consumer_lag{group=\"aggregator\",topic=\"raw_events\"}[5m]))",
+            "detail": "value 4.928/s — lag is growing"
+          },
+          {
+            "source": "query_metrics: sum by (outcome) (rate(edap_aggregator_events_processed_total[5m]))",
+            "detail": "processed=1.996/s, suppressed=0.028/s — processing rate below the lag growth rate"
+          },
+          {
+            "source": "query_metrics: sum by (__name__) ({__name__=~\"edap_aggregator.*|edap_redis.*|edap_dlq.*\"})",
+            "detail": "edap_aggregator_retries_total=0, edap_aggregator_dead_letters_total=0, edap_aggregator_lag_poll_errors_total=4 — no retry backoff or DLQ growth"
+          },
+          {
+            "source": "k8s_logs: namespace=faults pod=aggregator",
+            "detail": "NOT_FOUND: get pod logs: not found — aggregator is a host-run Compose service, so pod logs are unavailable"
+          },
+          {
+            "source": "runbooks/kafka/consumer-lag.md#Variant A: slow consumer",
+            "detail": "The aggregator is alive and committing offsets, but processing is slower than the incoming event rate. The lag climbs while the consumer is running. Causes include a burst of events, slow Redis/Kafka operations, retry backoff on downstream failures, or CPU throttling of the aggregator."
+          },
+          {
+            "source": "runbooks/kafka/consumer-lag.md#Symptoms and alerts",
+            "detail": "The alert KubeKafkaConsumerLagFault fires when sum(edap_consumer_lag{group=\"aggregator\",topic=\"raw_events\"}) > 100 for 30 seconds. Liveness first (required): query up{job=\"edap-go-services\",instance=\"host.docker.internal:9102\"}."
+          }
+        ],
+        "suggestion": "Confirm the aggregator's CPU/Redis latency and incoming event rate, then mitigate the throughput deficit (e.g. increase aggregator processing capacity or scale consumers) since retries and dead letters are zero.",
+        "actions": [
+          {
+            "action": "Inspect aggregator host logs (docker logs) and CPU throttling / Redis latency for the aggregator service to pinpoint why processing is ~2 events/s.",
+            "target": "aggregator (host-run Compose service, instance host.docker.internal:9102)",
+            "reason": "k8s_logs returned NOT_FOUND because the aggregator is not a pod; the runbook's diagnosis step 3 requires host logs to distinguish burst vs slow Redis/Kafka vs CPU throttling.",
+            "requires_approval": true,
+            "operation": "",
+            "namespace": "",
+            "deployment": "",
+            "params": {}
+          },
+          {
+            "action": "Compare the gateway produced rate against the aggregator processed rate over the last 15m to determine whether this is an event burst or a sustained processing slowdown.",
+            "target": "edap_gateway_events_produced_total vs edap_aggregator_events_processed_total",
+            "reason": "Lag is growing at ~4.93/s while processing is ~2.0/s; the produced-rate query returned no data, so the incoming rate is still unconfirmed.",
+            "requires_approval": true,
+            "operation": "",
+            "namespace": "",
+            "deployment": "",
+            "params": {}
+          },
+          {
+            "action": "If the deficit is capacity-related, increase aggregator processing capacity (more consumer instances/partitions or higher CPU allocation) and monitor lag until it returns below 100.",
+            "target": "aggregator consumer group on topic raw_events",
+            "reason": "Variant A slow consumer with lag spread evenly across all 3 partitions and zero retries/dead letters points to insufficient processing throughput.",
+            "requires_approval": true,
+            "operation": "",
+            "namespace": "",
+            "deployment": "",
+            "params": {}
+          }
+        ],
+        "requires_approval": true,
+        "summary": "Single alert KubeKafkaConsumerLagFault (1 event, no correlated group) for group=aggregator topic=raw_events with total lag 493, above the >100 threshold. The aggregator target is up (up=1), lag is spread across all 3 partitions (117/105/142), lag is growing at ~4.93/s while processing is ~2.0/s, and retries/dead letters are 0 — matching runbook Variant A (slow consumer) rather than a dead consumer or hot key. Severity P2: degraded consumption with a growing backlog but the consumer is alive and processing."
+      },
+      "tool_log": [
+        {
+          "step": 1,
+          "tool": "search_runbook",
+          "args": {
+            "query": "Kafka consumer lag high aggregator group topic raw_events",
+            "category": "kafka",
+            "incident_id": "a5e40ccf-1a3e-5290-8198-2ea4c237c509"
+          },
+          "ok": true,
+          "result_chars": 5028
+        },
+        {
+          "step": 1,
+          "tool": "query_metrics",
+          "args": {
+            "query": "sum(edap_consumer_lag{group=\"aggregator\",topic=\"raw_events\"})"
+          },
+          "ok": true,
+          "result_chars": 159
+        },
+        {
+          "step": 2,
+          "tool": "query_metrics",
+          "args": {
+            "query": "up{job=\"edap-go-services\",instance=\"host.docker.internal:9102\"}"
+          },
+          "ok": true,
+          "result_chars": 325
+        },
+        {
+          "step": 2,
+          "tool": "query_metrics",
+          "args": {
+            "query": "sum by (partition) (edap_consumer_lag{group=\"aggregator\",topic=\"raw_events\"})"
+          },
+          "ok": true,
+          "result_chars": 477
+        },
+        {
+          "step": 3,
+          "tool": "query_metrics",
+          "args": {
+            "query": "sum by (outcome) (rate(edap_aggregator_events_processed_total[5m]))"
+          },
+          "ok": true,
+          "result_chars": 419
+        },
+        {
+          "step": 3,
+          "tool": "query_metrics",
+          "args": {
+            "query": "sum(rate(edap_consumer_lag{group=\"aggregator\",topic=\"raw_events\"}[5m]))"
+          },
+          "ok": true,
+          "result_chars": 185
+        },
+        {
+          "step": 4,
+          "tool": "k8s_logs",
+          "args": {
+            "namespace": "faults",
+            "pod": "aggregator",
+            "tail_lines": 100
+          },
+          "ok": true,
+          "result_chars": 65
+        },
+        {
+          "step": 4,
+          "tool": "query_metrics",
+          "args": {
+            "query": "sum by (__name__) ({__name__=~\"edap_aggregator.*|edap_redis.*|edap_dlq.*\"})"
+          },
+          "ok": true,
+          "result_chars": 1803
+        },
+        {
+          "step": 5,
+          "tool": "query_metrics",
+          "args": {
+            "query": "sum(rate(edap_aggregator_events_processed_total[5m])) and sum(rate(edap_gateway_events_produced_total[5m]))"
+          },
+          "ok": true,
+          "result_chars": 187
+        },
+        {
+          "step": 5,
+          "tool": "search_runbook",
+          "args": {
+            "query": "consumer lag slow consumer burst of events incoming event rate exceeds processing capacity remediation",
+            "category": "kafka",
+            "incident_id": "a5e40ccf-1a3e-5290-8198-2ea4c237c509"
+          },
+          "ok": true,
+          "result_chars": 5118
+        }
+      ],
+      "step_count": 6,
+      "error": null
+    }
+  ],
+  "completed_at": "2026-12-20T09:59:56.502500Z"
+}

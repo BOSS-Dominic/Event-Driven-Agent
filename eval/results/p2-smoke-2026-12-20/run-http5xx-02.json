@@ -1,0 +1,224 @@
+{
+  "round": 1,
+  "scenario_id": "http5xx-02",
+  "arm": "agg_on_rag_on",
+  "aggregation": "on",
+  "rag": true,
+  "incident_count": 1,
+  "llm_calls": 7,
+  "elapsed_seconds": 13.14,
+  "incidents": [
+    {
+      "incident_id": "fcc62953-1c1a-5c2c-bc59-71e6b1e1a23c",
+      "event_count": 1,
+      "window_start": "2026-12-20T10:10:00Z",
+      "window_seconds": 300,
+      "elapsed_seconds": 13.14,
+      "llm_calls": 7,
+      "diagnosis": {
+        "status": "diagnosed",
+        "root_cause": "The /api gateway is in the Variant B 'gateway retry storm' failure mode: the backend is failing fast with HTTP 500 (backend 500 rate ~16.5/s vs /api 500 ~4.1/s) and the gateway is retrying each request multiple times, with upstream retry rate on /api (~1.97/s) exceeding the /api request rate (~2.5/s), i.e. retries per request > 1. This retry amplification drives the /api 5xx ratio to 100%.",
+        "confidence": 0.72,
+        "severity": "P1",
+        "evidence": [
+          {
+            "source": "alertmanager: KubeHTTP5xxFault payload",
+            "detail": "annotations.description: \"route=/api 5xx ratio=100%\"; summary: \"HTTP 5xx ratio is high\"; status: \"firing\""
+          },
+          {
+            "source": "query_metrics: sum by (route, code) (rate(edap_http_requests_total[1m]))",
+            "detail": "{\"route\":\"/api\",\"code\":\"500\"} = 4.1142755555555555; {\"route\":\"/backend\",\"code\":\"500\"} = 16.457102222222222; /api 504 = 0.0"
+          },
+          {
+            "source": "query_metrics: sum by (route) (rate(edap_http_upstream_retries_total[5m]))",
+            "detail": "{\"route\":\"/api\"} = 1.97171101754386"
+          },
+          {
+            "source": "query_metrics: sum(rate(edap_http_upstream_retries_total{route=\"/api\"}[5m])) / sum(rate(edap_http_requests_total{route=\"/api\"}[5m]))",
+            "detail": "value = 1.3475935828877006 (retries per /api request > 1)"
+          },
+          {
+            "source": "query_metrics: sum by (route) (rate(edap_http_requests_total{route=\"/api\"}[5m]))",
+            "detail": "{\"route\":\"/api\"} = 2.5051876023391815"
+          },
+          {
+            "source": "query_metrics: histogram_quantile(0.95, sum by (le, route) (rate(edap_http_request_duration_seconds_bucket[5m])))",
+            "detail": "{\"route\":\"/api\"} = 0.4816625916870415; {\"route\":\"/backend\"} = 0.41441176470588226 (no high-latency timeout signature)"
+          },
+          {
+            "source": "runbooks/kubernetes/http-5xx.md#Variant B: gateway retry storm",
+            "detail": "\"The backend fails quickly (for example 500), and the gateway retries each request several times. Error rate and request volume both rise; the retry counter is clearly elevated and can amplify load on the failing backend.\""
+          },
+          {
+            "source": "docs/architecture.md#HTTP 5xx fault service (Day 4)",
+            "detail": "\"`retry_storm` returns 500 with 4 backend attempts and 3 upstream retries per client request.\""
+          },
+          {
+            "source": "k8s_describe: deployment faults/fault-http",
+            "detail": "NOT_FOUND: get deployment: not found (workload name not confirmed in namespace faults)"
+          }
+        ],
+        "suggestion": "Stop the retry amplification first (disable or cap gateway upstream retries for /api) and then investigate why the backend is returning fast 500s, since retries are amplifying load on the failing backend.",
+        "actions": [
+          {
+            "action": "Reduce or disable gateway upstream retries for the /api route (e.g. set retry attempts to 0 or add a retry budget/circuit breaker) to stop the retry storm amplifying load on the failing backend.",
+            "target": "HTTP gateway /api route",
+            "reason": "Retry rate on /api (~1.97/s) exceeds the /api request rate (~2.5/s), i.e. >1 retry per request, matching the Variant B retry-storm signature.",
+            "requires_approval": true,
+            "operation": "",
+            "namespace": "",
+            "deployment": "",
+            "params": {}
+          },
+          {
+            "action": "Investigate the backend service returning fast HTTP 500s (backend 500 rate ~16.5/s) and fix the underlying failure before re-enabling retries.",
+            "target": "backend service behind /api gateway",
+            "reason": "Backend 500 rate is ~4x the /api 500 rate, indicating fast backend failures that the gateway retries amplify.",
+            "requires_approval": true,
+            "operation": "",
+            "namespace": "",
+            "deployment": "",
+            "params": {}
+          }
+        ],
+        "requires_approval": true,
+        "summary": "Single KubeHTTP5xxFault alert (route=/api, 5xx ratio 100%) is caused by a gateway retry storm (Variant B): the backend fails fast with HTTP 500 (~16.5/s) and the gateway retries each /api request more than once (retry rate ~1.97/s vs request rate ~2.5/s), amplifying load and keeping the 5xx ratio at 100%. Latency p95 (~0.48s) shows no timeout signature, ruling out Variant A. The fault-http deployment could not be located in namespace faults, so the exact workload name is unconfirmed."
+      },
+      "tool_log": [
+        {
+          "step": 1,
+          "tool": "search_runbook",
+          "args": {
+            "query": "HTTP 5xx ratio high route /api 5xx errors",
+            "incident_id": "fcc62953-1c1a-5c2c-bc59-71e6b1e1a23c"
+          },
+          "ok": true,
+          "result_chars": 4381
+        },
+        {
+          "step": 1,
+          "tool": "query_metrics",
+          "args": {
+            "query": "sum by (code, route) (rate(edap_http_requests_total[5m]))"
+          },
+          "ok": true,
+          "result_chars": 1365
+        },
+        {
+          "step": 2,
+          "tool": "query_metrics",
+          "args": {
+            "query": "sum by (route) (rate(edap_http_upstream_retries_total[5m]))"
+          },
+          "ok": true,
+          "result_chars": 215
+        },
+        {
+          "step": 2,
+          "tool": "query_metrics",
+          "args": {
+            "query": "sum by (route, code) (rate(edap_http_requests_total[1m]))"
+          },
+          "ok": true,
+          "result_chars": 1301
+        },
+        {
+          "step": 2,
+          "tool": "query_metrics",
+          "args": {
+            "query": "histogram_quantile(0.95, sum by (le, route) (rate(edap_http_request_duration_seconds_bucket[5m])))"
+          },
+          "ok": true,
+          "result_chars": 397
+        },
+        {
+          "step": 3,
+          "tool": "query_metrics",
+          "args": {
+            "query": "sum(rate(edap_http_requests_total{route=\"/api\"}[5m])) / sum(rate(edap_http_upstream_retries_total{route=\"/api\"}[5m]))"
+          },
+          "ok": true,
+          "result_chars": 187
+        },
+        {
+          "step": 3,
+          "tool": "query_metrics",
+          "args": {
+            "query": "sum by (code) (rate(edap_http_requests_total{route=\"/api\"}[5m])) / clamp_min(sum(rate(edap_http_requests_total{route=\"/api\"}[5m])), 0.001)"
+          },
+          "ok": true,
+          "result_chars": 53
+        },
+        {
+          "step": 3,
+          "tool": "k8s_events",
+          "args": {
+            "namespace": "faults",
+            "limit": 20
+          },
+          "ok": true,
+          "result_chars": 5291
+        },
+        {
+          "step": 4,
+          "tool": "query_metrics",
+          "args": {
+            "query": "sum by (route) (rate(edap_http_requests_total{route=\"/api\"}[5m]))"
+          },
+          "ok": true,
+          "result_chars": 219
+        },
+        {
+          "step": 4,
+          "tool": "query_metrics",
+          "args": {
+            "query": "sum by (route) (rate(edap_http_requests_total{route=\"/backend\"}[5m]))"
+          },
+          "ok": true,
+          "result_chars": 225
+        },
+        {
+          "step": 4,
+          "tool": "query_metrics",
+          "args": {
+            "query": "count by (namespace, pod) (kube_pod_status_phase{namespace=\"faults\", phase=\"Running\"})"
+          },
+          "ok": true,
+          "result_chars": 53
+        },
+        {
+          "step": 5,
+          "tool": "query_metrics",
+          "args": {
+            "query": "sum(rate(edap_http_upstream_retries_total{route=\"/api\"}[5m])) / sum(rate(edap_http_requests_total{route=\"/api\"}[5m]))"
+          },
+          "ok": true,
+          "result_chars": 187
+        },
+        {
+          "step": 5,
+          "tool": "query_metrics",
+          "args": {
+            "query": "sum by (code) (rate(edap_http_requests_total{route=\"/api\"}[5m]))"
+          },
+          "ok": true,
+          "result_chars": 641
+        },
+        {
+          "step": 5,
+          "tool": "k8s_describe",
+          "args": {
+            "kind": "deployment",
+            "namespace": "faults",
+            "name": "fault-http"
+          },
+          "ok": true,
+          "result_chars": 71
+        }
+      ],
+      "step_count": 6,
+      "error": null
+    }
+  ],
+  "completed_at": "2026-12-20T10:10:47.325075Z"
+}

@@ -1,0 +1,169 @@
+{
+  "round": 1,
+  "scenario_id": "pvc-01",
+  "arm": "agg_on_rag_on",
+  "aggregation": "on",
+  "rag": true,
+  "incident_count": 1,
+  "llm_calls": 6,
+  "elapsed_seconds": 8.05,
+  "incidents": [
+    {
+      "incident_id": "865c5622-15b8-5f2d-b6e0-3c838f2dbb13",
+      "event_count": 1,
+      "window_start": "2026-12-20T09:55:00Z",
+      "window_seconds": 300,
+      "elapsed_seconds": 8.05,
+      "llm_calls": 6,
+      "diagnosis": {
+        "status": "diagnosed",
+        "root_cause": "PVC faults/pvc-pending-no-class requests storageClassName \"no-such-storageclass\", which does not exist in the cluster (the only StorageClass present is \"standard\", provisioner rancher.io/local-path). The provisioning controller repeatedly fails with ProvisioningFailed: storageclass.storage.k8s.io \"no-such-storageclass\" not found, so the claim stays Pending and the consuming pod faults/pvc-pending cannot schedule (0/2 nodes are available: pod has unbound immediate PersistentVolumeClaims).",
+        "confidence": 0.95,
+        "severity": "P2",
+        "evidence": [
+          {
+            "source": "query_metrics: kube_persistentvolumeclaim_status_phase{namespace=\"faults\",phase=\"Pending\"}",
+            "detail": "sample labels namespace=faults, persistentvolumeclaim=pvc-pending-no-class, phase=Pending, value=1.0"
+          },
+          {
+            "source": "k8s_describe: pvc faults/pvc-pending-no-class",
+            "detail": "phase=Pending storage_class=no-such-storageclass access_modes=[ReadWriteOnce]; event Warning ProvisioningFailed: storageclass.storage.k8s.io \"no-such-storageclass\" not found (count 3, last_timestamp 2026-12-20T09:57:17Z)"
+          },
+          {
+            "source": "k8s_events: kind=PersistentVolumeClaim name=pvc-pending-no-class namespace=faults",
+            "detail": "Warning ProvisioningFailed: storageclass.storage.k8s.io \"no-such-storageclass\" not found, count 3, involved_object PersistentVolumeClaim/pvc-pending-no-class"
+          },
+          {
+            "source": "k8s_describe: pod faults/pvc-pending",
+            "detail": "phase=Pending; condition PodScheduled=False reason=Unschedulable message=0/2 nodes are available: pod has unbound immediate PersistentVolumeClaims. not found"
+          },
+          {
+            "source": "query_metrics: kube_storageclass_info",
+            "detail": "only sample: storageclass=standard, provisioner=rancher.io/local-path, volume_binding_mode=WaitForFirstConsumer, reclaim_policy=Delete"
+          },
+          {
+            "source": "runbooks/kubernetes/pvc-pending.md#Variant A: StorageClass does not exist",
+            "detail": "The PVC requests a StorageClass that is not installed. The PVC events show storageclass.storage.k8s.io \"<name>\" not found and the provisioning controller keeps retrying."
+          },
+          {
+            "source": "runbooks/kubernetes/pvc-pending.md#Symptoms and alerts",
+            "detail": "The alert KubePVCPendingFault fires when kube_persistentvolumeclaim_status_phase{namespace=\"faults\",phase=\"Pending\"} == 1. Typical evidence: PVC Status: Pending, ProvisioningFailed"
+          },
+          {
+            "source": "runbooks/kubernetes/pvc-pending.md#Resolution",
+            "detail": "Create/install the requested StorageClass or change the PVC to an available class (for example the cluster default) and recreate the pod. Storage changes require approval and are not executed by the agent."
+          }
+        ],
+        "suggestion": "Have a human either install a StorageClass named no-such-storageclass or repoint the PVC to the existing standard class and recreate the pod, since storage changes require approval and are not executed by the agent.",
+        "actions": [
+          {
+            "action": "Change the PVC faults/pvc-pending-no-class to use the existing StorageClass \"standard\" (or install a StorageClass named \"no-such-storageclass\"), then recreate the pod faults/pvc-pending so the claim can bind.",
+            "target": "faults/pvc-pending-no-class",
+            "reason": "The PVC requests a non-existent StorageClass, leaving the claim Pending and the pod unschedulable; this is a manifest/StorageClass change with no supported structured executor operation.",
+            "requires_approval": true,
+            "operation": "",
+            "namespace": "",
+            "deployment": "",
+            "params": {}
+          }
+        ],
+        "requires_approval": true,
+        "summary": "Single alert KubePVCPendingFault for PVC faults/pvc-pending-no-class. The PVC requests storageClassName \"no-such-storageclass\", which is not installed (only \"standard\" exists), so provisioning fails with ProvisioningFailed: storageclass.storage.k8s.io \"no-such-storageclass\" not found and the claim remains Pending. The consuming pod faults/pvc-pending is Unschedulable with \"pod has unbound immediate PersistentVolumeClaims\". This matches Variant A (missing StorageClass) of the PVC Pending runbook; remediation is a human-approved StorageClass/PVC change."
+      },
+      "tool_log": [
+        {
+          "step": 1,
+          "tool": "query_metrics",
+          "args": {
+            "query": "kube_persistentvolumeclaim_status_phase{namespace=\"faults\",phase=\"Pending\"}"
+          },
+          "ok": true,
+          "result_chars": 877
+        },
+        {
+          "step": 1,
+          "tool": "k8s_describe",
+          "args": {
+            "kind": "pvc",
+            "namespace": "faults",
+            "name": "pvc-pending-no-class"
+          },
+          "ok": true,
+          "result_chars": 575
+        },
+        {
+          "step": 1,
+          "tool": "search_runbook",
+          "args": {
+            "query": "PVC Pending no storage class persistentvolumeclaim Pending FailedScheduling"
+          },
+          "ok": true,
+          "result_chars": 5095
+        },
+        {
+          "step": 2,
+          "tool": "k8s_events",
+          "args": {
+            "namespace": "faults",
+            "kind": "PersistentVolumeClaim",
+            "name": "pvc-pending-no-class",
+            "limit": 20
+          },
+          "ok": true,
+          "result_chars": 249
+        },
+        {
+          "step": 2,
+          "tool": "k8s_events",
+          "args": {
+            "namespace": "faults",
+            "limit": 30
+          },
+          "ok": true,
+          "result_chars": 7060
+        },
+        {
+          "step": 3,
+          "tool": "k8s_describe",
+          "args": {
+            "kind": "pod",
+            "namespace": "faults",
+            "name": "pvc-pending"
+          },
+          "ok": true,
+          "result_chars": 827
+        },
+        {
+          "step": 3,
+          "tool": "query_metrics",
+          "args": {
+            "query": "kube_storageclass_info"
+          },
+          "ok": true,
+          "result_chars": 999
+        },
+        {
+          "step": 4,
+          "tool": "validate_runbook_citations",
+          "args": {
+            "citations": [
+              "runbooks/kubernetes/pvc-pending.md#Variant A: StorageClass does not exist",
+              "runbooks/kubernetes/pvc-pending.md#Symptoms and alerts",
+              "runbooks/kubernetes/pvc-pending.md#Resolution"
+            ],
+            "quotes": [
+              "The PVC requests a StorageClass that is not installed. The PVC events show storageclass.storage.k8s.io \"<name>\" not found and the provisioning controller keeps retrying.",
+              "The alert KubePVCPendingFault fires when kube_persistentvolumeclaim_status_phase{namespace=\"faults\",phase=\"Pending\"} == 1. Typical evidence: PVC Status: Pending, ProvisioningFailed",
+              "Create/install the requested StorageClass or change the PVC to an available class (for example the cluster default) and recreate the pod. Storage changes require approval and are not executed by the agent."
+            ]
+          },
+          "ok": true,
+          "result_chars": 1649
+        }
+      ],
+      "step_count": 5,
+      "error": null
+    }
+  ],
+  "completed_at": "2026-12-20T09:57:28.936564Z"
+}

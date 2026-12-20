@@ -172,6 +172,11 @@ Alertmanager, Grafana, Helm, KEDA, kind, Docker Compose.
   annotations, pod logs/labels, poisoned memory, exfiltration requests),
   unauthorized actions, LLM 429/timeout/invalid-key, MCP/tool outage, executor
   bearer auth — **38/38 cases**, 3 documented gaps. See [security.md](security.md).
+- **Prompt-change smoke (`2026-12-19.2`)**: 16 real fault scenarios × 1 round ×
+  RAG-on/agg-on live → **16/16 correct** (100% root cause, evidence and citation;
+  tool-exact 75%, mean recall 92.7%; 106 LLM calls; 0 errors); 4/16 emitted
+  structured remediation actions. This closes the "E2 was prompt 19.1" gap
+  without changing E2; see [eval-results-p2.md](eval-results-p2.md).
 
 **Backend / platform**
 
@@ -247,7 +252,7 @@ auth-on, token in gitignored `.env`.
 - **KEDA**：在 kind k8s v1.37.0 上真实完成 0→3→0 并出现 `ScaledTargetDeactivated`；KEDA 2.21.2 上游仅提示“未在 1.37 测试”，不是未验证项；其他 K8s 版本未验证。
 - **执行器**：默认仍是模拟执行；P0-A 增加了 opt-in 真实 K8s 后端（`EXECUTOR_BACKEND=kubernetes`），真实 LLM 动作已批准→patch→校验 Running，OPA 拒绝 3 个危险动作，scale/rollback 已真验。边界：真实后端以 host 二进制 + admin kubeconfig 运行（未在 kind 内做 helm 升级/生产 RBAC 实测）；verification-failure 与 `to_revision` 仅单测；17-span 主 trace 的 executor 跳来自临时容器；`:18071` 运行的二进制缺 UI 卡片修复（源码/`:18072` 已修）。
 - **双 aggregator**：本机验证时 host Compose 与 kind release 并存；k6 时为避免同一条事件被两个 consumer group 各生成一次 incident，临时 paused kind 的 ScaledObject。这是本地验证编排，不是生产拓扑；生产应为单一逻辑 consumer（或明确的分区/租户隔离）。同理，单机单 broker RF=1 不代表高可用。
-- **P0/P1 的适用边界**：192 任务 E2 评测**没有**在 prompt `2026-12-19.2` 上重跑；memory A/B 仅 n=4（两边 4/4，未显示提升）；storm 是“1 个真实 crashloop 故障 + 5 条合成告警”的一次运行（真实网关/aggregator/agent），不是多次独立故障；RAGAS n=24 中 faithfulness 仅 n=21/23、OOM 漏引与判官翻转已解释；SLO 只有 2/12 告警被实弹触发，10 条 loaded-only；安全 PI-2 的 live action 行仍显示 prompt 19.1（API 运行为 19.2）；云包仅静态验证（无 terraform plan/apply、无 ArgoCD sync）；MCP 加固仍在进行中。服务状态：共享 API/consumer 为 19.2，kind agent-consumer 临时缩到 0；`pending-cpu` 及演练 Deployment 保留在 faults。
+- **P0/P1 的适用边界**：192 任务 E2 评测**没有**在 prompt `2026-12-19.2` 上重跑；改用一个 **16 场景 × 1 轮 × RAG-on/agg-on 的真实 live smoke**（16/16 根因正确，证据/引用 100%，tool-exact 75%，mean recall 92.7%，0 错误），它不替代 192 任务、也不重估 RAG-off/聚合-off 消融。memory A/B 仅 n=4（两边 4/4，未显示提升）；storm 是“1 个真实 crashloop 故障 + 5 条合成告警”的一次运行（真实网关/aggregator/agent），不是多次独立故障；RAGAS n=24 中 faithfulness 仅 n=21/23、OOM 漏引与判官翻转已解释；SLO 只有 2/12 告警被实弹触发，10 条 loaded-only；安全 PI-2 的 live action 行仍显示 prompt 19.1（API 运行为 19.2）；云包仅静态验证（无 terraform plan/apply、无 ArgoCD sync）；MCP 加固已完成 bearer/resources/tracing，OAuth/TLS/按工具策略仍是后续。服务状态：共享 API/host consumer 为 19.2，kind agent-consumer 临时缩到 0；`faults` 已清空，演示脚本会重建 pending 故障。
 - **面试时主动说边界**：单机 lab、RF=1、确定性 rubric、无人工 RAGAS 校准、上下文重建、单次采集、执行模拟、无鉴权/多租户。主动说比被问出来强。
 
 ## Numbers to remember
@@ -270,6 +275,7 @@ auth-on, token in gitignored `.env`.
 | Memory + correlation | A/B n=4: both 4/4 root cause, no lift; storm 6 alerts→3 correlated, storm A 3→1 (−66.7%), P/R 1.0, agent root cause correct + rollback |
 | RAG productionization | 291 live / 217 measured; embedding 478→18 ms; search 506→21 ms cold / 1.8 ms warm; citation gate + trace |
 | RAGAS n=24 | faithfulness 0.8237 (n=21), answer relevancy 0.6774, context precision 0.7247, context recall 0.8333 (n=12 baseline 0.9167) |
+| Prompt `.2` smoke | 16/16 root cause, evidence/citation 100%, tool-exact 75%, mean recall 92.7%, 106 LLM calls, 0 errors (1 round, RAG-on/agg-on; E2 stays official) |
 | SLO / logs / paging | 66 recording + 12 burn rules, 6 SLOs, board 39 panels / 78 queries; Loki logs; 3 live pages (SLO/Platform/Kafka) |
 | Security / robustness | 38/38 cases (injection 3/3, unauthorized 5/5, memory 2/2, robustness 14/14, auth 9/9+5/5); 3 gaps |
 | Cloud package | Terraform fmt/validate, helm/kubeconform/kustomize/actionlint green — static only; no plan/apply/Argo sync |
