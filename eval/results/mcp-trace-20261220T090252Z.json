@@ -1,0 +1,488 @@
+{
+  "generated_at": "2026-12-20T09:02:52.908624+00:00",
+  "label": "mcp-hardening-18069",
+  "url": "http://127.0.0.1:18069/mcp",
+  "auth_token_present": true,
+  "auth_env": "MCP_AUTH_TOKEN",
+  "tempo_url": "http://127.0.0.1:3200",
+  "trace_id": "e5dba8a21005d0a900ea8cd1ea81d3e7",
+  "parent_span_id": "36ab13a1d001d971",
+  "traceparents": {
+    "parent": "00-e5dba8a21005d0a900ea8cd1ea81d3e7-36ab13a1d001d971-03",
+    "agent": "00-e5dba8a21005d0a900ea8cd1ea81d3e7-74059cfc7a55f47e-03"
+  },
+  "calls": {
+    "meta_traceparent": {
+      "is_error": false,
+      "recommended_replicas": 15,
+      "traceparent_sent": "00-e5dba8a21005d0a900ea8cd1ea81d3e7-36ab13a1d001d971-03"
+    },
+    "header_traceparent": {
+      "is_error": false,
+      "recommended_replicas": 15,
+      "traceparent_sent": "00-e5dba8a21005d0a900ea8cd1ea81d3e7-36ab13a1d001d971-03"
+    },
+    "resource_read": {
+      "uri": "edap://runbooks/kubernetes/pod-pending.md",
+      "chars": 3660,
+      "has_heading": true
+    },
+    "prompt_get": {
+      "name": "triage_incident",
+      "chars": 1146,
+      "has_alertname": true
+    },
+    "agent_adapter": {
+      "ok": true,
+      "tool_count": 8,
+      "traceparent_sent": "00-e5dba8a21005d0a900ea8cd1ea81d3e7-74059cfc7a55f47e-03"
+    }
+  },
+  "tempo_http_status": 200,
+  "gaps": [
+    "Go tool-service is not instrumented: no Go server span or downstream span exists; the trace ends at the Python gRPC client span (grpc.toolservice.<RPC>). The traceparent is still injected into gRPC metadata (proven by python/tests/test_mcp_trace.py and the metadata assertions there).",
+    "Our MCP server spans cover tools/call, resources/read and prompts/get. initialize/tools/list/resources/list/prompts/list are not parented by our middleware; FastMCP's own native spans (tools/call <name>, resources/read, prompts/get, tools/list) appear as children in the same trace where a traceparent was supplied, and tools/list (adapter tool discovery) starts a separate root trace because discovery carries no per-call traceparent."
+  ],
+  "tempo": {
+    "span_count": 15,
+    "services": [
+      "edap-mcp-auth",
+      "edap-mcp-client"
+    ],
+    "span_names": [
+      "agent.trace.test",
+      "grpc.toolservice.CalculateCapacity",
+      "mcp.prompt.triage_incident",
+      "mcp.resource.read",
+      "mcp.test.parent",
+      "mcp.tool.calculate_capacity",
+      "prompts/get triage_incident",
+      "resources/read",
+      "tools/call calculate_capacity"
+    ],
+    "edges": [
+      {
+        "child": "edap-mcp-auth mcp.tool.calculate_capacity",
+        "child_span_id": "0814f8f4d8ad7156",
+        "parent": "edap-mcp-client mcp.test.parent",
+        "parent_span_id": "36ab13a1d001d971"
+      },
+      {
+        "child": "edap-mcp-auth grpc.toolservice.CalculateCapacity",
+        "child_span_id": "d9623af339b5de45",
+        "parent": "edap-mcp-auth tools/call calculate_capacity",
+        "parent_span_id": "c7f1d8998e168471"
+      },
+      {
+        "child": "edap-mcp-auth tools/call calculate_capacity",
+        "child_span_id": "c7f1d8998e168471",
+        "parent": "edap-mcp-auth mcp.tool.calculate_capacity",
+        "parent_span_id": "0814f8f4d8ad7156"
+      },
+      {
+        "child": "edap-mcp-auth grpc.toolservice.CalculateCapacity",
+        "child_span_id": "1b33c3ca978d9ca7",
+        "parent": "edap-mcp-auth tools/call calculate_capacity",
+        "parent_span_id": "36898ef7aec0aff7"
+      },
+      {
+        "child": "edap-mcp-auth mcp.tool.calculate_capacity",
+        "child_span_id": "278642703cda0eb8",
+        "parent": "edap-mcp-client mcp.test.parent",
+        "parent_span_id": "36ab13a1d001d971"
+      },
+      {
+        "child": "edap-mcp-auth tools/call calculate_capacity",
+        "child_span_id": "36898ef7aec0aff7",
+        "parent": "edap-mcp-auth mcp.tool.calculate_capacity",
+        "parent_span_id": "278642703cda0eb8"
+      },
+      {
+        "child": "edap-mcp-auth mcp.resource.read",
+        "child_span_id": "a888841ade3723f3",
+        "parent": "edap-mcp-client mcp.test.parent",
+        "parent_span_id": "36ab13a1d001d971"
+      },
+      {
+        "child": "edap-mcp-auth resources/read",
+        "child_span_id": "456712a14a243539",
+        "parent": "edap-mcp-auth mcp.resource.read",
+        "parent_span_id": "a888841ade3723f3"
+      },
+      {
+        "child": "edap-mcp-auth mcp.prompt.triage_incident",
+        "child_span_id": "03e6c3a3d6dedc3c",
+        "parent": "edap-mcp-client mcp.test.parent",
+        "parent_span_id": "36ab13a1d001d971"
+      },
+      {
+        "child": "edap-mcp-auth prompts/get triage_incident",
+        "child_span_id": "8a75a36a32568188",
+        "parent": "edap-mcp-auth mcp.prompt.triage_incident",
+        "parent_span_id": "03e6c3a3d6dedc3c"
+      },
+      {
+        "child": "edap-mcp-client agent.trace.test",
+        "child_span_id": "74059cfc7a55f47e",
+        "parent": "edap-mcp-client mcp.test.parent",
+        "parent_span_id": "36ab13a1d001d971"
+      },
+      {
+        "child": "edap-mcp-auth mcp.tool.calculate_capacity",
+        "child_span_id": "bccdd435c88d10a2",
+        "parent": "edap-mcp-client agent.trace.test",
+        "parent_span_id": "74059cfc7a55f47e"
+      },
+      {
+        "child": "edap-mcp-auth tools/call calculate_capacity",
+        "child_span_id": "78286882ec3f128f",
+        "parent": "edap-mcp-auth mcp.tool.calculate_capacity",
+        "parent_span_id": "bccdd435c88d10a2"
+      },
+      {
+        "child": "edap-mcp-auth grpc.toolservice.CalculateCapacity",
+        "child_span_id": "5f36d12d49d698ee",
+        "parent": "edap-mcp-auth tools/call calculate_capacity",
+        "parent_span_id": "78286882ec3f128f"
+      }
+    ],
+    "spans": [
+      {
+        "service": "edap-mcp-client",
+        "name": "mcp.test.parent",
+        "span_id": "36ab13a1d001d971",
+        "parent_span_id": "",
+        "kind": "SPAN_KIND_INTERNAL",
+        "start_time_unix_nano": 1797757370357586800,
+        "duration_ms": 1512.26,
+        "attributes": {
+          "edap.test.role": "parent",
+          "mcp.url": "http://127.0.0.1:18069/mcp"
+        }
+      },
+      {
+        "service": "edap-mcp-auth",
+        "name": "mcp.tool.calculate_capacity",
+        "span_id": "0814f8f4d8ad7156",
+        "parent_span_id": "36ab13a1d001d971",
+        "kind": "SPAN_KIND_SERVER",
+        "start_time_unix_nano": 1797757370501401100,
+        "duration_ms": 2.7,
+        "attributes": {
+          "mcp.transport": "streamable-http",
+          "mcp.request.id": "1",
+          "mcp.method.name": "tools/call",
+          "mcp.tool.name": "calculate_capacity",
+          "mcp.traceparent.source": "meta",
+          "mcp.tool.ok": true
+        }
+      },
+      {
+        "service": "edap-mcp-auth",
+        "name": "grpc.toolservice.CalculateCapacity",
+        "span_id": "d9623af339b5de45",
+        "parent_span_id": "c7f1d8998e168471",
+        "kind": "SPAN_KIND_CLIENT",
+        "start_time_unix_nano": 1797757370502407200,
+        "duration_ms": 1.69,
+        "attributes": {
+          "rpc.system": "grpc",
+          "rpc.service": "edap.tools.v1.ToolService",
+          "rpc.method": "CalculateCapacity",
+          "server.address": "127.0.0.1:50051",
+          "rpc.grpc.status_code": 0
+        }
+      },
+      {
+        "service": "edap-mcp-auth",
+        "name": "tools/call calculate_capacity",
+        "span_id": "c7f1d8998e168471",
+        "parent_span_id": "0814f8f4d8ad7156",
+        "kind": "SPAN_KIND_SERVER",
+        "start_time_unix_nano": 1797757370502407200,
+        "duration_ms": 1.69,
+        "attributes": {
+          "mcp.method.name": "tools/call",
+          "fastmcp.server.name": "edap-tools",
+          "mcp.session.id": "92bb872300ea4bd8966b309321263b88",
+          "gen_ai.tool.name": "calculate_capacity",
+          "fastmcp.component.key": "tool:calculate_capacity@",
+          "fastmcp.component.type": "tool",
+          "fastmcp.provider.type": "LocalProvider"
+        }
+      },
+      {
+        "service": "edap-mcp-auth",
+        "name": "grpc.toolservice.CalculateCapacity",
+        "span_id": "1b33c3ca978d9ca7",
+        "parent_span_id": "36898ef7aec0aff7",
+        "kind": "SPAN_KIND_CLIENT",
+        "start_time_unix_nano": 1797757370546264200,
+        "duration_ms": 2.1,
+        "attributes": {
+          "rpc.system": "grpc",
+          "rpc.service": "edap.tools.v1.ToolService",
+          "rpc.method": "CalculateCapacity",
+          "server.address": "127.0.0.1:50051",
+          "rpc.grpc.status_code": 0
+        }
+      },
+      {
+        "service": "edap-mcp-auth",
+        "name": "mcp.tool.calculate_capacity",
+        "span_id": "278642703cda0eb8",
+        "parent_span_id": "36ab13a1d001d971",
+        "kind": "SPAN_KIND_SERVER",
+        "start_time_unix_nano": 1797757370546264200,
+        "duration_ms": 2.1,
+        "attributes": {
+          "mcp.transport": "streamable-http",
+          "mcp.request.id": "1",
+          "mcp.method.name": "tools/call",
+          "mcp.tool.name": "calculate_capacity",
+          "mcp.traceparent.source": "http-header",
+          "mcp.tool.ok": true
+        }
+      },
+      {
+        "service": "edap-mcp-auth",
+        "name": "tools/call calculate_capacity",
+        "span_id": "36898ef7aec0aff7",
+        "parent_span_id": "278642703cda0eb8",
+        "kind": "SPAN_KIND_SERVER",
+        "start_time_unix_nano": 1797757370546264200,
+        "duration_ms": 2.1,
+        "attributes": {
+          "mcp.method.name": "tools/call",
+          "fastmcp.server.name": "edap-tools",
+          "mcp.session.id": "8a11af969f4b43d88688599c6b8df49f",
+          "gen_ai.tool.name": "calculate_capacity",
+          "fastmcp.component.key": "tool:calculate_capacity@",
+          "fastmcp.component.type": "tool",
+          "fastmcp.provider.type": "LocalProvider"
+        }
+      },
+      {
+        "service": "edap-mcp-auth",
+        "name": "mcp.resource.read",
+        "span_id": "a888841ade3723f3",
+        "parent_span_id": "36ab13a1d001d971",
+        "kind": "SPAN_KIND_SERVER",
+        "start_time_unix_nano": 1797757370564871700,
+        "duration_ms": 2.51,
+        "attributes": {
+          "mcp.transport": "streamable-http",
+          "mcp.request.id": "3",
+          "mcp.method.name": "resources/read",
+          "mcp.resource.uri": "edap://runbooks/kubernetes/pod-pending.md",
+          "mcp.traceparent.source": "http-header"
+        }
+      },
+      {
+        "service": "edap-mcp-auth",
+        "name": "resources/read",
+        "span_id": "456712a14a243539",
+        "parent_span_id": "a888841ade3723f3",
+        "kind": "SPAN_KIND_SERVER",
+        "start_time_unix_nano": 1797757370564871700,
+        "duration_ms": 2.51,
+        "attributes": {
+          "mcp.method.name": "resources/read",
+          "fastmcp.server.name": "edap-tools",
+          "mcp.session.id": "8a11af969f4b43d88688599c6b8df49f",
+          "mcp.resource.uri": "edap://runbooks/kubernetes/pod-pending.md",
+          "fastmcp.component.key": "resource:edap://runbooks/kubernetes/pod-pending.md@",
+          "fastmcp.component.type": "resource",
+          "fastmcp.provider.type": "LocalProvider"
+        }
+      },
+      {
+        "service": "edap-mcp-auth",
+        "name": "mcp.prompt.triage_incident",
+        "span_id": "03e6c3a3d6dedc3c",
+        "parent_span_id": "36ab13a1d001d971",
+        "kind": "SPAN_KIND_SERVER",
+        "start_time_unix_nano": 1797757370574407900,
+        "duration_ms": 1.01,
+        "attributes": {
+          "mcp.transport": "streamable-http",
+          "mcp.request.id": "4",
+          "mcp.method.name": "prompts/get",
+          "mcp.prompt.name": "triage_incident",
+          "mcp.traceparent.source": "http-header"
+        }
+      },
+      {
+        "service": "edap-mcp-auth",
+        "name": "prompts/get triage_incident",
+        "span_id": "8a75a36a32568188",
+        "parent_span_id": "03e6c3a3d6dedc3c",
+        "kind": "SPAN_KIND_SERVER",
+        "start_time_unix_nano": 1797757370574407900,
+        "duration_ms": 1.01,
+        "attributes": {
+          "mcp.method.name": "prompts/get",
+          "fastmcp.server.name": "edap-tools",
+          "mcp.session.id": "8a11af969f4b43d88688599c6b8df49f",
+          "gen_ai.prompt.name": "triage_incident",
+          "fastmcp.component.key": "prompt:triage_incident@",
+          "fastmcp.component.type": "prompt",
+          "fastmcp.provider.type": "LocalProvider"
+        }
+      },
+      {
+        "service": "edap-mcp-client",
+        "name": "agent.trace.test",
+        "span_id": "74059cfc7a55f47e",
+        "parent_span_id": "36ab13a1d001d971",
+        "kind": "SPAN_KIND_INTERNAL",
+        "start_time_unix_nano": 1797757370582563900,
+        "duration_ms": 1286.61,
+        "attributes": {
+          "edap.test.role": "agent-tool-call",
+          "mcp.url": "http://127.0.0.1:18069/mcp"
+        }
+      },
+      {
+        "service": "edap-mcp-auth",
+        "name": "mcp.tool.calculate_capacity",
+        "span_id": "bccdd435c88d10a2",
+        "parent_span_id": "74059cfc7a55f47e",
+        "kind": "SPAN_KIND_SERVER",
+        "start_time_unix_nano": 1797757371847996400,
+        "duration_ms": 2.33,
+        "attributes": {
+          "mcp.transport": "streamable-http",
+          "mcp.request.id": "1",
+          "mcp.method.name": "tools/call",
+          "mcp.tool.name": "calculate_capacity",
+          "mcp.traceparent.source": "http-header",
+          "mcp.tool.ok": true
+        }
+      },
+      {
+        "service": "edap-mcp-auth",
+        "name": "tools/call calculate_capacity",
+        "span_id": "78286882ec3f128f",
+        "parent_span_id": "bccdd435c88d10a2",
+        "kind": "SPAN_KIND_SERVER",
+        "start_time_unix_nano": 1797757371847996400,
+        "duration_ms": 2.33,
+        "attributes": {
+          "mcp.method.name": "tools/call",
+          "fastmcp.server.name": "edap-tools",
+          "mcp.session.id": "8c0b31842729468bb65102b3f3587ee3",
+          "gen_ai.tool.name": "calculate_capacity",
+          "fastmcp.component.key": "tool:calculate_capacity@",
+          "fastmcp.component.type": "tool",
+          "fastmcp.provider.type": "LocalProvider"
+        }
+      },
+      {
+        "service": "edap-mcp-auth",
+        "name": "grpc.toolservice.CalculateCapacity",
+        "span_id": "5f36d12d49d698ee",
+        "parent_span_id": "78286882ec3f128f",
+        "kind": "SPAN_KIND_CLIENT",
+        "start_time_unix_nano": 1797757371848527400,
+        "duration_ms": 1.8,
+        "attributes": {
+          "rpc.system": "grpc",
+          "rpc.service": "edap.tools.v1.ToolService",
+          "rpc.method": "CalculateCapacity",
+          "server.address": "127.0.0.1:50051",
+          "rpc.grpc.status_code": 0
+        }
+      }
+    ]
+  },
+  "checks": {
+    "parent_span_in_tempo": true,
+    "agent_span_child_of_parent": true,
+    "mcp_span_parented_from_meta": true,
+    "mcp_span_parented_from_http_header": true,
+    "mcp_resource_span_parented_from_http_header": true,
+    "mcp_prompt_span_parented_from_http_header": true,
+    "agent_mcp_span_parented_from_agent_span": true,
+    "grpc_client_span_under_each_mcp_tool_span": true,
+    "fastmcp_native_tool_span_count": 3,
+    "grpc_client_span_count": 3,
+    "mcp_tool_span_count": 3,
+    "go_tool_service_server_span_present": false,
+    "all_mcp_spans_share_trace": true,
+    "calls_ok": true
+  },
+  "hierarchy": {
+    "parent": "edap-mcp-client mcp.test.parent (36ab13a1d001d971)",
+    "agent": "edap-mcp-client agent.trace.test (74059cfc7a55f47e)",
+    "mcp_tool_spans": [
+      {
+        "span_id": "0814f8f4d8ad7156",
+        "parent_span_id": "36ab13a1d001d971",
+        "source": "meta",
+        "tool_ok": true,
+        "duration_ms": 2.7
+      },
+      {
+        "span_id": "278642703cda0eb8",
+        "parent_span_id": "36ab13a1d001d971",
+        "source": "http-header",
+        "tool_ok": true,
+        "duration_ms": 2.1
+      },
+      {
+        "span_id": "bccdd435c88d10a2",
+        "parent_span_id": "74059cfc7a55f47e",
+        "source": "http-header",
+        "tool_ok": true,
+        "duration_ms": 2.33
+      }
+    ],
+    "fastmcp_native_tool_spans": [
+      {
+        "span_id": "c7f1d8998e168471",
+        "parent_span_id": "0814f8f4d8ad7156",
+        "name": "tools/call calculate_capacity",
+        "duration_ms": 1.69
+      },
+      {
+        "span_id": "36898ef7aec0aff7",
+        "parent_span_id": "278642703cda0eb8",
+        "name": "tools/call calculate_capacity",
+        "duration_ms": 2.1
+      },
+      {
+        "span_id": "78286882ec3f128f",
+        "parent_span_id": "bccdd435c88d10a2",
+        "name": "tools/call calculate_capacity",
+        "duration_ms": 2.33
+      }
+    ],
+    "grpc_client_spans": [
+      {
+        "span_id": "d9623af339b5de45",
+        "parent_span_id": "c7f1d8998e168471",
+        "name": "grpc.toolservice.CalculateCapacity",
+        "service": "edap-mcp-auth",
+        "duration_ms": 1.69
+      },
+      {
+        "span_id": "1b33c3ca978d9ca7",
+        "parent_span_id": "36898ef7aec0aff7",
+        "name": "grpc.toolservice.CalculateCapacity",
+        "service": "edap-mcp-auth",
+        "duration_ms": 2.1
+      },
+      {
+        "span_id": "5f36d12d49d698ee",
+        "parent_span_id": "78286882ec3f128f",
+        "name": "grpc.toolservice.CalculateCapacity",
+        "service": "edap-mcp-auth",
+        "duration_ms": 1.8
+      }
+    ],
+    "go_server_spans": []
+  },
+  "ok": true,
+  "raw_tempo_path": "I:\\DATA\\学习\\个人项目\\event-driven-agent\\logs\\mcp\\tempo-trace-e5dba8a21005d0a900ea8cd1ea81d3e7.json"
+}

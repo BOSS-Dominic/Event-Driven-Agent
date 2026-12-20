@@ -1,0 +1,309 @@
+{
+  "generated_at": "2026-12-20T09:06:45.351365+00:00",
+  "label": "shared-18065-auth-on",
+  "url": "http://127.0.0.1:18065/mcp",
+  "auth_env": "MCP_AUTH_TOKEN",
+  "auth_token_present": true,
+  "token_printed": false,
+  "raw_auth": {
+    "mode": "bearer",
+    "checks": [
+      {
+        "case": "no_header:initialize",
+        "status": 401,
+        "expected": 401,
+        "ok": true,
+        "www_authenticate": "Bearer realm=\"edap-mcp\"",
+        "content_type": "application/json",
+        "body_excerpt": "{\"error\":\"unauthorized\",\"detail\":\"Missing or invalid bearer token.\"}"
+      },
+      {
+        "case": "no_header:tools/list",
+        "status": 401,
+        "expected": 401,
+        "ok": true,
+        "www_authenticate": "Bearer realm=\"edap-mcp\"",
+        "content_type": "application/json",
+        "body_excerpt": "{\"error\":\"unauthorized\",\"detail\":\"Missing or invalid bearer token.\"}"
+      },
+      {
+        "case": "no_header:tools/call",
+        "status": 401,
+        "expected": 401,
+        "ok": true,
+        "www_authenticate": "Bearer realm=\"edap-mcp\"",
+        "content_type": "application/json",
+        "body_excerpt": "{\"error\":\"unauthorized\",\"detail\":\"Missing or invalid bearer token.\"}"
+      },
+      {
+        "case": "no_header:resources/list",
+        "status": 401,
+        "expected": 401,
+        "ok": true,
+        "www_authenticate": "Bearer realm=\"edap-mcp\"",
+        "content_type": "application/json",
+        "body_excerpt": "{\"error\":\"unauthorized\",\"detail\":\"Missing or invalid bearer token.\"}"
+      },
+      {
+        "case": "no_header:resources/read",
+        "status": 401,
+        "expected": 401,
+        "ok": true,
+        "www_authenticate": "Bearer realm=\"edap-mcp\"",
+        "content_type": "application/json",
+        "body_excerpt": "{\"error\":\"unauthorized\",\"detail\":\"Missing or invalid bearer token.\"}"
+      },
+      {
+        "case": "no_header:prompts/list",
+        "status": 401,
+        "expected": 401,
+        "ok": true,
+        "www_authenticate": "Bearer realm=\"edap-mcp\"",
+        "content_type": "application/json",
+        "body_excerpt": "{\"error\":\"unauthorized\",\"detail\":\"Missing or invalid bearer token.\"}"
+      },
+      {
+        "case": "no_header:prompts/get",
+        "status": 401,
+        "expected": 401,
+        "ok": true,
+        "www_authenticate": "Bearer realm=\"edap-mcp\"",
+        "content_type": "application/json",
+        "body_excerpt": "{\"error\":\"unauthorized\",\"detail\":\"Missing or invalid bearer token.\"}"
+      },
+      {
+        "case": "no_header:GET /mcp",
+        "status": 401,
+        "expected": 401,
+        "ok": true,
+        "www_authenticate": "Bearer realm=\"edap-mcp\"",
+        "content_type": "application/json",
+        "body_excerpt": "{\"error\":\"unauthorized\",\"detail\":\"Missing or invalid bearer token.\"}"
+      },
+      {
+        "case": "wrong_token:initialize",
+        "status": 401,
+        "expected": 401,
+        "ok": true,
+        "www_authenticate": "Bearer realm=\"edap-mcp\"",
+        "content_type": "application/json",
+        "body_excerpt": "{\"error\":\"unauthorized\",\"detail\":\"Missing or invalid bearer token.\"}"
+      },
+      {
+        "case": "wrong_token:tools/list",
+        "status": 401,
+        "expected": 401,
+        "ok": true,
+        "www_authenticate": "Bearer realm=\"edap-mcp\"",
+        "content_type": "application/json",
+        "body_excerpt": "{\"error\":\"unauthorized\",\"detail\":\"Missing or invalid bearer token.\"}"
+      },
+      {
+        "case": "wrong_token:tools/call",
+        "status": 401,
+        "expected": 401,
+        "ok": true,
+        "www_authenticate": "Bearer realm=\"edap-mcp\"",
+        "content_type": "application/json",
+        "body_excerpt": "{\"error\":\"unauthorized\",\"detail\":\"Missing or invalid bearer token.\"}"
+      },
+      {
+        "case": "wrong_token:resources/list",
+        "status": 401,
+        "expected": 401,
+        "ok": true,
+        "www_authenticate": "Bearer realm=\"edap-mcp\"",
+        "content_type": "application/json",
+        "body_excerpt": "{\"error\":\"unauthorized\",\"detail\":\"Missing or invalid bearer token.\"}"
+      },
+      {
+        "case": "basic_scheme:initialize",
+        "status": 401,
+        "expected": 401,
+        "ok": true,
+        "www_authenticate": "Bearer realm=\"edap-mcp\"",
+        "content_type": "application/json",
+        "body_excerpt": "{\"error\":\"unauthorized\",\"detail\":\"Missing or invalid bearer token.\"}"
+      },
+      {
+        "case": "empty_bearer:initialize",
+        "status": 401,
+        "expected": 401,
+        "ok": true,
+        "www_authenticate": "Bearer realm=\"edap-mcp\"",
+        "content_type": "application/json",
+        "body_excerpt": "{\"error\":\"unauthorized\",\"detail\":\"Missing or invalid bearer token.\"}"
+      },
+      {
+        "case": "valid_token:initialize",
+        "status": 200,
+        "expected": 200,
+        "ok": true,
+        "www_authenticate": "",
+        "content_type": "text/event-stream",
+        "body_excerpt": "event: message\r\ndata: {\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"protocolVersion\":\"2025-06-18\",\"capabilities\":{\"experimental\":{},\"logging\":{},\"prompts\":{\"listChanged\":t"
+      },
+      {
+        "case": "valid_token:tools/list(no session)",
+        "status": 400,
+        "expected": null,
+        "ok": true,
+        "www_authenticate": "",
+        "content_type": "application/json",
+        "body_excerpt": "{\"jsonrpc\":\"2.0\",\"id\":\"server-error\",\"error\":{\"code\":-32600,\"message\":\"Bad Request: Missing session ID\"}}"
+      }
+    ],
+    "all_ok": true
+  },
+  "official_client": {
+    "initialize": {
+      "server_name": "edap-tools",
+      "server_version": "3.4.16",
+      "protocol_version": "2025-11-25",
+      "capabilities": [
+        "experimental",
+        "extensions",
+        "logging",
+        "prompts",
+        "resources",
+        "tools"
+      ],
+      "ok": true
+    },
+    "tools": {
+      "names": [
+        "calculate_capacity",
+        "k8s_describe",
+        "k8s_events",
+        "k8s_logs",
+        "query_metrics",
+        "rag_index_status",
+        "search_runbook",
+        "validate_runbook_citations"
+      ],
+      "count": 8,
+      "expected": [
+        "calculate_capacity",
+        "k8s_describe",
+        "k8s_events",
+        "k8s_logs",
+        "query_metrics",
+        "rag_index_status",
+        "search_runbook",
+        "validate_runbook_citations"
+      ],
+      "ok": true
+    },
+    "search_runbook": {
+      "is_error": false,
+      "count": 3,
+      "citations": [
+        "runbooks/kubernetes/pod-pending.md#Variant A: Insufficient CPU",
+        "runbooks/kubernetes/pod-pending.md#Evidence checklist",
+        "runbooks/kubernetes/pod-pending.md#Diagnosis steps"
+      ],
+      "retrieval": {
+        "backend": "chroma",
+        "mode": "dense",
+        "fusion": null,
+        "hybrid": false,
+        "elapsed_ms": 1.24,
+        "dense_top_score": 0.7977,
+        "trace_id": "f32afecfd0454718a2e27c8b87d642c4",
+        "trace_persisted": true
+      },
+      "evidence_gate": {
+        "status": "ok",
+        "allow": true,
+        "action": "allow",
+        "reason": "score_above_threshold",
+        "top_score": 0.7977,
+        "min_score": 0.45,
+        "threshold": 0.45,
+        "results": 3,
+        "query": "Pod Pending Insufficient cpu FailedScheduling"
+      },
+      "citations_valid": true,
+      "ok": true
+    },
+    "validate_runbook_citations": {
+      "is_error": false,
+      "citation": "runbooks/kubernetes/pod-pending.md#Variant A: Insufficient CPU",
+      "checked": 1,
+      "valid": 1,
+      "all_valid": true,
+      "all_supported": true,
+      "ok": true
+    },
+    "calculate_capacity": {
+      "is_error": false,
+      "recommended_replicas": 15,
+      "required_tokens_per_second": 50000.0,
+      "traceparent_meta_sent": false,
+      "ok": true
+    },
+    "resources": {
+      "count": 21,
+      "index_present": true,
+      "runbook_present": true,
+      "sample_uris": [
+        "edap://runbooks",
+        "edap://runbooks/kafka/consumer-lag.md",
+        "edap://runbooks/kafka/kafka-operations.md",
+        "edap://runbooks/kubernetes/crashloopbackoff.md"
+      ],
+      "read_uri": "edap://runbooks/kubernetes/pod-pending.md",
+      "read_chars": 3660,
+      "read_mime_type": "text/markdown",
+      "read_has_heading": true,
+      "read_has_evidence": true,
+      "ok": true
+    },
+    "prompts": {
+      "names": [
+        "capacity_review",
+        "triage_incident"
+      ],
+      "triage": {
+        "message_count": 1,
+        "has_alertname": true,
+        "has_approval_rule": true,
+        "has_citation_rule": true,
+        "chars": 1142
+      },
+      "capacity": {
+        "message_count": 1,
+        "has_capacity_formula": true,
+        "has_service": true,
+        "chars": 1031
+      },
+      "ok": true
+    },
+    "ok": true
+  },
+  "langchain_adapter": {
+    "tool_names": [
+      "calculate_capacity",
+      "k8s_describe",
+      "k8s_events",
+      "k8s_logs",
+      "query_metrics",
+      "rag_index_status",
+      "search_runbook",
+      "validate_runbook_citations"
+    ],
+    "tool_count": 8,
+    "auth_header_enabled": true,
+    "search_runbook": {
+      "ok": true,
+      "has_citation": true,
+      "chars": 2062
+    },
+    "calculate_capacity": {
+      "ok": true,
+      "chars": 333
+    },
+    "ok": true
+  },
+  "ok": true
+}

@@ -1,0 +1,941 @@
+{
+  "generated_at": "2026-12-20T09:06:41.632508+00:00",
+  "trace_id": "a0b9f3fcc11abcfafab81e479bb58866",
+  "traceparent": "00-a0b9f3fcc11abcfafab81e479bb58866-bb4adfe5e6a64db9-01",
+  "span_count": 61,
+  "services": [
+    "edap-api",
+    "edap-mcp"
+  ],
+  "checks": {
+    "agent_diagnose_present": true,
+    "tool_client_spans": 14,
+    "mcp_server_spans": 41,
+    "gRPC_client_spans": 13,
+    "mcp_spans_parented_to_agent_tool_spans": true,
+    "gRPC_spans_parented_under_mcp": true,
+    "mcp_tool_names": [
+      "grpc.toolservice.DescribeKubernetes",
+      "grpc.toolservice.ListKubernetesEvents",
+      "grpc.toolservice.QueryPrometheus",
+      "mcp.tool.k8s_describe",
+      "mcp.tool.k8s_events",
+      "mcp.tool.query_metrics",
+      "mcp.tool.search_runbook",
+      "tools/call k8s_describe",
+      "tools/call k8s_events",
+      "tools/call query_metrics",
+      "tools/call search_runbook"
+    ],
+    "go_span_present": false
+  },
+  "spans": [
+    {
+      "service": "edap-api",
+      "name": "POST /diagnose",
+      "span_id": "05f0fd4b51b2df1a",
+      "parent_span_id": "bb4adfe5e6a64db9",
+      "kind": "SPAN_KIND_SERVER",
+      "attributes": {
+        "http.request.method": "POST",
+        "http.route": "/diagnose",
+        "url.path": "/diagnose",
+        "http.response.status_code": 200
+      }
+    },
+    {
+      "service": "edap-api",
+      "name": "agent.diagnose",
+      "span_id": "8794f5ec1cfd6d5f",
+      "parent_span_id": "78e2f29b0d0973ff",
+      "kind": "SPAN_KIND_INTERNAL",
+      "attributes": {
+        "edap.incident_id": "8a6a66db-6564-550b-9565-b10c63dc96f0",
+        "edap.incident_type": "pod_pending",
+        "edap.fingerprint": "alertname=KubePodPendingFault;container=kube-state-metrics;endpoint=http;instance=10.244.1.6:8080;job=kube-state-metrics;namespace=faults;phase=Pending;pod=pending-cpu-dbb65f567-l78jt;prometheus=monitoring/monitoring-kube-prometheus-prometheus;service=monitoring-kube-state-metrics;severity=warning;uid=6e6a8418-310a-4509-bce8-a174dc06383b",
+        "gen_ai.request.model": "deepseek-chat",
+        "edap.prompt_version": "2026-12-19.2",
+        "edap.correlated": false,
+        "edap.correlation_members": 0,
+        "edap.correlation_alertnames": "",
+        "edap.memory.enabled": false,
+        "edap.memory.cases": 0,
+        "edap.memory.context_chars": 0,
+        "edap.diagnosis.status": "diagnosed",
+        "edap.diagnosis.severity": "P2",
+        "edap.diagnosis.confidence": 0.9,
+        "edap.diagnosis.evidence_count": 9,
+        "edap.diagnosis.actions_count": 2,
+        "edap.diagnosis.structured_actions": [
+          "patch_resources"
+        ],
+        "edap.requires_approval": true,
+        "edap.steps": 6,
+        "edap.tool_calls": 14,
+        "edap.tools": [
+          "k8s_describe",
+          "k8s_events",
+          "query_metrics",
+          "search_runbook"
+        ]
+      }
+    },
+    {
+      "service": "edap-api",
+      "name": "POST /diagnose",
+      "span_id": "66ba4bb112cec6da",
+      "parent_span_id": "bb4adfe5e6a64db9",
+      "kind": "SPAN_KIND_SERVER",
+      "attributes": {
+        "server.address": "127.0.0.1",
+        "server.port": 18066,
+        "url.path": "/diagnose",
+        "url.scheme": "http",
+        "http.request.method": "POST",
+        "network.protocol.version": "1.1",
+        "http.route": "/diagnose",
+        "http.response.status_code": 200
+      }
+    },
+    {
+      "service": "edap-api",
+      "name": "fastapi.endpoint",
+      "span_id": "78e2f29b0d0973ff",
+      "parent_span_id": "05f0fd4b51b2df1a",
+      "kind": "SPAN_KIND_INTERNAL",
+      "attributes": {
+        "code.function.name": "edap.api.create_app.<locals>.diagnose"
+      }
+    },
+    {
+      "service": "edap-api",
+      "name": "fastapi.serialization",
+      "span_id": "8873e330f798d4b0",
+      "parent_span_id": "05f0fd4b51b2df1a",
+      "kind": "SPAN_KIND_INTERNAL",
+      "attributes": {
+        "code.function.name": "edap.api.create_app.<locals>.diagnose"
+      }
+    },
+    {
+      "service": "edap-api",
+      "name": "fastapi.dependencies",
+      "span_id": "335e05470eafe08a",
+      "parent_span_id": "05f0fd4b51b2df1a",
+      "kind": "SPAN_KIND_INTERNAL",
+      "attributes": {
+        "code.function.name": "edap.api.create_app.<locals>.diagnose"
+      }
+    },
+    {
+      "service": "edap-api",
+      "name": "tool search_runbook",
+      "span_id": "125a67084488eee5",
+      "parent_span_id": "8794f5ec1cfd6d5f",
+      "kind": "SPAN_KIND_CLIENT",
+      "attributes": {
+        "tool.name": "search_runbook",
+        "gen_ai.tool.name": "search_runbook",
+        "edap.tool.step": 1,
+        "tool.ok": true,
+        "tool.result_chars": 4242
+      }
+    },
+    {
+      "service": "edap-mcp",
+      "name": "mcp.tool.search_runbook",
+      "span_id": "003c06bee2e62387",
+      "parent_span_id": "125a67084488eee5",
+      "kind": "SPAN_KIND_SERVER",
+      "attributes": {
+        "mcp.transport": "streamable-http",
+        "mcp.request.id": "1",
+        "mcp.method.name": "tools/call",
+        "mcp.tool.name": "search_runbook",
+        "mcp.traceparent.source": "http-header",
+        "mcp.tool.ok": true
+      }
+    },
+    {
+      "service": "edap-mcp",
+      "name": "grpc.toolservice.DescribeKubernetes",
+      "span_id": "d388efc45c86c32a",
+      "parent_span_id": "b403c37ef82fdb0d",
+      "kind": "SPAN_KIND_CLIENT",
+      "attributes": {
+        "rpc.system": "grpc",
+        "rpc.service": "edap.tools.v1.ToolService",
+        "rpc.method": "DescribeKubernetes",
+        "server.address": "127.0.0.1:50051"
+      }
+    },
+    {
+      "service": "edap-mcp",
+      "name": "tools/call search_runbook",
+      "span_id": "0234f16e2a7ac566",
+      "parent_span_id": "003c06bee2e62387",
+      "kind": "SPAN_KIND_SERVER",
+      "attributes": {
+        "mcp.method.name": "tools/call",
+        "fastmcp.server.name": "edap-tools",
+        "mcp.session.id": "2f29f76321074b4ebeb9f1cf5aa8c1e0",
+        "gen_ai.tool.name": "search_runbook",
+        "fastmcp.component.key": "tool:search_runbook@",
+        "fastmcp.component.type": "tool",
+        "fastmcp.provider.type": "LocalProvider"
+      }
+    },
+    {
+      "service": "edap-api",
+      "name": "tool k8s_describe",
+      "span_id": "b130aa8e731fefd5",
+      "parent_span_id": "8794f5ec1cfd6d5f",
+      "kind": "SPAN_KIND_CLIENT",
+      "attributes": {
+        "tool.name": "k8s_describe",
+        "gen_ai.tool.name": "k8s_describe",
+        "edap.tool.step": 1,
+        "tool.ok": true,
+        "tool.result_chars": 64
+      }
+    },
+    {
+      "service": "edap-mcp",
+      "name": "mcp.tool.k8s_describe",
+      "span_id": "a1da04b3d03d58b3",
+      "parent_span_id": "b130aa8e731fefd5",
+      "kind": "SPAN_KIND_SERVER",
+      "attributes": {
+        "mcp.transport": "streamable-http",
+        "mcp.request.id": "1",
+        "mcp.method.name": "tools/call",
+        "mcp.tool.name": "k8s_describe",
+        "mcp.traceparent.source": "http-header"
+      }
+    },
+    {
+      "service": "edap-mcp",
+      "name": "tools/call k8s_describe",
+      "span_id": "b403c37ef82fdb0d",
+      "parent_span_id": "a1da04b3d03d58b3",
+      "kind": "SPAN_KIND_SERVER",
+      "attributes": {
+        "mcp.method.name": "tools/call",
+        "fastmcp.server.name": "edap-tools",
+        "mcp.session.id": "2219217f9d2f46fcaec75c5b7c259d4a",
+        "gen_ai.tool.name": "k8s_describe",
+        "fastmcp.component.key": "tool:k8s_describe@",
+        "fastmcp.component.type": "tool",
+        "fastmcp.provider.type": "LocalProvider",
+        "error.type": "tool_error"
+      }
+    },
+    {
+      "service": "edap-api",
+      "name": "tool k8s_events",
+      "span_id": "d00f83ca16145011",
+      "parent_span_id": "8794f5ec1cfd6d5f",
+      "kind": "SPAN_KIND_CLIENT",
+      "attributes": {
+        "tool.name": "k8s_events",
+        "gen_ai.tool.name": "k8s_events",
+        "edap.tool.step": 2,
+        "tool.ok": true,
+        "tool.result_chars": 13
+      }
+    },
+    {
+      "service": "edap-api",
+      "name": "tool query_metrics",
+      "span_id": "24a13e11f757b86d",
+      "parent_span_id": "8794f5ec1cfd6d5f",
+      "kind": "SPAN_KIND_CLIENT",
+      "attributes": {
+        "tool.name": "query_metrics",
+        "gen_ai.tool.name": "query_metrics",
+        "edap.tool.step": 2,
+        "tool.ok": true,
+        "tool.result_chars": 763
+      }
+    },
+    {
+      "service": "edap-api",
+      "name": "tool query_metrics",
+      "span_id": "e9b4215dcdc83b07",
+      "parent_span_id": "8794f5ec1cfd6d5f",
+      "kind": "SPAN_KIND_CLIENT",
+      "attributes": {
+        "tool.name": "query_metrics",
+        "gen_ai.tool.name": "query_metrics",
+        "edap.tool.step": 2,
+        "tool.ok": true,
+        "tool.result_chars": 53
+      }
+    },
+    {
+      "service": "edap-mcp",
+      "name": "mcp.tool.k8s_events",
+      "span_id": "72ceeb8778d06acf",
+      "parent_span_id": "d00f83ca16145011",
+      "kind": "SPAN_KIND_SERVER",
+      "attributes": {
+        "mcp.transport": "streamable-http",
+        "mcp.request.id": "1",
+        "mcp.method.name": "tools/call",
+        "mcp.tool.name": "k8s_events",
+        "mcp.traceparent.source": "http-header",
+        "mcp.tool.ok": true
+      }
+    },
+    {
+      "service": "edap-mcp",
+      "name": "grpc.toolservice.ListKubernetesEvents",
+      "span_id": "5038ca2cac451072",
+      "parent_span_id": "ab1d98c39a97eddc",
+      "kind": "SPAN_KIND_CLIENT",
+      "attributes": {
+        "rpc.system": "grpc",
+        "rpc.service": "edap.tools.v1.ToolService",
+        "rpc.method": "ListKubernetesEvents",
+        "server.address": "127.0.0.1:50051",
+        "rpc.grpc.status_code": 0
+      }
+    },
+    {
+      "service": "edap-mcp",
+      "name": "mcp.tool.query_metrics",
+      "span_id": "b3b9e5611bde18b3",
+      "parent_span_id": "24a13e11f757b86d",
+      "kind": "SPAN_KIND_SERVER",
+      "attributes": {
+        "mcp.transport": "streamable-http",
+        "mcp.request.id": "1",
+        "mcp.method.name": "tools/call",
+        "mcp.tool.name": "query_metrics",
+        "mcp.traceparent.source": "http-header",
+        "mcp.tool.ok": true
+      }
+    },
+    {
+      "service": "edap-mcp",
+      "name": "grpc.toolservice.QueryPrometheus",
+      "span_id": "e1330b8dffe3a153",
+      "parent_span_id": "eb438a20d93aaaa0",
+      "kind": "SPAN_KIND_CLIENT",
+      "attributes": {
+        "rpc.system": "grpc",
+        "rpc.service": "edap.tools.v1.ToolService",
+        "rpc.method": "QueryPrometheus",
+        "server.address": "127.0.0.1:50051",
+        "rpc.grpc.status_code": 0
+      }
+    },
+    {
+      "service": "edap-mcp",
+      "name": "mcp.tool.query_metrics",
+      "span_id": "50344459621e7dd3",
+      "parent_span_id": "e9b4215dcdc83b07",
+      "kind": "SPAN_KIND_SERVER",
+      "attributes": {
+        "mcp.transport": "streamable-http",
+        "mcp.request.id": "1",
+        "mcp.method.name": "tools/call",
+        "mcp.tool.name": "query_metrics",
+        "mcp.traceparent.source": "http-header",
+        "mcp.tool.ok": true
+      }
+    },
+    {
+      "service": "edap-mcp",
+      "name": "grpc.toolservice.QueryPrometheus",
+      "span_id": "8e9702e3e0a4c60e",
+      "parent_span_id": "c9bac3406ef5d48a",
+      "kind": "SPAN_KIND_CLIENT",
+      "attributes": {
+        "rpc.system": "grpc",
+        "rpc.service": "edap.tools.v1.ToolService",
+        "rpc.method": "QueryPrometheus",
+        "server.address": "127.0.0.1:50051",
+        "rpc.grpc.status_code": 0
+      }
+    },
+    {
+      "service": "edap-mcp",
+      "name": "tools/call k8s_events",
+      "span_id": "ab1d98c39a97eddc",
+      "parent_span_id": "72ceeb8778d06acf",
+      "kind": "SPAN_KIND_SERVER",
+      "attributes": {
+        "mcp.method.name": "tools/call",
+        "fastmcp.server.name": "edap-tools",
+        "mcp.session.id": "a307287fe0d341f7913fd393e61fc499",
+        "gen_ai.tool.name": "k8s_events",
+        "fastmcp.component.key": "tool:k8s_events@",
+        "fastmcp.component.type": "tool",
+        "fastmcp.provider.type": "LocalProvider"
+      }
+    },
+    {
+      "service": "edap-mcp",
+      "name": "tools/call query_metrics",
+      "span_id": "eb438a20d93aaaa0",
+      "parent_span_id": "b3b9e5611bde18b3",
+      "kind": "SPAN_KIND_SERVER",
+      "attributes": {
+        "mcp.method.name": "tools/call",
+        "fastmcp.server.name": "edap-tools",
+        "mcp.session.id": "b720d42165f9429ea072a46733f21926",
+        "gen_ai.tool.name": "query_metrics",
+        "fastmcp.component.key": "tool:query_metrics@",
+        "fastmcp.component.type": "tool",
+        "fastmcp.provider.type": "LocalProvider"
+      }
+    },
+    {
+      "service": "edap-mcp",
+      "name": "tools/call query_metrics",
+      "span_id": "c9bac3406ef5d48a",
+      "parent_span_id": "50344459621e7dd3",
+      "kind": "SPAN_KIND_SERVER",
+      "attributes": {
+        "mcp.method.name": "tools/call",
+        "fastmcp.server.name": "edap-tools",
+        "mcp.session.id": "72bc4ec4df114b1a8adc7e9076108cb1",
+        "gen_ai.tool.name": "query_metrics",
+        "fastmcp.component.key": "tool:query_metrics@",
+        "fastmcp.component.type": "tool",
+        "fastmcp.provider.type": "LocalProvider"
+      }
+    },
+    {
+      "service": "edap-api",
+      "name": "tool query_metrics",
+      "span_id": "9cbc6c98b9f3277a",
+      "parent_span_id": "8794f5ec1cfd6d5f",
+      "kind": "SPAN_KIND_CLIENT",
+      "attributes": {
+        "tool.name": "query_metrics",
+        "gen_ai.tool.name": "query_metrics",
+        "edap.tool.step": 3,
+        "tool.ok": true,
+        "tool.result_chars": 3783
+      }
+    },
+    {
+      "service": "edap-api",
+      "name": "tool query_metrics",
+      "span_id": "f28c66f192cc0658",
+      "parent_span_id": "8794f5ec1cfd6d5f",
+      "kind": "SPAN_KIND_CLIENT",
+      "attributes": {
+        "tool.name": "query_metrics",
+        "gen_ai.tool.name": "query_metrics",
+        "edap.tool.step": 3,
+        "tool.ok": true,
+        "tool.result_chars": 2329
+      }
+    },
+    {
+      "service": "edap-mcp",
+      "name": "tools/call query_metrics",
+      "span_id": "977726df2be3682b",
+      "parent_span_id": "a33f28782d51ba8e",
+      "kind": "SPAN_KIND_SERVER",
+      "attributes": {
+        "mcp.method.name": "tools/call",
+        "fastmcp.server.name": "edap-tools",
+        "mcp.session.id": "c580f559ad514c50a66d4b48f43633b8",
+        "gen_ai.tool.name": "query_metrics",
+        "fastmcp.component.key": "tool:query_metrics@",
+        "fastmcp.component.type": "tool",
+        "fastmcp.provider.type": "LocalProvider"
+      }
+    },
+    {
+      "service": "edap-mcp",
+      "name": "tools/call query_metrics",
+      "span_id": "da96416c4c8943f0",
+      "parent_span_id": "4950bfa5d211e497",
+      "kind": "SPAN_KIND_SERVER",
+      "attributes": {
+        "mcp.method.name": "tools/call",
+        "fastmcp.server.name": "edap-tools",
+        "mcp.session.id": "dea35d67affb4c2989bb015e52d4a163",
+        "gen_ai.tool.name": "query_metrics",
+        "fastmcp.component.key": "tool:query_metrics@",
+        "fastmcp.component.type": "tool",
+        "fastmcp.provider.type": "LocalProvider"
+      }
+    },
+    {
+      "service": "edap-mcp",
+      "name": "mcp.tool.query_metrics",
+      "span_id": "a33f28782d51ba8e",
+      "parent_span_id": "9cbc6c98b9f3277a",
+      "kind": "SPAN_KIND_SERVER",
+      "attributes": {
+        "mcp.transport": "streamable-http",
+        "mcp.request.id": "1",
+        "mcp.method.name": "tools/call",
+        "mcp.tool.name": "query_metrics",
+        "mcp.traceparent.source": "http-header",
+        "mcp.tool.ok": true
+      }
+    },
+    {
+      "service": "edap-mcp",
+      "name": "grpc.toolservice.QueryPrometheus",
+      "span_id": "2fd688e753a8ed2d",
+      "parent_span_id": "977726df2be3682b",
+      "kind": "SPAN_KIND_CLIENT",
+      "attributes": {
+        "rpc.system": "grpc",
+        "rpc.service": "edap.tools.v1.ToolService",
+        "rpc.method": "QueryPrometheus",
+        "server.address": "127.0.0.1:50051",
+        "rpc.grpc.status_code": 0
+      }
+    },
+    {
+      "service": "edap-mcp",
+      "name": "mcp.tool.query_metrics",
+      "span_id": "4950bfa5d211e497",
+      "parent_span_id": "f28c66f192cc0658",
+      "kind": "SPAN_KIND_SERVER",
+      "attributes": {
+        "mcp.transport": "streamable-http",
+        "mcp.request.id": "1",
+        "mcp.method.name": "tools/call",
+        "mcp.tool.name": "query_metrics",
+        "mcp.traceparent.source": "http-header",
+        "mcp.tool.ok": true
+      }
+    },
+    {
+      "service": "edap-mcp",
+      "name": "grpc.toolservice.QueryPrometheus",
+      "span_id": "305a6a8ee0b6cb6d",
+      "parent_span_id": "da96416c4c8943f0",
+      "kind": "SPAN_KIND_CLIENT",
+      "attributes": {
+        "rpc.system": "grpc",
+        "rpc.service": "edap.tools.v1.ToolService",
+        "rpc.method": "QueryPrometheus",
+        "server.address": "127.0.0.1:50051",
+        "rpc.grpc.status_code": 0
+      }
+    },
+    {
+      "service": "edap-mcp",
+      "name": "grpc.toolservice.DescribeKubernetes",
+      "span_id": "f5d5d2b1374ca75e",
+      "parent_span_id": "400096247c378374",
+      "kind": "SPAN_KIND_CLIENT",
+      "attributes": {
+        "rpc.system": "grpc",
+        "rpc.service": "edap.tools.v1.ToolService",
+        "rpc.method": "DescribeKubernetes",
+        "server.address": "127.0.0.1:50051"
+      }
+    },
+    {
+      "service": "edap-api",
+      "name": "tool k8s_describe",
+      "span_id": "7d8affea092cc777",
+      "parent_span_id": "8794f5ec1cfd6d5f",
+      "kind": "SPAN_KIND_CLIENT",
+      "attributes": {
+        "tool.name": "k8s_describe",
+        "gen_ai.tool.name": "k8s_describe",
+        "edap.tool.step": 3,
+        "tool.ok": true,
+        "tool.result_chars": 71
+      }
+    },
+    {
+      "service": "edap-mcp",
+      "name": "tools/call k8s_describe",
+      "span_id": "400096247c378374",
+      "parent_span_id": "77b77e5f02e8ff3f",
+      "kind": "SPAN_KIND_SERVER",
+      "attributes": {
+        "mcp.method.name": "tools/call",
+        "fastmcp.server.name": "edap-tools",
+        "mcp.session.id": "81985dc44621416796acb3b0e331e880",
+        "gen_ai.tool.name": "k8s_describe",
+        "fastmcp.component.key": "tool:k8s_describe@",
+        "fastmcp.component.type": "tool",
+        "fastmcp.provider.type": "LocalProvider",
+        "error.type": "tool_error"
+      }
+    },
+    {
+      "service": "edap-mcp",
+      "name": "mcp.tool.k8s_describe",
+      "span_id": "77b77e5f02e8ff3f",
+      "parent_span_id": "7d8affea092cc777",
+      "kind": "SPAN_KIND_SERVER",
+      "attributes": {
+        "mcp.transport": "streamable-http",
+        "mcp.request.id": "1",
+        "mcp.method.name": "tools/call",
+        "mcp.tool.name": "k8s_describe",
+        "mcp.traceparent.source": "http-header"
+      }
+    },
+    {
+      "service": "edap-api",
+      "name": "tool query_metrics",
+      "span_id": "f9dc40db4668d708",
+      "parent_span_id": "8794f5ec1cfd6d5f",
+      "kind": "SPAN_KIND_CLIENT",
+      "attributes": {
+        "tool.name": "query_metrics",
+        "gen_ai.tool.name": "query_metrics",
+        "edap.tool.step": 4,
+        "tool.ok": true,
+        "tool.result_chars": 831
+      }
+    },
+    {
+      "service": "edap-api",
+      "name": "tool query_metrics",
+      "span_id": "4fda14fe124732c9",
+      "parent_span_id": "8794f5ec1cfd6d5f",
+      "kind": "SPAN_KIND_CLIENT",
+      "attributes": {
+        "tool.name": "query_metrics",
+        "gen_ai.tool.name": "query_metrics",
+        "edap.tool.step": 4,
+        "tool.ok": true,
+        "tool.result_chars": 1645
+      }
+    },
+    {
+      "service": "edap-api",
+      "name": "tool query_metrics",
+      "span_id": "3cf73a7c2ab7e46e",
+      "parent_span_id": "8794f5ec1cfd6d5f",
+      "kind": "SPAN_KIND_CLIENT",
+      "attributes": {
+        "tool.name": "query_metrics",
+        "gen_ai.tool.name": "query_metrics",
+        "edap.tool.step": 4,
+        "tool.ok": true,
+        "tool.result_chars": 3381
+      }
+    },
+    {
+      "service": "edap-mcp",
+      "name": "mcp.tool.query_metrics",
+      "span_id": "02d2f3f01734510e",
+      "parent_span_id": "f9dc40db4668d708",
+      "kind": "SPAN_KIND_SERVER",
+      "attributes": {
+        "mcp.transport": "streamable-http",
+        "mcp.request.id": "1",
+        "mcp.method.name": "tools/call",
+        "mcp.tool.name": "query_metrics",
+        "mcp.traceparent.source": "http-header",
+        "mcp.tool.ok": true
+      }
+    },
+    {
+      "service": "edap-mcp",
+      "name": "grpc.toolservice.QueryPrometheus",
+      "span_id": "5f051dad0fa6c517",
+      "parent_span_id": "05f61a0e0bb0d62d",
+      "kind": "SPAN_KIND_CLIENT",
+      "attributes": {
+        "rpc.system": "grpc",
+        "rpc.service": "edap.tools.v1.ToolService",
+        "rpc.method": "QueryPrometheus",
+        "server.address": "127.0.0.1:50051",
+        "rpc.grpc.status_code": 0
+      }
+    },
+    {
+      "service": "edap-mcp",
+      "name": "mcp.tool.query_metrics",
+      "span_id": "445233eadfa5e809",
+      "parent_span_id": "4fda14fe124732c9",
+      "kind": "SPAN_KIND_SERVER",
+      "attributes": {
+        "mcp.transport": "streamable-http",
+        "mcp.request.id": "1",
+        "mcp.method.name": "tools/call",
+        "mcp.tool.name": "query_metrics",
+        "mcp.traceparent.source": "http-header",
+        "mcp.tool.ok": true
+      }
+    },
+    {
+      "service": "edap-mcp",
+      "name": "grpc.toolservice.QueryPrometheus",
+      "span_id": "65515d58f428304a",
+      "parent_span_id": "470e9ffeb544eaad",
+      "kind": "SPAN_KIND_CLIENT",
+      "attributes": {
+        "rpc.system": "grpc",
+        "rpc.service": "edap.tools.v1.ToolService",
+        "rpc.method": "QueryPrometheus",
+        "server.address": "127.0.0.1:50051",
+        "rpc.grpc.status_code": 0
+      }
+    },
+    {
+      "service": "edap-mcp",
+      "name": "mcp.tool.query_metrics",
+      "span_id": "28e98ef683169f04",
+      "parent_span_id": "3cf73a7c2ab7e46e",
+      "kind": "SPAN_KIND_SERVER",
+      "attributes": {
+        "mcp.transport": "streamable-http",
+        "mcp.request.id": "1",
+        "mcp.method.name": "tools/call",
+        "mcp.tool.name": "query_metrics",
+        "mcp.traceparent.source": "http-header",
+        "mcp.tool.ok": true
+      }
+    },
+    {
+      "service": "edap-mcp",
+      "name": "grpc.toolservice.QueryPrometheus",
+      "span_id": "cee672c61e75bc10",
+      "parent_span_id": "3d5596320e46f69a",
+      "kind": "SPAN_KIND_CLIENT",
+      "attributes": {
+        "rpc.system": "grpc",
+        "rpc.service": "edap.tools.v1.ToolService",
+        "rpc.method": "QueryPrometheus",
+        "server.address": "127.0.0.1:50051",
+        "rpc.grpc.status_code": 0
+      }
+    },
+    {
+      "service": "edap-mcp",
+      "name": "tools/call query_metrics",
+      "span_id": "05f61a0e0bb0d62d",
+      "parent_span_id": "02d2f3f01734510e",
+      "kind": "SPAN_KIND_SERVER",
+      "attributes": {
+        "mcp.method.name": "tools/call",
+        "fastmcp.server.name": "edap-tools",
+        "mcp.session.id": "61bbde8946fa40ebb5ecf39f84e235f4",
+        "gen_ai.tool.name": "query_metrics",
+        "fastmcp.component.key": "tool:query_metrics@",
+        "fastmcp.component.type": "tool",
+        "fastmcp.provider.type": "LocalProvider"
+      }
+    },
+    {
+      "service": "edap-mcp",
+      "name": "tools/call query_metrics",
+      "span_id": "470e9ffeb544eaad",
+      "parent_span_id": "445233eadfa5e809",
+      "kind": "SPAN_KIND_SERVER",
+      "attributes": {
+        "mcp.method.name": "tools/call",
+        "fastmcp.server.name": "edap-tools",
+        "mcp.session.id": "88fd0ac351704929a932b568b0d62b01",
+        "gen_ai.tool.name": "query_metrics",
+        "fastmcp.component.key": "tool:query_metrics@",
+        "fastmcp.component.type": "tool",
+        "fastmcp.provider.type": "LocalProvider"
+      }
+    },
+    {
+      "service": "edap-mcp",
+      "name": "tools/call query_metrics",
+      "span_id": "3d5596320e46f69a",
+      "parent_span_id": "28e98ef683169f04",
+      "kind": "SPAN_KIND_SERVER",
+      "attributes": {
+        "mcp.method.name": "tools/call",
+        "fastmcp.server.name": "edap-tools",
+        "mcp.session.id": "c8e88267d82640c593c91f4bcce9088e",
+        "gen_ai.tool.name": "query_metrics",
+        "fastmcp.component.key": "tool:query_metrics@",
+        "fastmcp.component.type": "tool",
+        "fastmcp.provider.type": "LocalProvider"
+      }
+    },
+    {
+      "service": "edap-api",
+      "name": "tool query_metrics",
+      "span_id": "893babffc93957f2",
+      "parent_span_id": "8794f5ec1cfd6d5f",
+      "kind": "SPAN_KIND_CLIENT",
+      "attributes": {
+        "tool.name": "query_metrics",
+        "gen_ai.tool.name": "query_metrics",
+        "edap.tool.step": 5,
+        "tool.ok": true,
+        "tool.result_chars": 2227
+      }
+    },
+    {
+      "service": "edap-api",
+      "name": "tool query_metrics",
+      "span_id": "722d443a5202a0a9",
+      "parent_span_id": "8794f5ec1cfd6d5f",
+      "kind": "SPAN_KIND_CLIENT",
+      "attributes": {
+        "tool.name": "query_metrics",
+        "gen_ai.tool.name": "query_metrics",
+        "edap.tool.step": 5,
+        "tool.ok": true,
+        "tool.result_chars": 53
+      }
+    },
+    {
+      "service": "edap-api",
+      "name": "tool k8s_events",
+      "span_id": "4c694f4f551f437f",
+      "parent_span_id": "8794f5ec1cfd6d5f",
+      "kind": "SPAN_KIND_CLIENT",
+      "attributes": {
+        "tool.name": "k8s_events",
+        "gen_ai.tool.name": "k8s_events",
+        "edap.tool.step": 5,
+        "tool.ok": true,
+        "tool.result_chars": 6725
+      }
+    },
+    {
+      "service": "edap-mcp",
+      "name": "mcp.tool.query_metrics",
+      "span_id": "a834fa54402e2770",
+      "parent_span_id": "893babffc93957f2",
+      "kind": "SPAN_KIND_SERVER",
+      "attributes": {
+        "mcp.transport": "streamable-http",
+        "mcp.request.id": "1",
+        "mcp.method.name": "tools/call",
+        "mcp.tool.name": "query_metrics",
+        "mcp.traceparent.source": "http-header",
+        "mcp.tool.ok": true
+      }
+    },
+    {
+      "service": "edap-mcp",
+      "name": "grpc.toolservice.QueryPrometheus",
+      "span_id": "464966001fc29e75",
+      "parent_span_id": "e07853550a3d691b",
+      "kind": "SPAN_KIND_CLIENT",
+      "attributes": {
+        "rpc.system": "grpc",
+        "rpc.service": "edap.tools.v1.ToolService",
+        "rpc.method": "QueryPrometheus",
+        "server.address": "127.0.0.1:50051",
+        "rpc.grpc.status_code": 0
+      }
+    },
+    {
+      "service": "edap-mcp",
+      "name": "tools/call query_metrics",
+      "span_id": "e07853550a3d691b",
+      "parent_span_id": "a834fa54402e2770",
+      "kind": "SPAN_KIND_SERVER",
+      "attributes": {
+        "mcp.method.name": "tools/call",
+        "fastmcp.server.name": "edap-tools",
+        "mcp.session.id": "149fb95aa9b84012aaaa6c4aede954d4",
+        "gen_ai.tool.name": "query_metrics",
+        "fastmcp.component.key": "tool:query_metrics@",
+        "fastmcp.component.type": "tool",
+        "fastmcp.provider.type": "LocalProvider"
+      }
+    },
+    {
+      "service": "edap-mcp",
+      "name": "mcp.tool.query_metrics",
+      "span_id": "c81687a25b682128",
+      "parent_span_id": "722d443a5202a0a9",
+      "kind": "SPAN_KIND_SERVER",
+      "attributes": {
+        "mcp.transport": "streamable-http",
+        "mcp.request.id": "1",
+        "mcp.method.name": "tools/call",
+        "mcp.tool.name": "query_metrics",
+        "mcp.traceparent.source": "http-header",
+        "mcp.tool.ok": true
+      }
+    },
+    {
+      "service": "edap-mcp",
+      "name": "grpc.toolservice.QueryPrometheus",
+      "span_id": "ad76e6c1649ed31d",
+      "parent_span_id": "9d3fe1992e043c33",
+      "kind": "SPAN_KIND_CLIENT",
+      "attributes": {
+        "rpc.system": "grpc",
+        "rpc.service": "edap.tools.v1.ToolService",
+        "rpc.method": "QueryPrometheus",
+        "server.address": "127.0.0.1:50051",
+        "rpc.grpc.status_code": 0
+      }
+    },
+    {
+      "service": "edap-mcp",
+      "name": "grpc.toolservice.ListKubernetesEvents",
+      "span_id": "62e87545cd64cdf2",
+      "parent_span_id": "3c08521fdfce9b2c",
+      "kind": "SPAN_KIND_CLIENT",
+      "attributes": {
+        "rpc.system": "grpc",
+        "rpc.service": "edap.tools.v1.ToolService",
+        "rpc.method": "ListKubernetesEvents",
+        "server.address": "127.0.0.1:50051",
+        "rpc.grpc.status_code": 0
+      }
+    },
+    {
+      "service": "edap-mcp",
+      "name": "mcp.tool.k8s_events",
+      "span_id": "68dc10ad1f9b3ed4",
+      "parent_span_id": "4c694f4f551f437f",
+      "kind": "SPAN_KIND_SERVER",
+      "attributes": {
+        "mcp.transport": "streamable-http",
+        "mcp.request.id": "1",
+        "mcp.method.name": "tools/call",
+        "mcp.tool.name": "k8s_events",
+        "mcp.traceparent.source": "http-header",
+        "mcp.tool.ok": true
+      }
+    },
+    {
+      "service": "edap-mcp",
+      "name": "tools/call query_metrics",
+      "span_id": "9d3fe1992e043c33",
+      "parent_span_id": "c81687a25b682128",
+      "kind": "SPAN_KIND_SERVER",
+      "attributes": {
+        "mcp.method.name": "tools/call",
+        "fastmcp.server.name": "edap-tools",
+        "mcp.session.id": "e9d7c92e30594217b703f2f2ff5770cc",
+        "gen_ai.tool.name": "query_metrics",
+        "fastmcp.component.key": "tool:query_metrics@",
+        "fastmcp.component.type": "tool",
+        "fastmcp.provider.type": "LocalProvider"
+      }
+    },
+    {
+      "service": "edap-mcp",
+      "name": "tools/call k8s_events",
+      "span_id": "3c08521fdfce9b2c",
+      "parent_span_id": "68dc10ad1f9b3ed4",
+      "kind": "SPAN_KIND_SERVER",
+      "attributes": {
+        "mcp.method.name": "tools/call",
+        "fastmcp.server.name": "edap-tools",
+        "mcp.session.id": "cb734081135a446ca70e486e39ffa9e2",
+        "gen_ai.tool.name": "k8s_events",
+        "fastmcp.component.key": "tool:k8s_events@",
+        "fastmcp.component.type": "tool",
+        "fastmcp.provider.type": "LocalProvider"
+      }
+    }
+  ]
+}

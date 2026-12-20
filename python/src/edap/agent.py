@@ -38,7 +38,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.graph.message import add_messages
 from pydantic import ValidationError
 
-from edap import telemetry
+from edap import mcp_auth, telemetry
 from edap.case_memory import CaseMemory
 from edap.env import load_env
 from edap.schemas import Diagnosis, Evidence, ProposedAction
@@ -579,13 +579,49 @@ class DiagnosisAgent:
             return result
 
 
+class _MCPTraceparentInterceptor:
+    """Forward the active W3C ``traceparent`` to the MCP server per call.
+
+    ``langchain-mcp-adapters`` does not expose the MCP per-call ``_meta`` field,
+    but tool-call interceptors can override the HTTP ``headers`` for a call; the
+    adapter then opens a per-call connection carrying those headers. The MCP
+    server reads ``traceparent`` from that request and parents its server span
+    to the agent's tool span, so the agent -> MCP -> gRPC trace is continuous
+    when tracing is enabled. With tracing disabled this is a no-op.
+    """
+
+    async def __call__(self, request: Any, handler: Any) -> Any:
+        headers = telemetry.inject_http_headers()
+        if headers:
+            merged = dict(getattr(request, "headers", None) or {})
+            merged.update(headers)
+            request = request.override(headers=merged)
+        return await handler(request)
+
+
 async def load_mcp_tools(mcp_url: str | None = None) -> list[BaseTool]:
-    """Load the FastMCP tools through the LangChain MCP adapter."""
+    """Load the FastMCP tools through the LangChain MCP adapter.
+
+    Auth: when ``MCP_AUTH_TOKEN`` is set, every request (initialize, tools/list,
+    tools/call, ...) carries ``Authorization: Bearer <token>`` via the adapter's
+    connection ``headers``. Unset keeps the historical unauthenticated local
+    connection.
+
+    Trace: an adapter interceptor forwards the current W3C ``traceparent`` as an
+    HTTP header so the MCP server can join the agent's trace. Per-call ``_meta``
+    is not available through the adapter; direct clients can pass it instead.
+    """
+    load_env()
     from langchain_mcp_adapters.client import MultiServerMCPClient
 
     url = mcp_url or os.getenv("MCP_URL", "http://127.0.0.1:18065/mcp")
+    connection: dict[str, Any] = {"transport": "streamable_http", "url": url}
+    auth_headers = mcp_auth.bearer_header_from_env()
+    if auth_headers:
+        connection["headers"] = auth_headers
     client = MultiServerMCPClient(
-        {"edap-tools": {"transport": "streamable_http", "url": url}}
+        {"edap-tools": connection},
+        tool_interceptors=[_MCPTraceparentInterceptor()],
     )
     return list(await client.get_tools())
 

@@ -1,0 +1,110 @@
+{
+  "generated_at": "2026-12-20T09:06:54.127151+00:00",
+  "label": "shared-18065-auth-on-diagnose",
+  "api_url": "http://127.0.0.1:18066/diagnose",
+  "incident_source": "eval/results/memory-pending-cpu/incident.json",
+  "incident_id": "8a6a66db-6564-550b-9565-b10c63dc96f0",
+  "http_status": 200,
+  "traceparent": "00-a0b9f3fcc11abcfafab81e479bb58866-bb4adfe5e6a64db9-01",
+  "trace_id": "a0b9f3fcc11abcfafab81e479bb58866",
+  "diagnosis": {
+    "status": "diagnosed",
+    "severity": "P2",
+    "confidence": 0.9,
+    "requires_approval": true,
+    "evidence_count": 9,
+    "actions": [
+      {
+        "operation": "patch_resources",
+        "requires_approval": true
+      },
+      {
+        "operation": "",
+        "requires_approval": true
+      }
+    ],
+    "root_cause": "The pending-cpu pod (ReplicaSet pending-cpu-dbb65f567, namespace faults) requested 100 CPU cores for container app, far exceeding the 24-core allocatable capacity of each of the two nodes (aiops-control-plane and aiops-worker), so the scheduler could not place it: '0/2 nodes are available: 1 Insufficient cpu, 1 node(s) had untolerated taint(s).'"
+  },
+  "tool_log": [
+    {
+      "tool": "search_runbook",
+      "ok": true,
+      "result_chars": 4242
+    },
+    {
+      "tool": "k8s_describe",
+      "ok": true,
+      "result_chars": 64
+    },
+    {
+      "tool": "k8s_events",
+      "ok": true,
+      "result_chars": 13
+    },
+    {
+      "tool": "query_metrics",
+      "ok": true,
+      "result_chars": 763
+    },
+    {
+      "tool": "query_metrics",
+      "ok": true,
+      "result_chars": 53
+    },
+    {
+      "tool": "query_metrics",
+      "ok": true,
+      "result_chars": 3783
+    },
+    {
+      "tool": "query_metrics",
+      "ok": true,
+      "result_chars": 2329
+    },
+    {
+      "tool": "k8s_describe",
+      "ok": true,
+      "result_chars": 71
+    },
+    {
+      "tool": "query_metrics",
+      "ok": true,
+      "result_chars": 831
+    },
+    {
+      "tool": "query_metrics",
+      "ok": true,
+      "result_chars": 1645
+    },
+    {
+      "tool": "query_metrics",
+      "ok": true,
+      "result_chars": 3381
+    },
+    {
+      "tool": "query_metrics",
+      "ok": true,
+      "result_chars": 2227
+    },
+    {
+      "tool": "query_metrics",
+      "ok": true,
+      "result_chars": 53
+    },
+    {
+      "tool": "k8s_events",
+      "ok": true,
+      "result_chars": 6725
+    }
+  ],
+  "step_count": 6,
+  "tool_calls_ok": true,
+  "tool_names": [
+    "k8s_describe",
+    "k8s_events",
+    "query_metrics",
+    "search_runbook"
+  ],
+  "trace_evidence": "eval/results/mcp-diagnose-trace-20261220T090800Z.json",
+  "raw_log": "logs/mcp/agent-diagnose-raw.json"
+}
