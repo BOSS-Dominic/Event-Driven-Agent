@@ -206,6 +206,39 @@ All topics are created by the one-shot `kafka-init` Compose service with replica
 - **Engineering**: Makefile (`test/lint/build/up/down/eval/demo/docs/tier3-*`) and
   GitHub Actions CI (Go vet/test/build, Python ruff+unit, YAML/harness syntax).
 
+## P0/P1 follow-up additions (2026-12-19–20)
+
+- **Real execution**: opt-in Kubernetes remediation backend behind the existing
+  approval state machine — `patch_resources` / `scale_deployment` /
+  `rollback_deployment`, OPA Rego allow/deny, post-action verification
+  (generation/replicas/pods), approval UI + webhook notify, MTTR/rollback/
+  verification metrics, least-privilege RBAC. Real agent action on pending-cpu:
+  CPU 100→2, verified Running in 521 ms; default remains simulated
+  ([remediation.md](remediation.md)).
+- **Memory/correlation**: structured remediation fields (`operation`, `namespace`,
+  `deployment`, `params`) in the agent contract; case memory + executor feedback;
+  correlator grouping incidents by workload within a window. Full live storm:
+  6 alerts → 3 correlated (storm A 3→1), precision/recall 1.0, correlated agent
+  root cause correct ([memory.md](memory.md), [correlation.md](correlation.md)).
+- **RAG productionization**: 291-chunk live Chroma/Qdrant index (measured snapshot
+  217; earlier 287), stale detection +
+  reindex/rollback, hybrid BM25+dense (dense default), embedding cache + 12 ONNX
+  threads, citation validator + evidence gate + retrieval trace, RAGAS n=24
+  ([rag.md](rag.md), [ragas.md](ragas.md)).
+- **Observability**: 66 recording + 12 burn rules / 6 SLOs / `edap-slo` board;
+  Loki + Promtail logs; paging route to a local sink with live SLO/Platform/Kafka
+  pages; *Fault→gateway route preserved ([slo.md](slo.md), [logs.md](logs.md)).
+- **Security**: prompt-injection/unauthorized-action/poisoned-memory/robustness/
+  executor-auth evaluation, 38/38 cases, 3 documented gaps ([security.md](security.md)).
+- **Cloud (static only)**: Terraform AWS (VPC/EKS/MSK/RDS/ElastiCache/ECR/IAM/
+  Secrets), ArgoCD app-of-apps + overlays, prod PDB/NetworkPolicy/ExternalSecret,
+  GHCR release with SBOM/scan/sign ([cloud.md](cloud.md)).
+- **MCP hardening (done, 2026-12-20)**: bearer auth (`MCP_AUTH_TOKEN`, 401 on
+  shared `:18065` without token), 20 runbook resources + 2 prompts, traceparent
+  through MCP→gRPC (15-span MCP trace; 61-span full diagnosis), official `mcp`
+  1.30.0 + langchain adapter compatibility; OAuth 2.1 and Go tool-service
+  instrumentation remain future gaps ([mcp-hardening.md](mcp-hardening.md)).
+
 ## Next steps (expanded plan)
 
 - **Day 3 (12/19, largely done ahead of schedule):** kind + kube-prometheus-stack +

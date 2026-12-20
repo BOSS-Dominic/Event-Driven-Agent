@@ -455,13 +455,14 @@ Per root GO for option (A):
   a whitespace-only value so `load_env()` does not re-enable auth. To fully
   return to the pre-restart state, also restart the agent API without
   `MCP_AUTH_TOKEN`/OTEL env.
-* **Observed at restart** (not caused by this task): the MCP startup freshness
-  check warns the Chroma index is stale — corpus **290** chunks vs live **287**
-  (`manifest chunk_count=287`, 8 current chunks missing, 5 stale). This is the
-  RAG owner's index/reindex stream; RAG tools still answered correctly in the
-  smoke and the real `/diagnose` (`search_runbook` returned citations). Runbook
-  resources are read from disk and are unaffected. Follow-up: run
-  `scripts/reindex_rag.ps1` and restart `:18065` (owner coordination).
+* **Observed at restart, then resolved** (not caused by this task): the MCP
+  startup freshness check warned the Chroma index was stale — corpus **290**
+  chunks vs live **287** because `docs/architecture.md` gained P0/P1 text.
+  RAG tools still answered correctly in the smoke and real `/diagnose`. Root
+  fixed it at 09:11Z with `scripts/reindex_rag.ps1 -RestartMcp` (now **291
+  chunks / 22 sources live**, stale=false; backup `chroma-287chunks-
+  20261220T091124Z`); `rag_mcp_probe.py` now sends the bearer token from `.env`.
+  Qdrant is still at 287 points (re-ingest to 291 is a follow-up).
 * **Benign log noise**: `logs/mcp/mcp-18065.err.log` contains
   `ERROR:mcp.server.streamable_http:Error in standalone SSE writer` /
   `ClosedResourceError` on session termination (one per client session); calls
@@ -555,9 +556,9 @@ stubs `load_env`).
 6. **Partial span coverage** — initialize/list methods not parented; adapter
    `tools/list` starts a separate trace; FastMCP native spans add an
    intermediate layer; stdio tracing untested.
-7. **RAG index drift** — startup warning corpus 290 vs live 287 at restart
-   (pre-existing; RAG owner to reindex). Runbook resources are unaffected and
-   RAG tools returned citations in the live runs.
+7. **RAG index drift** — resolved: reindexed to 291 live at 09:11Z after the
+   restart warning (290 vs 287); Qdrant remains at 287 points (re-ingest
+   follow-up). Runbook resources are read from disk and unaffected.
 8. **MCP-level DoS/limits** — no MCP rate limiting/caller audit; runbook reads
    capped at 512 KiB; tool-service limits/allowlist/audit remain the backstop.
 9. **Known benign SDK log noise** — `ClosedResourceError` in the standalone SSE

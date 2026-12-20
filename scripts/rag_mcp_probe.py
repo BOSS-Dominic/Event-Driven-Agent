@@ -69,8 +69,18 @@ def _payload(result: Any) -> dict[str, Any]:
 async def probe(args: argparse.Namespace) -> dict[str, Any]:
     from langchain_mcp_adapters.client import MultiServerMCPClient
 
+    from edap import mcp_auth
+    from edap.env import load_env
+
+    # A shared :18065 may run with bearer auth (MCP_AUTH_TOKEN in gitignored
+    # .env); open local mode still works because no header is sent when unset.
+    load_env()
     url = args.url or f"http://127.0.0.1:{args.port}/mcp"
-    client = MultiServerMCPClient({"edap-tools": {"transport": "streamable_http", "url": url}})
+    connection: dict[str, Any] = {"transport": "streamable_http", "url": url}
+    headers = mcp_auth.bearer_header_from_env()
+    if headers:
+        connection["headers"] = headers
+    client = MultiServerMCPClient({"edap-tools": connection})
     tools = {tool.name: tool for tool in await client.get_tools()}
     report: dict[str, Any] = {
         "url": url,

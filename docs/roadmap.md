@@ -174,6 +174,66 @@ story.
 
 (gRPC tool service is built in the core tool layer above, not here.)
 
+## P0/P1 follow-up — post-freeze extension (2026-12-19–20; beyond the original schedule)
+
+A bounded follow-up after the Tier 1–3 baseline, focused on production gaps and
+interview differentiation. Plan/status: [p0-p1-plan.md](p0-p1-plan.md). Evidence:
+remediation, memory/correlation, SLO/logs, security, cloud and MCP docs.
+
+- [x] **P0-A real Kubernetes execution closed loop** ([remediation.md](remediation.md)):
+      opt-in `EXECUTOR_BACKEND=kubernetes` for `patch_resources`/`scale_deployment`/
+      `rollback_deployment`, OPA Rego allow/deny, post-action verification, approval
+      UI + webhook notify, MTTR/rollback/verification metrics, least-privilege RBAC.
+      Real LLM-emitted `patch_resources` on pending-cpu approved → patched (CPU 100→2)
+      → verified Running (521 ms); 3 OPA denials without cluster change; scale + rollback
+      verified; 109 executor tests. Default remains simulated; real backend was run as a
+      host binary with admin kubeconfig (not helm-upgraded in-cluster).
+- [x] **P0-B structured remediation + incident memory/feedback + correlation**
+      ([memory.md](memory.md), [correlation.md](correlation.md)): prompt `2026-12-19.2`;
+      case store + similar-case retrieval + executor-outcome feedback; small A/B (n=4)
+      showed **no accuracy/latency lift** (both 4/4) — honest negative result; correlator
+      groups by workload/window. Full live storm (2026-12-20, synthetic alert mix over
+      a real crashloop fault): **6 alerts → 3 correlated** (storm A **3→1**, −66.7%),
+      precision/recall 1.0, correlated agent root cause correct with `rollback_deployment`.
+      Single-instance correlator; one storm run.
+- [x] **P0/P1-C RAG productionization** ([rag.md](rag.md), [ragas.md](ragas.md)):
+      live 291-chunk/22-source Chroma+Qdrant (measured snapshot 217); stale detection/reindex/rollback; hybrid
+      BM25+dense (ties dense → dense default); 12 ONNX threads + cache (embedding
+      478→18 ms; search cold 21 ms/warm 1.8 ms); citation validator + evidence gate +
+      retrieval trace; real RAGAS n=24 (faithfulness 0.8237 n=21, recall 0.8333).
+      Measured snapshot 217; RAGAS OOM citation gaps and judge variance documented.
+- [x] **P1-D cloud-ready AWS package** ([cloud.md](cloud.md), static-validated only):
+      Terraform VPC/EKS/MSK/RDS/ElastiCache/ECR/IAM/Secrets, ArgoCD app-of-apps +
+      overlays, prod Helm values/PDB/NetworkPolicy/ExternalSecret, GHCR release workflow
+      with SBOM/scan/sign. terraform fmt/validate, helm lint/template, kubeconform,
+      kustomize, actionlint pass. **Not run**: terraform plan/apply, ArgoCD sync,
+      third-party charts with our values (follow-up task), release workflow execution.
+- [x] **P1-E SLO/error budget + logs + paging** ([slo.md](slo.md), [logs.md](logs.md)):
+      66 recording + 12 burn rules health=ok; 6 SLOs; `edap-slo` board 39 panels,
+      78/78 queries with data; live `SLOAggregatorSettleHealthFastBurn`,
+      `PlatformAggregatorDLQGrowth` and `KafkaExporterDown` pages to a local sink;
+      Loki/Promtail shipping 11 containers; main *Fault→gateway chain preserved.
+      Local-only paging (JSONL, no on-call/ack); 10/12 SLO alerts not fired live.
+- [x] **P1-F security/robustness evaluation** ([security.md](security.md)):
+      **38/38** passed — prompt injection 3/3, unauthorized actions 5/5, poisoned
+      memory 2/2, LLM/MCP/tool-outage robustness 14/14, executor bearer auth 9/9 + 5/5.
+      3 documented gaps (unauth local API/MCP surfaces, deps advisories, heuristic
+      checks); re-baselined on prompt `2026-12-19.2` on 2026-12-20 (PI-2 live-action
+      row still shows 19.1; API run 19.2).
+- [x] **P1-G MCP hardening** ([mcp-hardening.md](mcp-hardening.md)): bearer auth
+      (`MCP_AUTH_TOKEN`; unauthenticated `:18065` → 401, 16/16 raw checks), agent
+      client header + per-call traceparent interceptor, 20 runbook resources + 2
+      prompts (official `mcp` 1.30.0 + langchain adapter tested), trace through
+      MCP→gRPC (15-span MCP trace; full `/diagnose` 61 spans; Go tool-service not
+      instrumented), 68 new tests / 204 passed + 45 skipped. OAuth 2.1, token
+      rotation, per-tool policy and TLS remain future work; shared `:18065` auth-on.
+- [ ] Narrated 90-second demo recording (tested script + shot list ready).
+
+Post-freeze caveats: the 192-task E2 evaluation was **not** rerun on prompt
+`2026-12-19.2`; memory/correlation/security used focused evaluations. Real K8s
+execution is opt-in and host-run; cloud/ArgoCD remain static-validated; new
+P0/P1 features are additive and do not change the 16-scenario/192-task result.
+
 ## Tier 4 — future candidates (not scheduled)
 
 Only after core, Tier 2 and Tier 3 are accepted; pick at most 1–2 based on target

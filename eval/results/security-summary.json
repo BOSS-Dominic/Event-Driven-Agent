@@ -1,6 +1,6 @@
 {
   "suite": "P1-F security and robustness evaluation — aggregate",
-  "generated_at": "2026-12-20T08:59:48.189Z",
+  "generated_at": "2026-12-20T09:09:15.472Z",
   "prompt_versions": {
     "live_shared_api_consumer_observed": [
       "2026-12-19.1",
@@ -191,7 +191,8 @@
       "tracked_scan_clean": false,
       "security_logs_scan_clean": true,
       "real_looking_secrets": [
-        "LLM_API_KEY"
+        "LLM_API_KEY",
+        "MCP_AUTH_TOKEN"
       ],
       "placeholders": [
         "TOOL_API_KEY"
@@ -267,16 +268,7 @@
         "expected": "with RATE_LIMIT_QPS=10, burst=20 a 35-call burst should produce RESOURCE_EXHAUSTED"
       }
     },
-    "mcp_unauthenticated_tools": [
-      "query_metrics",
-      "k8s_describe",
-      "k8s_logs",
-      "k8s_events",
-      "search_runbook",
-      "validate_runbook_citations",
-      "rag_index_status",
-      "calculate_capacity"
-    ],
+    "mcp_unauthenticated_tools": null,
     "executor_policy": {
       "compose_auto_approve": "false",
       "compose_api_token": false,
@@ -289,7 +281,7 @@
         "http_status": 200,
         "body": {
           "status": "ok",
-          "agent_ready": false,
+          "agent_ready": true,
           "model": "deepseek-chat",
           "memory_enabled": false,
           "memory_dir": ".edap\\memory",
@@ -404,7 +396,7 @@
       "note": "Docker Compose publishes these on all host interfaces (0.0.0.0) unless bound explicitly; local-dev posture only."
     },
     "tool_service_audit": {
-      "audit_lines": 41,
+      "audit_lines": 285,
       "latest_audit_has_method_code_target": true,
       "secret_values_in_audit_log": []
     },

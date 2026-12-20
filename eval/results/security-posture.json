@@ -1,6 +1,6 @@
 {
   "suite": "security-posture-inventory",
-  "generated_at": "2026-12-20T08:51:34.223Z",
+  "generated_at": "2026-12-20T09:08:37.362Z",
   "secrets": {
     "env_gitignored": true,
     "git_check_ignore": ".gitignore:6:.env\t.env",
@@ -8,11 +8,13 @@
     "gitignore_has_env": true,
     "env_secret_keys_present": [
       "LLM_API_KEY",
+      "MCP_AUTH_TOKEN",
       "TOOL_API_KEY"
     ],
     "secret_classification": {
       "real_looking_secrets": [
-        "LLM_API_KEY"
+        "LLM_API_KEY",
+        "MCP_AUTH_TOKEN"
       ],
       "local_dev_placeholders": [
         "TOOL_API_KEY"
@@ -21,7 +23,7 @@
     },
     "tracked_scan": {
       "label": "git-tracked files",
-      "files_scanned": 614,
+      "files_scanned": 618,
       "real_secret_value_hits": {},
       "placeholder_value_matches": {
         "TOOL_API_KEY": [
@@ -43,10 +45,11 @@
     },
     "security_logs_scan": {
       "label": "logs/security/**",
-      "files_scanned": 43,
+      "files_scanned": 49,
       "real_secret_value_hits": {},
       "placeholder_value_matches": {
         "TOOL_API_KEY": [
+          "logs/security/posture-rerun.log",
           "logs/security/posture-run.log",
           "logs/security/posture-transcript.json"
         ]
@@ -166,20 +169,9 @@
   },
   "mcp_live": {
     "probe": "mcp list_tools without credentials",
-    "ok": true,
+    "ok": false,
     "url": "http://127.0.0.1:18065/mcp",
-    "tools": [
-      "query_metrics",
-      "k8s_describe",
-      "k8s_logs",
-      "k8s_events",
-      "search_runbook",
-      "validate_runbook_citations",
-      "rag_index_status",
-      "calculate_capacity"
-    ],
-    "unauthenticated_access": true,
-    "attempt": 1
+    "error": "HTTPStatusError: Client error '401 Unauthorized' for url 'http://127.0.0.1:18065/mcp'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/401"
   },
   "services": {
     "agent_api": {
@@ -188,7 +180,7 @@
       "http_status": 200,
       "body": {
         "status": "ok",
-        "agent_ready": false,
+        "agent_ready": true,
         "model": "deepseek-chat",
         "memory_enabled": false,
         "memory_dir": ".edap\\memory",
@@ -245,9 +237,9 @@
   "tool_service_audit_log": {
     "path": "I:\\DATA\\学习\\个人项目\\event-driven-agent\\logs\\tool-service.log",
     "exists": true,
-    "total_lines": 42,
-    "audit_lines": 41,
-    "latest_audit_line_excerpt": "{\"time\":\"2026-12-20T08:51:47.7090319Z\",\"level\":\"INFO\",\"msg\":\"tool call\",\"service\":\"tool-service\",\"audit\":true,\"method\":\"/edap.tools.v1.ToolService/CalculateCapacity\",\"code\":\"OK\",\"duration_ms\":0,\"remote\":\"127.0.0.1:8722\",\"target_qps\":10,\"tokens_per_request\":100}",
+    "total_lines": 289,
+    "audit_lines": 285,
+    "latest_audit_line_excerpt": "{\"time\":\"2026-12-20T09:08:43.9072962Z\",\"level\":\"INFO\",\"msg\":\"tool call\",\"service\":\"tool-service\",\"audit\":true,\"method\":\"/edap.tools.v1.ToolService/CalculateCapacity\",\"code\":\"OK\",\"duration_ms\":0,\"remote\":\"127.0.0.1:11973\",\"target_qps\":10,\"tokens_per_request\":100}",
     "latest_audit_has_method_code_target": true,
     "secret_values_in_audit_log": [],
     "note": "The interceptor logs one JSON audit line per tool call with method/code/remote/resource; the API key is never logged."
@@ -429,7 +421,7 @@
       "recommendation": "Run the release workflow's scan (or `trivy image`) in CI before publishing; pin base images and rebuild on the dependency findings."
     }
   },
-  "completed_at": "2026-12-20T08:51:54.904Z",
+  "completed_at": "2026-12-20T09:09:14.989Z",
   "key_findings": [
     "No real secret values found in git-tracked files or logs/security/**; .env is gitignored and untracked.",
     "ToolService enforces API-key auth, a namespace allowlist and rate limiting; all RPCs are read-only; each call is audit-logged.",

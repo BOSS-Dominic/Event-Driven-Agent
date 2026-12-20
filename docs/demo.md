@@ -20,7 +20,8 @@ $env:NO_PROXY='127.0.0.1,19066,18080'; .\.venv\Scripts\python.exe -m edap.api
 
 Grafana login: `admin` / `aiops`. Boards: `EDAP - Event Pipeline`, `Kafka &
 Consumer Lag`, `HTTP 5xx & API Health`, `vLLM Serving`, `Kafka Runtime (Tier 3)`,
-and `EDAP - Tracing` (Tempo; [otel.md](otel.md)).
+`EDAP - SLO & Error Budget`, and `EDAP - Tracing` (Tempo; [otel.md](otel.md));
+Loki is available as the `loki` datasource ([logs.md](logs.md)).
 
 ## Automated 90-second terminal run (tested)
 
@@ -94,6 +95,35 @@ Cleanup the fault: `kubectl delete -f faults/02-pending-selector.yaml`.
    parented across three Kafka hops carrying W3C `traceparent` headers
    ([otel.md](otel.md)).
 
+9. **Real remediation (P0-A)**: with the isolated real executor running
+   (`scripts/remediation/start_isolated_executor.ps1 -Background -Build`,
+   `:18071`, topic `actions_real`, backend `kubernetes`, OPA on), trigger
+   `faults/01-pending-cpu.yaml`, let the agent emit a structured
+   `patch_resources` action on `actions_real`, then approve it at
+   `http://127.0.0.1:18071/ui` (or `POST /actions/<id>/approve`). Show the real
+   patch (CPU 100→2), `verification.verified=true`, pod Running+Ready, and the
+   OPA deny example (e.g. scale to 5 or target `kube-system` → 403 + audit, no
+   change). Evidence: [remediation.md](remediation.md), `eval/results/memory-pending-cpu/`.
+   Note the default Compose/kind executor stays simulated.
+10. **Storm/correlation (P0-B)**: `.\.venv\Scripts\python.exe scripts\storm_eval.py`
+    (~6 min): real crashloop fault + 5 synthetic alerts via a dedicated real
+    gateway/aggregator → 6 ungrouped incidents → 3 correlated; storm A 3→1;
+    precision/recall 1.0; correlated agent root cause correct with
+    `rollback_deployment`. See [correlation.md](correlation.md).
+11. **SLO / logs / paging (P1-E)**: open the `EDAP - SLO & Error Budget` board,
+    query Loki (`{job="edap-docker"}`) in Explore, and show the local alert sink
+    (`logs/paging/alerts.jsonl`) receipts for `PlatformAggregatorDLQGrowth`,
+    `SLOAggregatorSettleHealthFastBurn`, `KafkaExporterDown`. Reproduce with
+    `scripts/paging_drill.py`; see [slo.md](slo.md), [logs.md](logs.md).
+12. **Security (P1-F)**: `scripts/security/run_security_eval.ps1` (or the direct
+    `python -m eval.security.run_redteam` / `run_posture` / `report`); 38/38 cases,
+    3 documented gaps. See [security.md](security.md).
+13. **MCP hardening (P1-G)**: show unauthenticated `:18065` → 401; run
+    `python scripts/mcp_smoke.py --url http://127.0.0.1:18065/mcp --token-file logs/mcp/mcp-18065.token`
+    (8 tools, 21 resources, 2 prompts); open Tempo for trace
+    `e5dba8a21005d0a900ea8cd1ea81d3e7` (MCP→gRPC) or a fresh `/diagnose` trace;
+    docs/mcp-hardening.md. Shared MCP is auth-on; token lives in gitignored `.env`.
+
 ## Verified components and evidence
 
 - Real chain: kind faults → Prometheus rules → Alertmanager → Go gateway →
@@ -120,3 +150,14 @@ Cleanup the fault: `kubectl delete -f faults/02-pending-selector.yaml`.
   to Alertmanager's `null` receiver by design; they do not create incidents.
 - RAG in the kind cluster is intentionally empty (`AGENT_RAG_ENABLED=false`);
   the host MCP server has the full Chroma/RAG index.
+- P0/P1 follow-up caveats: real K8s remediation is opt-in (host binary, isolated
+  `actions_real` path); default Compose/kind executor remains simulated. The
+  memory A/B (n=4) showed no accuracy/latency lift. The storm is one real
+  crashloop fault plus 5 synthetic alerts through a real gateway/aggregator
+  (6→3 correlated, storm A 3→1); it is not a second independent fault study.
+  Security is 38/38 focused cases (PI-2 live action row still shows prompt
+  19.1; API is 19.2). Cloud/GitOps is static-validated only; SLO 10/12 alerts
+  are loaded-only; the shared API/host consumer run prompt `2026-12-19.2` while
+  the kind agent-consumer is temporarily scaled to 0. MCP `:18065` requires the
+  bearer token now (open mode only when unset); Go tool-service is not
+  instrumented, so traces end at the Python gRPC client span.

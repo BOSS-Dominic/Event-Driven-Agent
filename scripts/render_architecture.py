@@ -181,8 +181,8 @@ def build():
         f'fill="{INK}">Observability</text>',
         f'<text x="160" y="790" font-family="{FONT}" font-size="12" fill="{MUTED}">'
         'Prometheus scrapes :9101 gateway / :9102 aggregator / :9103 lag / :9104 tool / :9105 fault-http / :18080 vLLM</text>',
-        box(40, 805, 240, 70, "Grafana - 6 boards live",
-            ["5 metric + Tempo tracing", "provisioned from ConfigMaps"], "done"),
+        box(40, 805, 240, 70, "Grafana - 7 boards live",
+            ["6 metric + Tempo tracing", "SLO + Loki + paging"], "done"),
         box(300, 805, 250, 70, "OpenTelemetry + Tempo",
             ["traceparent in Kafka headers", "17-span trace, 4 services - T2 done"], "done"),
         box(570, 805, 300, 70, "Kafka runtime monitoring - T3",
@@ -192,9 +192,9 @@ def build():
         box(1160, 805, 130, 70, "lag-exporter",
             [":9103 - done"], "done"),
         f'<text x="40" y="912" font-family="{FONT}" font-size="11.5" fill="{MUTED}">'
-        'Verified 12/19: 8 fault classes / 16 scenarios -> incidents; MCP->gRPC->RAG; live agent; executor + Postgres; '
-        'vLLM TTFT; 192-task eval; Tier 2 complete (Qdrant, RAGAS/top-k, reliability/DLQ, k6, platform alerts, OTel+Tempo); '
-        'Tier 3 Helm+KEDA+Kafka runtime; 6 Grafana boards. Open: narrated demo recording; Tier 4.</text>',
+        'Verified 12/20: 8 fault classes / 16 scenarios -> incidents; MCP->gRPC->RAG; live agent; real K8s remediation + OPA; '
+        'memory/correlator storm (6->3, A 3->1); RAG 287 live / RAGAS n=24; SLO/Loki/paging; security 38/38; Tier 3 KEDA; '
+        'Tier 2 complete; 7 Grafana boards; cloud Terraform/GitOps static-validated. Open: MCP hardening, narrated demo, Tier 4.</text>',
     ]
     parts.append("</svg>")
     return "\n".join(parts) + "\n"

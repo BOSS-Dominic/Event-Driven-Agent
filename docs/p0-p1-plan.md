@@ -1,11 +1,43 @@
 # P0/P1 follow-up plan (2026-12-19 → 2026-12-24)
 
-Status: **PAUSED for the day 2026-12-19 ~14:55 UTC; resume 2026-12-20.**
-Work-in-progress code/evidence from the Wave 1 teammates is on disk in the
-working tree (not yet all committed); the verified baseline (Tier 1–3, 192-task
-eval, OTel, reliability, reliability/k6/OTel commits) remains at `6c3aad8` on
-`origin/main`. This document is the resume point. See "Pause snapshot" below for
-what is verified, what is still in flight, and the exact next actions.
+Status: **resumed 2026-12-20 08:47 UTC; P0/P1 work essentially complete, final
+verification/cleanup and docs commit in progress.** 
+
+## 2026-12-20 resume update
+
+Completed today after restoring Docker/kind/Compose/host services (C: ~32 GB free):
+
+- **Storm (P0-B)**: full live run succeeded — 6 alerts → 3 correlated incidents
+  (overall −50%), storm A 3→1 (−66.7%), pairwise precision/recall 1.0, agent
+  root cause correct with `rollback_deployment`; first attempt failed with
+  gateway 503 because dedicated topics were not created (broker auto-create off)
+  → fixed `scripts/storm_eval.py` to create topics; failed attempt kept as
+  `storm-20261220T084938Z.*`. Evidence `storm-20261220T085316Z.*`; task-9 complete.
+- **Security re-baseline (P1-F)**: shared API restarted on prompt `2026-12-19.2`;
+  host consumer (`agent-host-20261220`) current prompt; kind agent-consumer
+  scaled to 0; redteam/posture/report → **38/38**, 0 failed (PI-1 API+live 19.2;
+  PI-2 API 19.2, live action row still 19.1 — documented). Posture after MCP
+  auth shows unauthenticated `list_tools` → 401. 7 commits/pushes earlier plus
+  storm/security/MCP/RAG/docs commits today.
+- **MCP hardening (P1-G) complete**: shared `:18065` auth-on + agent API `:18066`
+  on same token; 16/16 auth checks; 20 resources + 2 prompts; traceparent
+  through MCP→gRPC (15-span MCP trace; 61-span `/diagnose`); official `mcp`
+  1.30.0 + langchain adapter; 68 new tests / 204 passed + 45 skipped; ruff clean.
+  `docs/mcp-hardening.md`; shared API/host consumer verified; OAuth 2.1/TLS/
+  per-tool policy remain future.
+- **RAG**: live 287 at 15:00Z on 12/19, but `docs/architecture.md` edits on
+  12/20 pushed the corpus to 290 (`rag_index_status` reports stale); final
+  reindex + restart planned in this session; measured snapshot remains 217.
+- **Docs**: README/roadmap/architecture/resume/demo updated for P0/P1 and MCP;
+  `docs/security.md` updated for 38/38 + MCP auth; cloud follow-up task-15
+  (third-party chart render/lock/executor-prod values) in progress.
+- **Remaining before close**: RAG reindex to 290 + verify auth-on MCP; final
+  Go/Python/ruff/helm/dashboard checks; cleanup test processes/drill pods
+  (keep pending-cpu? decide); commit/push docs + cloud follow-up; narrated demo
+  recording (manual); user must resume the paused goal in the goal tool (the
+  model's `resume` call is rejected; `/goal resume` by the user).
+
+## Pause snapshot (2026-12-19) — historical
 
 This is the execution plan for the gaps identified in the post-completion review,
 not a replacement for the verified Tier 1–3 baseline. Each workstream must keep

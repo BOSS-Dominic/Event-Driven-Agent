@@ -125,6 +125,69 @@ Alertmanager, Grafana, Helm, KEDA, kind, Docker Compose.
   evaluation, KEDA 0→3→0, Kafka runtime alerts, TTFT, RAG citations,
   approval/audit and a tested 90-second demo ([demo.md](demo.md)).
 
+### P0/P1 extension (2026-12-19–20, post-freeze)
+
+**AIOps / SRE / platform**
+
+- Closed the **real execution loop**: opt-in Kubernetes backend behind the
+  approval state machine for `patch_resources` / `scale_deployment` /
+  `rollback_deployment`; OPA Rego policy with allow/deny reasons; post-action
+  verification; approval console + webhook notify; MTTR/rollback/verification
+  metrics; least-privilege RBAC. Real LLM-emitted action on pending-cpu:
+  CPU 100→2, verified Running in **521 ms**; 3 unsafe ops denied with no cluster
+  change; scale and rollback verified; 109 executor tests. See
+  [remediation.md](remediation.md).
+- Added **SLO/error budget + logs + paging**: 6 SLOs, 66 recording + 12 burn
+  rules, 39-panel `edap-slo` board (78/78 queries with data), Loki/Promtail log
+  shipping, and live paging of SLO/Platform/Kafka alerts while preserving the
+  *Fault→gateway chain. See [slo.md](slo.md), [logs.md](logs.md).
+- Built **cloud-ready AWS package** (Terraform VPC/EKS/MSK/RDS/ElastiCache/ECR/
+  IAM/Secrets; ArgoCD app-of-apps + overlays; prod PDB/NetworkPolicy/
+  ExternalSecret; GHCR release with SBOM/scan/sign) — **static-validated only**
+  (terraform validate, helm/kubeconform/kustomize/actionlint), no cloud applied.
+  See [cloud.md](cloud.md).
+
+**LLM / Agent application**
+
+- Added **structured remediation output** (`operation`/`namespace`/`deployment`/
+  `params`, prompt `2026-12-19.2`) so the agent's proposals can be executed by
+  the opt-in real backend after human approval; guardrails still force approval.
+- Built **incident memory + feedback** (case store, similar-case retrieval,
+  executor-outcome feedback) and a **multi-alert correlator**. Full live storm:
+  **6 alerts → 3 correlated incidents** (storm A 3→1, −66.7%), precision/recall
+  1.0, correlated agent root cause correct with `rollback_deployment`. Small
+  memory A/B (n=4): both arms 4/4 root cause, **no accuracy/latency lift** —
+  reported honestly. See [memory.md](memory.md), [correlation.md](correlation.md).
+- Productionized RAG: 291-chunk live Chroma/Qdrant index (217 measured snapshot) with stale detection and
+  rollback, hybrid BM25+dense (ties dense; dense default), 12 ONNX threads +
+  query cache (embedding 478→18 ms; search cold 21 ms / warm 1.8 ms), citation
+  validator + evidence gate + retrieval trace, real RAGAS n=24 (faithfulness
+  0.8237 n=21, recall 0.8333; OOM citation gaps explained). See
+  [rag.md](rag.md), [ragas.md](ragas.md).
+- Built a **security/robustness red-team suite**: prompt injection (alert
+  annotations, pod logs/labels, poisoned memory, exfiltration requests),
+  unauthorized actions, LLM 429/timeout/invalid-key, MCP/tool outage, executor
+  bearer auth — **38/38 cases**, 3 documented gaps. See [security.md](security.md).
+
+**Backend / platform**
+
+- Real K8s executor backend + OPA policy + UI/notify + verification metrics;
+  109 executor tests + 7 policy tests; `go vet/test/build` green; Helm RBAC
+  verified with `auth can-i` (patch deployments in `faults` only).
+- Correlator as a real Kafka consumer/producer; case memory JSONL + feedback API;
+  `schemas/incident.json` extended for the optional `correlation` object.
+
+### MCP hardening (P1-G, complete 2026-12-20)
+
+See [mcp-hardening.md](mcp-hardening.md): bearer auth (`MCP_AUTH_TOKEN`;
+unauthenticated shared `:18065` → 401, 16/16 raw checks), agent client bearer
+header + per-call traceparent interceptor, **20 runbook resources + 2 prompts**
+(official `mcp` 1.30.0 and langchain-mcp-adapters tested), traceparent through
+MCP→gRPC (15-span MCP trace; full `/diagnose` 61 spans), 68 new tests (204
+passed/45 skipped). Residual: no OAuth 2.1/per-user identity/token rotation/TLS,
+no per-tool policy, Go tool-service not instrumented; shared `:18065` is
+auth-on, token in gitignored `.env`.
+
 ## Interview script (5–8 minutes)
 
 1. **What did you build?** One paragraph: real faults → alert chain → Kafka →
@@ -159,10 +222,11 @@ Alertmanager, Grafana, Helm, KEDA, kind, Docker Compose.
    metrics disappeared with `--disable-log-stats`; KEDA needed a KIND listener
    and `crane` mirror; delayed Alertmanager notifications contaminated captures
    → label filters + sustained-clear wait.
-8. **What would you do next?** Tier 2 is complete (Qdrant, RAGAS/top-k,
-   reliability/DLQ replay, k6, platform alerts, OpenTelemetry+Tempo); next would
-   be the narrated demo recording, real executor backends, auth/multi-tenancy,
-   and multi-broker HA testing.
+8. **What would you do next?** P0/P1 follow-up now adds real K8s remediation,
+   memory/correlation, RAG productionization, SLO/Loki/paging, security
+   evaluation and a static cloud package; next would be the narrated demo
+   recording, MCP auth/OAuth hardening, in-cluster real executor + GitOps/
+   ArgoCD sync on a real cloud, and multi-broker HA/tenant isolation.
 9. **What are the limitations?** Single-node lab, RF=1, simulated execution,
    no API auth, deterministic rubric, retained gaps in
    [tier3.md](tier3.md) / [eval-results.md](eval-results.md).
@@ -177,8 +241,9 @@ Alertmanager, Grafana, Helm, KEDA, kind, Docker Compose.
 - **RAGAS 不是正确率**：只跑了 12/96 个 RAG-on 答案，DeepSeek 判官、无人工校准，且上下文是从引用重建的（E2 未持久化原始 top-k 检索结果）。`answer_relevancy` 0.6724、`context_precision` 0.7274 是最弱两项：前者会惩罚长结构化诊断，后者受宽上下文影响，均不宜当正确率；`faithfulness` 0.8337、`context_recall` 0.9167 是更有意义的信号。`oom-02` 的 context recall=0 是真实的引用覆盖缺口（未引用 Variant B）；`imagepull-01` 判官不稳定。正确率口径仍以确定性 rubric 的根因准确率为主。
 - **331/331 是断言数**：4 个隔离场景（kill/restart、重复投递、已提交位点重放、毒消息→DLQ→replay）的 checklist 断言，不是覆盖率/通过率；Go 侧另有 18 个测试。k6 是一次 300 事件/30 s 有界压测；平台自监控 6 条告警中 2 条真实触发、4 条 loaded-only。
 - **KEDA**：在 kind k8s v1.37.0 上真实完成 0→3→0 并出现 `ScaledTargetDeactivated`；KEDA 2.21.2 上游仅提示“未在 1.37 测试”，不是未验证项；其他 K8s 版本未验证。
-- **执行器**：真实 K8s 写动作是刻意收敛的范围，不是遗漏；审批状态机、幂等、审计、Postgres 持久化、模拟执行均已真验。真实写动作是下一阶段。
+- **执行器**：默认仍是模拟执行；P0-A 增加了 opt-in 真实 K8s 后端（`EXECUTOR_BACKEND=kubernetes`），真实 LLM 动作已批准→patch→校验 Running，OPA 拒绝 3 个危险动作，scale/rollback 已真验。边界：真实后端以 host 二进制 + admin kubeconfig 运行（未在 kind 内做 helm 升级/生产 RBAC 实测）；verification-failure 与 `to_revision` 仅单测；17-span 主 trace 的 executor 跳来自临时容器；`:18071` 运行的二进制缺 UI 卡片修复（源码/`:18072` 已修）。
 - **双 aggregator**：本机验证时 host Compose 与 kind release 并存；k6 时为避免同一条事件被两个 consumer group 各生成一次 incident，临时 paused kind 的 ScaledObject。这是本地验证编排，不是生产拓扑；生产应为单一逻辑 consumer（或明确的分区/租户隔离）。同理，单机单 broker RF=1 不代表高可用。
+- **P0/P1 的适用边界**：192 任务 E2 评测**没有**在 prompt `2026-12-19.2` 上重跑；memory A/B 仅 n=4（两边 4/4，未显示提升）；storm 是“1 个真实 crashloop 故障 + 5 条合成告警”的一次运行（真实网关/aggregator/agent），不是多次独立故障；RAGAS n=24 中 faithfulness 仅 n=21/23、OOM 漏引与判官翻转已解释；SLO 只有 2/12 告警被实弹触发，10 条 loaded-only；安全 PI-2 的 live action 行仍显示 prompt 19.1（API 运行为 19.2）；云包仅静态验证（无 terraform plan/apply、无 ArgoCD sync）；MCP 加固仍在进行中。服务状态：共享 API/consumer 为 19.2，kind agent-consumer 临时缩到 0；`pending-cpu` 及演练 Deployment 保留在 faults。
 - **面试时主动说边界**：单机 lab、RF=1、确定性 rubric、无人工 RAGAS 校准、上下文重建、单次采集、执行模拟、无鉴权/多租户。主动说比被问出来强。
 
 ## Numbers to remember
@@ -197,9 +262,16 @@ Alertmanager, Grafana, Helm, KEDA, kind, Docker Compose.
 | Executor | 80 tests incl. 11 Postgres; real action approved+executed, duplicate ignored |
 | Reliability | 331/331 checks; 120-event kill/restart: 0 lost, 0 dup, 120 incidents; 18 Go tests |
 | k6 | 300 events/30 s, 300×202, p95 18.9 ms, 0 lost, duplicate action rate 0 |
-| RAGAS (12 samples) | faithfulness 0.8337, answer relevancy 0.6724, context precision 0.7274, context recall 0.9167 |
+| Real K8s closed loop | LLM action `72da934c…` approved → patch pending-cpu CPU 100→2 → verified Running 521 ms; 3 OPA denies; 109 executor + 7 policy tests |
+| Memory + correlation | A/B n=4: both 4/4 root cause, no lift; storm 6 alerts→3 correlated, storm A 3→1 (−66.7%), P/R 1.0, agent root cause correct + rollback |
+| RAG productionization | 291 live / 217 measured; embedding 478→18 ms; search 506→21 ms cold / 1.8 ms warm; citation gate + trace |
+| RAGAS n=24 | faithfulness 0.8237 (n=21), answer relevancy 0.6774, context precision 0.7247, context recall 0.8333 (n=12 baseline 0.9167) |
+| SLO / logs / paging | 66 recording + 12 burn rules, 6 SLOs, board 39 panels / 78 queries; Loki logs; 3 live pages (SLO/Platform/Kafka) |
+| Security / robustness | 38/38 cases (injection 3/3, unauthorized 5/5, memory 2/2, robustness 14/14, auth 9/9+5/5); 3 gaps |
+| Cloud package | Terraform fmt/validate, helm/kubeconform/kustomize/actionlint green — static only; no plan/apply/Argo sync |
+| MCP hardening | 401 without token on :18065; 20 resources + 2 prompts; 15-span MCP trace / 61-span diagnosis; 68 new tests; OAuth/TLS/per-tool policy remain future |
 | Qdrant / top-k | 33/33 top-5 parity; keep top-k 5 (citation hit 93.8% @3 → 100% @5/8) |
 | Platform alerts | 6 rules + 6 runbooks; 2 fired/resolved live |
 | Tracing | 17 spans / 4 services / 3 Kafka hops; traceparent in real headers; Tempo+Grafana |
 
-> 读表提示：`tool-exact` 是期望工具集合完全一致（核心集合含 `search_runbook`；RAG-off 的 0% 是规则使然，能力看 mean tool recall 94.3% vs 51–55%）；RAGAS 是 12 样本、无人工校准的质量参考，`answer_relevancy`/`context_precision` 不宜当正确率；331/331 是 4 个场景的断言数，不是覆盖率；KEDA 已在 kind k8s 1.37.0 实测，其他版本未测；执行器为刻意模拟，真实写动作在下一阶段。
+> 读表提示：`tool-exact` 是期望工具集合完全一致（核心集合含 `search_runbook`；RAG-off 的 0% 是规则使然，能力看 mean tool recall 94.3% vs 51–55%）；RAGAS 是 24 样本、无人工校准的质量参考（faithfulness 有 3 个缺失值），`answer_relevancy`/`context_precision` 不宜当正确率；331/331 是 4 个场景的断言数，不是覆盖率；KEDA 已在 kind k8s 1.37.0 实测，其他版本未测；执行器默认模拟，真实后端为 opt-in；P0/P1 的 memory/storm/security 是聚焦评测，未重跑 192 任务。
